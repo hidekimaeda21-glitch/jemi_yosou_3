@@ -13,7 +13,12 @@ from jemi_yosou.export.json_exporter import (
     compute_rank_and_confidence,
     export_compatible_json,
 )
-from jemi_yosou.strategy.win5_engine import build_win5_payload
+from jemi_yosou.strategy.win5_engine import (
+    DEFAULT_WIN5_PRESETS,
+    build_win5_payload,
+    optimize_win5_for_max_points,
+    resolve_win5_preset_key,
+)
 
 
 def _make_sample_win5_races() -> list[dict]:
@@ -64,19 +69,36 @@ def test_win5_engine_optimizes_presets_within_budget_and_schema() -> None:
 
     assert doc.target_date == "2026-12-13"
     assert doc.is_complete_win5 is True
+    assert doc.default_preset == "middle"
     assert len(doc.legs) == 5
 
-    # 各プリセットが点数上限を守り、上位予算ほど推定的中確率が単調増加すること
-    c = doc.presets["compact"]
-    s = doc.presets["standard"]
-    a = doc.presets["aggressive"]
-    assert 1 <= c["points"] <= 16
-    assert 1 <= s["points"] <= 48
-    assert 1 <= a["points"] <= 96
-    assert c["budget_yen"] == c["points"] * 100
-    assert c["est_hit_prob"] <= s["est_hit_prob"] <= a["est_hit_prob"]
+    # 7段階プリセットすべてが点数上限を守り、上位予算ほど推定的中確率が単調増加すること
+    expected_keys = ["ultra_light", "light", "entry", "middle", "standard", "semi_high", "high"]
+    assert doc.preset_order == expected_keys
+    assert list(doc.presets.keys()) == expected_keys
+
+    prev_hit = -1.0
+    for spec in DEFAULT_WIN5_PRESETS:
+        p = doc.presets[spec.key]
+        assert 1 <= p["points"] <= spec.max_points
+        assert p["budget_yen"] == p["points"] * 100
+        assert p["est_hit_prob"] >= prev_hit - 1e-9
+        prev_hit = p["est_hit_prob"]
+
     # 1強のLeg1より混戦のLeg2・Leg4に多くの頭数が配分されていること
+    s = doc.presets["standard"]
     assert len(s["selections"][1]) >= len(s["selections"][0])
+
+    # 旧キー互換エイリアス解決
+    assert resolve_win5_preset_key("compact") == "light"
+    assert resolve_win5_preset_key("aggressive") == "high"
+
+    # 任意上限点数（12 / 18 / 36点）の厳密大域最適化
+    for lim in (1, 12, 18, 36, 72):
+        custom = optimize_win5_for_max_points(doc.legs, max_points=lim)
+        assert 1 <= custom["points"] <= lim
+        assert custom["budget_yen"] == custom["points"] * 100
+        assert custom["label"] == f"カスタム（最大{lim}点）"
 
 
 def test_compatible_json_export_enforces_buy_sokupat_jemi2_keys(tmp_path: Path) -> None:

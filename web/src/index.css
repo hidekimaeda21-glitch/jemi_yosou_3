@@ -733,3 +733,161 @@ body {
   margin: 0 0 10px;
 }
 
+/* WIN5 7-Tier Presets & Custom Point Slider */
+.win5-control-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+}
+
+.win5-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1080px) {
+  .win5-preset-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .win5-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.win5-preset-btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 9px 10px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.win5-preset-btn:hover {
+  border-color: var(--accent-turf);
+  background: var(--bg-turf-soft);
+}
+
+.win5-preset-btn.active {
+  background: var(--accent-turf);
+  border-color: var(--accent-turf);
+  color: var(--text-inverse);
+  box-shadow: 0 2px 8px rgba(20, 83, 55, 0.22);
+}
+
+.win5-preset-title {
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.win5-preset-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.win5-preset-btn.active .win5-preset-meta {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.win5-preset-price {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.win5-custom-bar {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.win5-custom-bar.is-custom {
+  background: var(--bg-turf-soft);
+  border-color: var(--accent-turf);
+}
+
+.win5-custom-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.win5-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.win5-step-btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.win5-step-btn:hover:not(:disabled) {
+  border-color: var(--accent-turf);
+  background: var(--bg-turf-soft);
+  color: var(--accent-turf);
+}
+
+.win5-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.win5-range {
+  flex: 1;
+  accent-color: var(--accent-turf);
+  height: 6px;
+  cursor: pointer;
+}
+
+.win5-range-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  padding: 0 44px;
+}
+
+

@@ -75,6 +75,7 @@ class CompatiblePredictionsDocument(BaseModel):
     generated_at: str
     odds_updated_at: str
     ev_policy: dict[str, Any] = Field(default_factory=dict)
+    win5_summary: dict[str, Any] = Field(default_factory=dict)
     races: list[CompatibleRacePrediction]
 
 
@@ -86,6 +87,8 @@ class CompatibleWin5Document(BaseModel):
     race_date: str
     generated_at: str
     is_complete_win5: bool
+    default_preset: str = "middle"
+    preset_order: list[str] = Field(default_factory=list)
     legs: list[dict[str, Any]]
     presets: dict[str, dict[str, Any]]
 

@@ -176,6 +176,8 @@ export interface Win5Leg {
 
 export interface Win5Preset {
   label: string;
+  short_label?: string;
+  max_points?: number;
   budget_yen: number;
   points: number;
   counts_per_leg?: number[];
@@ -192,6 +194,8 @@ export interface Win5Document {
   race_date: string;
   generated_at: string;
   is_complete_win5: boolean;
+  default_preset?: string;
+  preset_order?: string[];
   legs: Win5Leg[];
   presets: Record<string, Win5Preset>;
 }

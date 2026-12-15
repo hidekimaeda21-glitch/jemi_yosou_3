@@ -7,14 +7,303 @@
     "2026-12-12",
     "2026-12-13"
   ],
-  "generated_at": "2026-12-15T15:50:18.989103+00:00",
-  "odds_updated_at": "2026-12-15T15:50:18.989103+00:00",
+  "generated_at": "2026-12-15T16:34:03.029652+00:00",
+  "odds_updated_at": "2026-12-15T16:34:03.029652+00:00",
   "ev_policy": {
     "sanrenpuku_box5_ev_threshold": 1.8,
     "wide_ev_threshold": 1.25,
     "sanrenpuku_formation_ev_threshold": 1.6,
     "tansho_ev_threshold": 1.3,
     "upset_ev_threshold": 1.5
+  },
+  "win5_summary": {
+    "target_date": "2026-12-13",
+    "is_complete_win5": true,
+    "default_preset": "middle",
+    "preset_order": [
+      "ultra_light",
+      "light",
+      "entry",
+      "middle",
+      "standard",
+      "semi_high",
+      "high"
+    ],
+    "presets": {
+      "ultra_light": {
+        "label": "超省エネ (最大8点)",
+        "short_label": "超省エネ",
+        "max_points": 8,
+        "budget_yen": 800,
+        "points": 8,
+        "counts_per_leg": [
+          1,
+          1,
+          2,
+          1,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            3
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00091
+      },
+      "light": {
+        "label": "省エネ (最大16点)",
+        "short_label": "省エネ",
+        "max_points": 16,
+        "budget_yen": 1600,
+        "points": 16,
+        "counts_per_leg": [
+          1,
+          1,
+          4,
+          1,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5
+          ],
+          [
+            5,
+            7,
+            8,
+            10
+          ],
+          [
+            3
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00171
+      },
+      "entry": {
+        "label": "ライト (最大24点)",
+        "short_label": "ライト",
+        "max_points": 24,
+        "budget_yen": 2400,
+        "points": 24,
+        "counts_per_leg": [
+          1,
+          2,
+          3,
+          1,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            7,
+            10
+          ],
+          [
+            3
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00243
+      },
+      "middle": {
+        "label": "ミドル (最大32点)",
+        "short_label": "ミドル",
+        "max_points": 32,
+        "budget_yen": 3200,
+        "points": 32,
+        "counts_per_leg": [
+          1,
+          2,
+          4,
+          1,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            7,
+            8,
+            10
+          ],
+          [
+            3
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00312
+      },
+      "standard": {
+        "label": "標準 (最大48点)",
+        "short_label": "標準",
+        "max_points": 48,
+        "budget_yen": 4800,
+        "points": 48,
+        "counts_per_leg": [
+          1,
+          2,
+          4,
+          1,
+          6
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            7,
+            8,
+            10
+          ],
+          [
+            3
+          ],
+          [
+            1,
+            3,
+            7,
+            9,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00434
+      },
+      "semi_high": {
+        "label": "準勝負 (最大64点)",
+        "short_label": "準勝負",
+        "max_points": 64,
+        "budget_yen": 6400,
+        "points": 64,
+        "counts_per_leg": [
+          1,
+          2,
+          4,
+          2,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            7,
+            8,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00538
+      },
+      "high": {
+        "label": "勝負 (最大96点)",
+        "short_label": "勝負",
+        "max_points": 96,
+        "budget_yen": 9600,
+        "points": 96,
+        "counts_per_leg": [
+          1,
+          2,
+          4,
+          3,
+          4
+        ],
+        "selections": [
+          [
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            7,
+            8,
+            10
+          ],
+          [
+            3,
+            9,
+            10
+          ],
+          [
+            1,
+            7,
+            15,
+            16
+          ]
+        ],
+        "est_hit_prob": 0.00762
+      }
+    }
   },
   "races": [
     {

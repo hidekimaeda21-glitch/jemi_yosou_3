@@ -36,6 +36,7 @@ import sys
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from itertools import product
 from pathlib import Path
 from typing import Any, Optional
 
@@ -434,13 +435,88 @@ def build_upset_orders(
     return resolved_date, orders, skipped
 
 
+WIN5_PRESET_ALIASES: dict[str, str] = {
+    "compact": "light",
+    "aggressive": "high",
+}
+
+WIN5_PRESET_REVERSE_ALIASES: dict[str, str] = {v: k for k, v in WIN5_PRESET_ALIASES.items()}
+
+
+def optimize_win5_custom_points(
+    legs: list[dict[str, Any]],
+    max_points: int,
+    max_per_leg: int = 6,
+) -> dict[str, Any]:
+    """win5.json の legs 候補（L4最終1着確率）から、任意の上限点数（1〜96点）の厳密大域最適解を算出する。"""
+    if max_points < 1 or max_points > 96:
+        raise SafetyAbortError(f"--win5-max-points は 1〜96 の範囲で指定してください: {max_points}")
+
+    cum_probs: list[list[float]] = []
+    leg_sorted_nums: list[list[int]] = []
+    max_ks: list[int] = []
+
+    for leg in legs[:5]:
+        cands = sorted(
+            leg.get("candidates", []),
+            key=lambda c: float(c.get("l4_final_win_prob", 0.0)),
+            reverse=True,
+        )
+        limit = min(max_per_leg, len(cands))
+        if limit == 0:
+            raise SafetyAbortError(f"WIN5 Leg {leg.get('leg_index')} の候補馬データが不足しています。")
+        running = 0.0
+        c_list: list[float] = []
+        for c in cands[:limit]:
+            running += max(float(c.get("l4_final_win_prob", 0.0)), 1e-6)
+            c_list.append(min(running, 1.0))
+        cum_probs.append(c_list)
+        leg_sorted_nums.append([int(c["horse_num"]) for c in cands])
+        max_ks.append(limit)
+
+    best_counts = [1] * len(cum_probs)
+    best_hit_prob = -1.0
+    best_points = 1
+
+    for ks in product(*(range(1, m + 1) for m in max_ks)):
+        pts = 1
+        for k in ks:
+            pts *= k
+        if pts > max_points:
+            continue
+        hit_p = 1.0
+        for leg_i, k in enumerate(ks):
+            hit_p *= cum_probs[leg_i][k - 1]
+        if hit_p > best_hit_prob + 1e-12 or (abs(hit_p - best_hit_prob) <= 1e-12 and pts < best_points):
+            best_hit_prob = hit_p
+            best_counts = list(ks)
+            best_points = pts
+
+    selections: list[list[int]] = []
+    calc_points = 1
+    for leg_i, k in enumerate(best_counts):
+        sel = sorted(leg_sorted_nums[leg_i][:k])
+        selections.append(sel)
+        calc_points *= len(sel)
+
+    return {
+        "label": f"カスタム（最大{max_points}点）",
+        "points": calc_points,
+        "budget_yen": calc_points * 100,
+        "counts_per_leg": best_counts,
+        "selections": selections,
+        "est_hit_prob": round(max(best_hit_prob, 0.0), 5),
+    }
+
+
 def build_win5_order(
     win5_payload: dict[str, Any],
-    preset_key: str = "standard",
+    preset_key: str = "middle",
+    max_points: Optional[int] = None,
     target_date: Optional[str] = None,
     history_dir: Path = BET_HISTORY_DIR,
 ) -> tuple[str, Optional[Win5PurchaseOrder], list[str]]:
-    """win5.json から指定プリセットの WIN5 注文オブジェクトを厳格検算付きで生成する。"""
+    """win5.json から指定プリセットまたは任意上限点数の WIN5 注文オブジェクトを厳格検算付きで生成する。"""
     _assert_production_json(win5_payload, "win5.json")
 
     w5_date = str(win5_payload.get("target_date") or win5_payload.get("race_date") or "")
@@ -454,11 +530,22 @@ def build_win5_order(
         skipped.append(f"SKIP (WIN5): 対象レース数が5未満 ({len(legs)}R)")
         return w5_date, None, skipped
 
-    presets = win5_payload.get("presets", {})
-    if preset_key not in presets:
-        raise SafetyAbortError(f"WIN5プリセット '{preset_key}' が見つかりません（候補: {list(presets.keys())}）")
+    if max_points is not None:
+        resolved_key = f"custom_{int(max_points)}"
+        p = optimize_win5_custom_points(legs=legs, max_points=int(max_points))
+    else:
+        presets = win5_payload.get("presets", {})
+        resolved_key = WIN5_PRESET_ALIASES.get(preset_key, preset_key)
+        if resolved_key not in presets:
+            rev = WIN5_PRESET_REVERSE_ALIASES.get(resolved_key)
+            if rev and rev in presets:
+                resolved_key = rev
+            else:
+                raise SafetyAbortError(
+                    f"WIN5プリセット '{preset_key}' が見つかりません（候補: {list(presets.keys())}）"
+                )
+        p = presets[resolved_key]
 
-    p = presets[preset_key]
     selections = [[int(x) for x in leg_sel] for leg_sel in p.get("selections", [])]
     if len(selections) != 5 or any(len(s) == 0 for s in selections):
         raise SafetyAbortError(f"WIN5 selections が不正です: {selections}")
@@ -471,7 +558,7 @@ def build_win5_order(
         raise SafetyAbortError(f"WIN5点数不整合: 計算値={calc_points} vs JSON={declared_points}")
 
     budget_yen = calc_points * 100
-    dedup_key = f"win5:{w5_date}:{preset_key}"
+    dedup_key = f"win5:{w5_date}:{resolved_key}"
     if dedup_key in _load_already_bought_keys(w5_date, history_dir):
         skipped.append(f"SKIP (WIN5 {w5_date}): 既に購入済み ({dedup_key})")
         return w5_date, None, skipped
@@ -480,8 +567,8 @@ def build_win5_order(
         w5_date,
         Win5PurchaseOrder(
             target_date=w5_date,
-            preset_key=preset_key,
-            preset_label=str(p.get("label", preset_key)),
+            preset_key=resolved_key,
+            preset_label=str(p.get("label", resolved_key)),
             legs=legs,
             selections=selections,
             points=calc_points,
@@ -668,7 +755,8 @@ def print_plan_summary(plan: ExecutionPlan) -> None:
                 print(f"      根拠: {u.reason}")
     if plan.win5_order:
         w = plan.win5_order
-        print(f"\n[WIN5 対象: {w.target_date} / {w.preset_label}]")
+        counts_str = " × ".join(str(len(s)) for s in w.selections)
+        print(f"\n[WIN5 対象: {w.target_date} / {w.preset_label} | 配分: {counts_str}]")
         for idx, (leg, sel) in enumerate(zip(w.legs, w.selections), start=1):
             st = leg.get("start_time", "")
             print(f"  - Leg {idx}: {leg['venue']}{leg['race_no']}R {leg['race_name']} ({st}) -> 馬番 {sel}")
@@ -689,7 +777,23 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         "--predictions-source", default=str(DEFAULT_PREDICTIONS_PATH), help="predictions.json のパスまたはURL"
     )
     parser.add_argument("--win5-source", default=str(DEFAULT_WIN5_PATH), help="win5.json のパスまたはURL")
-    parser.add_argument("--preset", default="standard", help="WIN5プリセットキー (compact / standard / aggressive)")
+    parser.add_argument(
+        "--win5-preset",
+        "--preset",
+        dest="win5_preset",
+        default="middle",
+        help=(
+            "WIN5プリセットキー "
+            "(ultra_light / light / entry / middle / standard / semi_high / high。"
+            "旧キー compact / aggressive も互換対応。デフォルト: middle)"
+        ),
+    )
+    parser.add_argument(
+        "--win5-max-points",
+        type=int,
+        default=None,
+        help="WIN5の任意上限点数（1〜96点）。指定時はプリセットより優先して大域最適化フォーメーションを算出",
+    )
     parser.add_argument("--min-rank", choices=["S", "A", "B", "C"], default=None, help="最低購入ランクフィルタ")
     parser.add_argument(
         "--no-upset-bets",
@@ -744,7 +848,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         w5 = load_json_source(args.win5_source)
         w5_date, win5_order, sk_w5 = build_win5_order(
             win5_payload=w5,
-            preset_key=args.preset,
+            preset_key=args.win5_preset,
+            max_points=args.win5_max_points,
             target_date=args.date,
         )
         if not target_date:

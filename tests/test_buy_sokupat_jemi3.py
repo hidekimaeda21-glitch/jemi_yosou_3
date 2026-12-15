@@ -45,6 +45,34 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
     assert w5_order.points == 48
     assert w5_order.budget_yen == 4800
 
+    # 7段階プリセットすべて＋旧エイリアス＋任意上限点数（--win5-max-points）を検証
+    for key, lim in (
+        ("ultra_light", 8),
+        ("light", 16),
+        ("entry", 24),
+        ("middle", 32),
+        ("standard", 48),
+        ("semi_high", 64),
+        ("high", 96),
+        ("compact", 16),
+        ("aggressive", 96),
+    ):
+        _, ord_p, _ = mod.build_win5_order(w5, preset_key=key, history_dir=tmp_path)
+        assert ord_p is not None
+        assert 1 <= ord_p.points <= lim
+        assert ord_p.budget_yen == ord_p.points * 100
+
+    _, ord_custom, _ = mod.build_win5_order(w5, max_points=24, history_dir=tmp_path)
+    assert ord_custom is not None
+    assert ord_custom.preset_key == "custom_24"
+    assert 1 <= ord_custom.points <= 24
+    assert ord_custom.budget_yen == ord_custom.points * 100
+
+    with pytest.raises(mod.SafetyAbortError):
+        mod.build_win5_order(w5, max_points=0, history_dir=tmp_path)
+    with pytest.raises(mod.SafetyAbortError):
+        mod.build_win5_order(w5, max_points=97, history_dir=tmp_path)
+
 
 def test_buy_sokupat_jemi3_blocks_oracle_replay_and_overbudget(tmp_path: Path) -> None:
     mod = _load_module("buy_sokupat_jemi3", ROOT / "buy_sokupat_jemi3.py")

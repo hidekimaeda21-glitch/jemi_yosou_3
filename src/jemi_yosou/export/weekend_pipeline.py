@@ -382,6 +382,17 @@ def _compose_outputs_from_snapshot(
     primary_date = available_dates[-1] if available_dates else ""
     now_iso = utc_now_iso()
 
+    # WIN5 対象開催日（日曜等、5レース揃う日を優先）
+    win5_date = primary_date
+    for d in reversed(available_dates):
+        if len(win5_by_date.get(d, [])) >= 5:
+            win5_date = d
+            break
+    win5_payload = build_win5_payload(
+        target_date=win5_date,
+        win5_race_objects=win5_by_date.get(win5_date, []),
+    )
+
     predictions_payload = {
         "schema_version": "3.0",
         "prediction_mode": "PRODUCTION",
@@ -397,19 +408,16 @@ def _compose_outputs_from_snapshot(
             "tansho_ev_threshold": tansho_ev_threshold,
             "upset_ev_threshold": upset_ev_threshold,
         },
+        "win5_summary": {
+            "target_date": win5_payload["target_date"],
+            "is_complete_win5": win5_payload["is_complete_win5"],
+            "default_preset": win5_payload["default_preset"],
+            "preset_order": win5_payload["preset_order"],
+            "presets": win5_payload["presets"],
+        },
         "races": races_out,
     }
 
-    # WIN5 対象開催日（日曜等、5レース揃う日を優先）
-    win5_date = primary_date
-    for d in reversed(available_dates):
-        if len(win5_by_date.get(d, [])) >= 5:
-            win5_date = d
-            break
-    win5_payload = build_win5_payload(
-        target_date=win5_date,
-        win5_race_objects=win5_by_date.get(win5_date, []),
-    )
     return predictions_payload, win5_payload
 
 

@@ -18,15 +18,34 @@ from typing import Any, Optional
 class Win5PresetSpec:
     key: str
     label: str
+    short_label: str
     max_points: int
     unit_yen: int = 100
 
 
+DEFAULT_WIN5_PRESET_KEY: str = "middle"
+
 DEFAULT_WIN5_PRESETS: tuple[Win5PresetSpec, ...] = (
-    Win5PresetSpec("compact", "省エネ (最大16点)", 16, 100),
-    Win5PresetSpec("standard", "標準 (最大48点)", 48, 100),
-    Win5PresetSpec("aggressive", "勝負 (最大96点)", 96, 100),
+    Win5PresetSpec("ultra_light", "超省エネ (最大8点)", "超省エネ", 8, 100),
+    Win5PresetSpec("light", "省エネ (最大16点)", "省エネ", 16, 100),
+    Win5PresetSpec("entry", "ライト (最大24点)", "ライト", 24, 100),
+    Win5PresetSpec("middle", "ミドル (最大32点)", "ミドル", 32, 100),
+    Win5PresetSpec("standard", "標準 (最大48点)", "標準", 48, 100),
+    Win5PresetSpec("semi_high", "準勝負 (最大64点)", "準勝負", 64, 100),
+    Win5PresetSpec("high", "勝負 (最大96点)", "勝負", 96, 100),
 )
+
+# 旧3段階キーとの後方互換エイリアス（compact -> light, aggressive -> high）
+WIN5_PRESET_ALIASES: dict[str, str] = {
+    "compact": "light",
+    "aggressive": "high",
+}
+
+
+def resolve_win5_preset_key(preset_key: str) -> str:
+    """旧プリセットキー（compact / aggressive）を含めて正規キーへ解決する。"""
+    key = preset_key.strip()
+    return WIN5_PRESET_ALIASES.get(key, key)
 
 
 def _optimize_leg_counts(
@@ -38,6 +57,8 @@ def _optimize_leg_counts(
     n_legs = len(leg_sorted_probs)
     if n_legs == 0:
         return [], 0.0
+
+    clamped_max_points = max(1, int(max_points))
 
     # 各レースの累積1着確率テーブル cum[leg][k-1] = 上位k頭の1着確率和
     cum_probs: list[list[float]] = []
@@ -63,7 +84,7 @@ def _optimize_leg_counts(
         pts = 1
         for k in ks:
             pts *= k
-        if pts > max_points:
+        if pts > clamped_max_points:
             continue
         hit_p = 1.0
         for leg_i, k in enumerate(ks):
@@ -77,6 +98,52 @@ def _optimize_leg_counts(
     return best_counts, max(best_hit_prob, 0.0)
 
 
+def optimize_win5_for_max_points(
+    legs: list[dict[str, Any]],
+    max_points: int,
+    max_per_leg: int = 6,
+    unit_yen: int = 100,
+    label: Optional[str] = None,
+    short_label: Optional[str] = None,
+) -> dict[str, Any]:
+    """win5.json の legs 配列から、任意の上限点数（1〜96点）の厳密大域最適フォーメーションを算出する。"""
+    clamped = max(1, min(int(max_points), 96))
+    leg_sorted_probs: list[list[float]] = []
+    leg_sorted_nums: list[list[int]] = []
+
+    for leg in legs[:5]:
+        cands = sorted(
+            leg.get("candidates", []),
+            key=lambda c: float(c.get("l4_final_win_prob", 0.0)),
+            reverse=True,
+        )
+        leg_sorted_probs.append([float(c.get("l4_final_win_prob", 0.0)) for c in cands])
+        leg_sorted_nums.append([int(c["horse_num"]) for c in cands])
+
+    counts, est_hit_prob = _optimize_leg_counts(
+        leg_sorted_probs=leg_sorted_probs,
+        max_points=clamped,
+        max_per_leg=max_per_leg,
+    )
+    selections: list[list[int]] = []
+    points = 1 if counts else 0
+    for leg_i, k in enumerate(counts):
+        sel = sorted(leg_sorted_nums[leg_i][:k])
+        selections.append(sel)
+        points *= len(sel)
+
+    return {
+        "label": label or f"カスタム（最大{clamped}点）",
+        "short_label": short_label or "カスタム",
+        "max_points": clamped,
+        "budget_yen": int(points * unit_yen),
+        "points": int(points),
+        "counts_per_leg": counts,
+        "selections": selections,
+        "est_hit_prob": round(float(est_hit_prob), 5),
+    }
+
+
 def build_win5_payload(
     target_date: str,
     win5_race_objects: list[dict[str, Any]],
@@ -84,7 +151,7 @@ def build_win5_payload(
     prediction_mode: str = "PRODUCTION",
     is_production: bool = True,
 ) -> dict[str, Any]:
-    """WIN5対象5レースの予測結果から buy_sokupat_jemi2.py 完全互換の win5.json ペイロードを生成する。"""
+    """WIN5対象5レースの予測結果から buy_sokupat_jemi2/3 完全互換の win5.json ペイロードを生成する。"""
     specs = preset_specs or DEFAULT_WIN5_PRESETS
 
     # 発走時刻昇順（同時刻なら race_no -> venue_code 昇順）で5レースを整列
@@ -94,9 +161,6 @@ def build_win5_payload(
     )
 
     legs: list[dict[str, Any]] = []
-    leg_sorted_probs: list[list[float]] = []
-    leg_sorted_nums: list[list[int]] = []
-
     for idx, r in enumerate(ordered[:5], start=1):
         horses = sorted(
             r.get("horses", []),
@@ -117,8 +181,6 @@ def build_win5_payload(
             }
             for h in horses[:8]
         ]
-        leg_sorted_probs.append([c["l4_final_win_prob"] for c in candidates])
-        leg_sorted_nums.append([c["horse_num"] for c in candidates])
 
         legs.append(
             {
@@ -138,22 +200,15 @@ def build_win5_payload(
 
     presets: dict[str, Any] = {}
     for spec in specs:
-        counts, est_hit_prob = _optimize_leg_counts(leg_sorted_probs, max_points=spec.max_points)
-        selections: list[list[int]] = []
-        points = 1 if counts else 0
-        for leg_i, k in enumerate(counts):
-            sel = sorted(leg_sorted_nums[leg_i][:k])
-            selections.append(sel)
-            points *= len(sel)
+        presets[spec.key] = optimize_win5_for_max_points(
+            legs=legs,
+            max_points=spec.max_points,
+            unit_yen=spec.unit_yen,
+            label=spec.label,
+            short_label=spec.short_label,
+        )
 
-        presets[spec.key] = {
-            "label": spec.label,
-            "budget_yen": int(points * spec.unit_yen),
-            "points": int(points),
-            "counts_per_leg": counts,
-            "selections": selections,
-            "est_hit_prob": round(float(est_hit_prob), 5),
-        }
+    default_key = DEFAULT_WIN5_PRESET_KEY if DEFAULT_WIN5_PRESET_KEY in presets else next(iter(presets), "")
 
     return {
         "schema_version": "3.0",
@@ -163,6 +218,8 @@ def build_win5_payload(
         "race_date": target_date,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "is_complete_win5": len(legs) == 5,
+        "default_preset": default_key,
+        "preset_order": [spec.key for spec in specs],
         "legs": legs,
         "presets": presets,
     }
