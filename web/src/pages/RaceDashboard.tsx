@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { RefreshCw, Filter, ShieldCheck } from 'lucide-react'
+import { RefreshCw, Filter, ShieldCheck, Sparkles, History } from 'lucide-react'
 import type { PredictionsDocument, RacePrediction } from '../types'
 import { PaceMapSvg } from '../components/PaceMapSvg'
 
@@ -39,6 +39,23 @@ const BET_JP: Record<string, string> = {
   umaren: '馬連',
   wide: 'ワイド',
   sanrenpuku: '3連複',
+}
+
+const ROLE_JP: Record<string, string> = {
+  wide_osae: '抑えワイド',
+  sanrenpuku_3rd_himo: '3連複ヒモ',
+}
+
+function getUpsetBadgeClass(label: string): string {
+  if (label.includes('L2')) return 'badge-l2match'
+  if (label.includes('上がり')) return 'badge-fast3f'
+  return 'badge-upset'
+}
+
+function getPacePatternBadgeClass(code?: string): string {
+  if (code === 'HIGH_PACE_ATTRITION') return 'badge-pace-high'
+  if (code === 'SLOW_PACE_FRONT') return 'badge-pace-slow'
+  return 'badge-pace-balanced'
 }
 
 function formatDateLabel(dateStr: string): string {
@@ -81,6 +98,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
 
   const buyCount = dateRaces.filter((r) => r.action === 'BUY').length
   const win5Count = dateRaces.filter((r) => r.is_win5_leg).length
+  const upsetBetTotal = dateRaces.reduce((acc, r) => acc + (r.upset_bets?.length || 0), 0)
+  const upsetCandTotal = dateRaces.reduce((acc, r) => acc + (r.upset_candidates?.length || 0), 0)
 
   if (!data) {
     return (
@@ -182,16 +201,20 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">WIN5 対象レース</div>
-          <div className="kpi-value mono">{win5Count} R</div>
-          <div className="kpi-sub">1着確率特化モード連携</div>
+          <div className="kpi-label">展開逆転 穴馬 / ヒモEV</div>
+          <div className="kpi-value mono">{upsetCandTotal} 頭</div>
+          <div className="kpi-sub">
+            EV通過ヒモ・抑え {upsetBetTotal}点（EV≧{data.ev_policy?.upset_ev_threshold ?? 1.5}）
+          </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">オッズ基準更新時刻</div>
+          <div className="kpi-label">WIN5 / オッズ更新</div>
           <div className="kpi-value mono" style={{ fontSize: 15 }}>
+            WIN5 {win5Count}R
+          </div>
+          <div className="kpi-sub">
             {new Date(data.odds_updated_at || data.generated_at).toLocaleString('ja-JP')}
           </div>
-          <div className="kpi-sub">netkeiba統一キャッシュ取得</div>
         </div>
       </div>
 
@@ -209,7 +232,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                 onClick={() => setSelectedRaceId(r.race_id)}
               >
                 <div className="race-card-top">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <span className="mono" style={{ fontWeight: 700, fontSize: 13 }}>
                       {r.venue} {r.race_no}R
                     </span>
@@ -219,6 +242,9 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                       </span>
                     )}
                     {r.is_win5_leg && <span className="badge badge-win5">WIN5</span>}
+                    {(r.upset_candidates?.length || 0) > 0 && (
+                      <span className="badge badge-upset">穴{r.upset_candidates?.length}</span>
+                    )}
                   </div>
                   <div style={{ display: 'flex', gap: 4 }}>
                     <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
@@ -296,6 +322,68 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                 </div>
               </div>
 
+              {/* 過去同条件の決まり手・展開パターン照合 */}
+              {selectedRace.course_pace_history && selectedRace.course_pace_history.summary_text && (
+                <div className="course-history-strip">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <History size={14} color="var(--accent-turf)" />
+                    <span
+                      className={`badge ${getPacePatternBadgeClass(selectedRace.course_pace_history.pattern_code)}`}
+                    >
+                      {selectedRace.course_pace_history.pattern_label}
+                    </span>
+                    <span>{selectedRace.course_pace_history.summary_text}</span>
+                  </div>
+                  <div className="mono section-sub">
+                    先行3着内 {(selectedRace.course_pace_history.front_top3_rate * 100).toFixed(0)}% / 差し{' '}
+                    {(selectedRace.course_pace_history.closer_top3_rate * 100).toFixed(0)}% / 穴差し{' '}
+                    {(selectedRace.course_pace_history.upset_closer_rate * 100).toFixed(0)}%
+                  </div>
+                </div>
+              )}
+
+              {/* 展開逆転・穴馬候補（最大1〜2頭・ヒモ/抑え専用） */}
+              {selectedRace.upset_candidates && selectedRace.upset_candidates.length > 0 && (
+                <div className="upset-box">
+                  <div className="upset-box-header">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
+                      <Sparkles size={15} color="hsl(12, 78%, 40%)" />
+                      展開逆転・穴馬ピックアップ（{selectedRace.upset_candidates.length}頭）
+                    </div>
+                    <span className="section-sub">※軸馬にはせず3連複3列目ヒモ・抑えワイド専用（EV≧1.50厳選）</span>
+                  </div>
+                  {selectedRace.upset_candidates.map((u) => (
+                    <div key={u.horse_num} className="upset-cand-row">
+                      <div style={{ flex: 1, minWidth: 220 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+                          <span className="box-num" style={{ background: 'hsl(12, 74%, 42%)' }}>
+                            {u.horse_num}
+                          </span>
+                          <strong style={{ fontSize: 14 }}>{u.horse_name}</strong>
+                          <span className="mono section-sub">
+                            単勝 {u.win_odds > 0 ? `${u.win_odds.toFixed(1)}倍` : '-'}
+                            {u.popularity ? ` (${u.popularity}人気)` : ''} /{' '}
+                            {STYLE_JP[u.running_style || ''] || '-'}
+                          </span>
+                          <span className="badge-group">
+                            {u.badges.map((b) => (
+                              <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
+                                {b}
+                              </span>
+                            ))}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>根拠：{u.summary}</div>
+                      </div>
+                      <div className="mono" style={{ textAlign: 'right', fontSize: 12 }}>
+                        <div>L4勝率 {(u.l4_final_win_prob * 100).toFixed(1)}%</div>
+                        <div>L4複勝 {(u.l4_final_place_prob * 100).toFixed(1)}%</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {selectedRace.skip_reason && (
                 <div
                   style={{
@@ -310,7 +398,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                 </div>
               )}
 
-              {/* EV厳選・推奨買い目（ワイド / 3連複F / 単勝など） */}
+              {/* EV厳選・推奨買い目（ワイド / 3連複F / 穴馬ヒモ・抑え / 単勝など） */}
               {selectedRace.optimal_bets.length > 0 && (
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -321,19 +409,27 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     <table className="data-table">
                       <thead>
                         <tr>
-                          <th>券種</th>
+                          <th>券種 / 区分</th>
                           <th>組番</th>
                           <th className="num-right">MC的中確率</th>
                           <th className="num-right">netkeibaオッズ</th>
                           <th className="num-right">期待値 (EV)</th>
                           <th className="num-right">推奨配分</th>
+                          <th>選出理由・バッジ</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {selectedRace.optimal_bets.slice(0, 8).map((t, idx) => (
-                          <tr key={`${t.bet_type}-${t.combination}-${idx}`}>
+                        {selectedRace.optimal_bets.slice(0, 12).map((t, idx) => (
+                          <tr
+                            key={`${t.bet_type}-${t.combination}-${idx}`}
+                            className={t.is_upset_bet ? 'row-upset' : ''}
+                          >
                             <td>
-                              <span className="badge badge-buy">{BET_JP[t.bet_type] || t.bet_type}</span>
+                              <span className="badge-group">
+                                <span className={`badge ${t.is_upset_bet ? 'badge-upset' : 'badge-buy'}`}>
+                                  {t.role && ROLE_JP[t.role] ? ROLE_JP[t.role] : BET_JP[t.bet_type] || t.bet_type}
+                                </span>
+                              </span>
                             </td>
                             <td className="mono" style={{ fontWeight: 700 }}>
                               {t.combination}
@@ -342,6 +438,22 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                             <td className="num-right mono">{t.odds.toFixed(1)}倍</td>
                             <td className="num-right mono ev-high">{t.ev.toFixed(2)}</td>
                             <td className="num-right mono">{t.stake_yen.toLocaleString()}円</td>
+                            <td className="wrap-cell">
+                              {t.badges && t.badges.length > 0 && (
+                                <div className="badge-group" style={{ marginBottom: t.reason ? 3 : 0 }}>
+                                  {t.badges.map((b) => (
+                                    <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
+                                      {b}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {t.reason ? (
+                                <div>{t.reason}</div>
+                              ) : (
+                                <span className="section-sub">定量EV厳選</span>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -355,7 +467,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             <section className="panel">
               <div className="panel-header">
                 <h3 className="panel-title">Layer 4 展開シミュレーション（1,000回MC試走）＆ 確率シフト</h3>
-                <span className="section-sub">枠順・脚質・展開・馬群詰まりをMC内で一元計算（重複評価ゼロ）</span>
+                <span className="section-sub">枠順・脚質・過去同条件展開・馬群詰まりをMC内で一元計算（重複評価ゼロ）</span>
               </div>
               <div className="two-col-grid">
                 <PaceMapSvg
@@ -387,14 +499,14 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             <section className="panel">
               <div className="panel-header">
                 <h3 className="panel-title">全頭出馬表（L3基礎確率 → L4最終確率・単勝EV・詰まりリスク）</h3>
-                <span className="section-sub">緑背景＝3連複5頭BOX選出馬</span>
+                <span className="section-sub">緑背景＝3連複5頭BOX / 暖色背景＝展開逆転穴馬候補</span>
               </div>
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
                       <th>枠/番</th>
-                      <th>馬名 / 騎手</th>
+                      <th>馬名 / 騎手 / 展開バッジ</th>
                       <th>脚質</th>
                       <th className="num-right">L3基礎勝率</th>
                       <th className="num-right">L4最終勝率</th>
@@ -407,15 +519,34 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   </thead>
                   <tbody>
                     {selectedRace.horses.map((h) => (
-                      <tr key={h.horse_num} className={h.in_box5 ? 'row-box5' : ''}>
+                      <tr
+                        key={h.horse_num}
+                        className={h.in_box5 ? 'row-box5' : h.upset_flag ? 'row-upset' : ''}
+                      >
                         <td>
                           <span className={`waku-badge waku-${h.frame_num || 'default'}`}>{h.horse_num}</span>
                         </td>
                         <td>
-                          <div style={{ fontWeight: 700 }}>{h.horse_name}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 700 }}>{h.horse_name}</span>
+                            {h.upset_badges && h.upset_badges.length > 0 && (
+                              <span className="badge-group">
+                                {h.upset_badges.map((b) => (
+                                  <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
+                                    {b}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
+                          </div>
                           <div className="section-sub">
                             {h.jockey_name} / {h.sex_age} / {h.weight_carried ?? '-'}kg
                           </div>
+                          {h.upset_reasons && h.upset_reasons.length > 0 && (
+                            <div style={{ fontSize: 11, color: 'hsl(12, 68%, 36%)', whiteSpace: 'normal', maxWidth: 280 }}>
+                              {h.upset_reasons.join(' / ')}
+                            </div>
+                          )}
                         </td>
                         <td>{STYLE_JP[h.running_style || ''] || '-'}</td>
                         <td className="num-right mono">{(h.l3_base_win_prob * 100).toFixed(1)}%</td>

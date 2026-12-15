@@ -188,6 +188,14 @@ features:
     owner_layer: L4
     category: "リスク"
     description: "内枠後方×頭数×前方馬群密度からMC試走内でサンプリングする進路詰まりリスク"
+  - name: l4_same_cond_fast3f_flag
+    owner_layer: L4
+    category: "展開逆転"
+    description: "同コースまたは同距離帯での上がり3F 1〜2位実績フラグ（ハイペース消耗戦MC試走内での展開逆転判定専用）"
+  - name: l4_l2_cond_match_boost
+    owner_layer: L4
+    category: "展開逆転"
+    description: "L2映像メモDBの狙い目条件タグと今回出走条件の一致度（タイムディケイ適用・MC試走内条件フィット専用）"
 
   # ----------------------------------------------------------------------------
   # EV_ONLY：市場オッズ・人気（EV計算・ベンチマーク比較のみ。ML/MCへ投入禁止）

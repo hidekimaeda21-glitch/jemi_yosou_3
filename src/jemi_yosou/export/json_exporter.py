@@ -46,6 +46,9 @@ class CompatibleRacePrediction(BaseModel):
     baseline_bet: dict[str, Any] = Field(default_factory=dict)
     optimal_bets: list[dict[str, Any]] = Field(default_factory=list)
     simulation_summary: dict[str, Any] = Field(default_factory=dict)
+    course_pace_history: dict[str, Any] = Field(default_factory=dict)
+    upset_candidates: list[dict[str, Any]] = Field(default_factory=list)
+    upset_bets: list[dict[str, Any]] = Field(default_factory=list)
     horses: list[dict[str, Any]] = Field(default_factory=list)
 
     @field_validator("action")

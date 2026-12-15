@@ -1,86 +1,139 @@
+export interface VisualTargetConditions {
+  venues?: string[]
+  surfaces?: string[]
+  distance_min?: number | null
+  distance_max?: number | null
+  track_conditions?: string[]
+  expected_pace?: string | null
+  tags?: string[]
+}
+
 export interface VisualNoteDecay {
-  active: boolean;
-  weight: number;
-  note_date?: string;
-  summary: string | null;
+  active: boolean
+  weight: number
+  note_date?: string
+  summary: string | null
+  target_conditions?: VisualTargetConditions | null
 }
 
 export interface HorsePrediction {
-  frame_num: number | null;
-  horse_num: number;
-  horse_id: string;
-  horse_name: string;
-  sex_age?: string;
-  weight_carried?: number | null;
-  jockey_name?: string;
-  trainer_name?: string;
-  horse_weight?: number | null;
-  weight_diff?: number | null;
-  l3_base_win_prob: number;
-  l3_base_place_prob: number;
-  l4_final_win_prob: number;
-  l4_final_place_prob: number;
-  win_odds: number;
-  win_ev: number;
-  running_style?: string;
-  early_speed_index?: number;
-  traffic_risk: number;
-  draw_bias?: number;
-  in_box5?: boolean;
-  visual_note_decay?: VisualNoteDecay;
+  frame_num: number | null
+  horse_num: number
+  horse_id: string
+  horse_name: string
+  sex_age?: string
+  weight_carried?: number | null
+  jockey_name?: string
+  trainer_name?: string
+  horse_weight?: number | null
+  weight_diff?: number | null
+  l3_base_win_prob: number
+  l3_base_place_prob: number
+  l4_final_win_prob: number
+  l4_final_place_prob: number
+  win_odds: number
+  win_ev: number
+  running_style?: string
+  early_speed_index?: number
+  traffic_risk: number
+  draw_bias?: number
+  in_box5?: boolean
+  upset_flag?: boolean
+  upset_badges?: string[]
+  upset_reasons?: string[]
+  visual_note_decay?: VisualNoteDecay
 }
 
 export interface BetTicket {
-  bet_type: string;
-  combination: string;
-  prob: number;
-  odds: number;
-  ev: number;
-  stake_yen: number;
+  bet_type: string
+  combination: string
+  prob: number
+  odds: number
+  ev: number
+  stake_yen: number
+  is_upset_bet?: boolean
+  role?: string
+  upset_horse_num?: number
+  upset_horse_name?: string
+  badges?: string[]
+  reason?: string
+}
+
+export interface CoursePaceHistory {
+  venue_code?: string
+  venue_name?: string
+  surface?: string
+  distance?: number | null
+  track_condition?: string | null
+  sample_races: number
+  pattern_code: 'HIGH_PACE_ATTRITION' | 'SLOW_PACE_FRONT' | 'BALANCED' | string
+  pattern_label: string
+  front_top3_rate: number
+  closer_top3_rate: number
+  upset_closer_rate: number
+  attrition_index: number
+  summary_text: string
+}
+
+export interface UpsetCandidate {
+  horse_num: number
+  horse_id: string
+  horse_name: string
+  win_odds: number
+  popularity?: number | null
+  running_style?: string
+  l4_final_win_prob: number
+  l4_final_place_prob: number
+  badges: string[]
+  reasons: string[]
+  summary: string
 }
 
 export interface RacePrediction {
-  race_id: string;
-  race_date: string;
-  race_no: number;
-  race_num: number;
-  venue: string;
-  venue_code: string;
-  race_name: string;
-  start_time: string;
-  surface: string;
-  distance: number | null;
-  grade_class: string;
-  track_condition: string | null;
-  field_size: number;
-  is_win5_leg: boolean;
-  rank: 'S' | 'A' | 'B' | 'C';
-  confidence: number;
-  action: 'BUY' | 'SKIP';
-  skip_reason: string | null;
-  box_numbers: number[];
+  race_id: string
+  race_date: string
+  race_no: number
+  race_num: number
+  venue: string
+  venue_code: string
+  race_name: string
+  start_time: string
+  surface: string
+  distance: number | null
+  grade_class: string
+  track_condition: string | null
+  field_size: number
+  is_win5_leg: boolean
+  rank: 'S' | 'A' | 'B' | 'C'
+  confidence: number
+  action: 'BUY' | 'SKIP'
+  skip_reason: string | null
+  box_numbers: number[]
   baseline_bet: {
-    type: string;
-    cost_yen: number;
-    expected_value: number;
-    hit_prob: number;
-    ev_threshold?: number;
-    tickets?: BetTicket[];
-  };
-  optimal_bets: BetTicket[];
+    type: string
+    cost_yen: number
+    expected_value: number
+    hit_prob: number
+    ev_threshold?: number
+    tickets?: BetTicket[]
+  }
+  optimal_bets: BetTicket[]
   simulation_summary: {
-    n_trials: number;
-    n_nige?: number;
-    n_senko?: number;
-    pace_mean_index?: number;
-    expected_pace: string;
+    n_trials: number
+    n_nige?: number
+    n_senko?: number
+    pace_mean_index?: number
+    expected_pace: string
     pace_distribution: {
-      SLOW: number;
-      MIDDLE: number;
-      HIGH: number;
-    };
-  };
-  horses: HorsePrediction[];
+      SLOW: number
+      MIDDLE: number
+      HIGH: number
+    }
+  }
+  course_pace_history?: CoursePaceHistory
+  upset_candidates?: UpsetCandidate[]
+  upset_bets?: BetTicket[]
+  horses: HorsePrediction[]
 }
 
 export interface PredictionsDocument {

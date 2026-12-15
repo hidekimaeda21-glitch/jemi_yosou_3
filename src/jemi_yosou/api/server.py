@@ -18,7 +18,11 @@ from pydantic import BaseModel, Field
 
 from jemi_yosou.config import load_settings
 from jemi_yosou.export.weekend_pipeline import refresh_live_odds_and_recompute
-from jemi_yosou.features.layer2_visual import VisualNoteEntry, compute_time_decay_weight
+from jemi_yosou.features.layer2_visual import (
+    VisualNoteEntry,
+    VisualTargetConditions,
+    compute_time_decay_weight,
+)
 
 
 class VisualNoteCreateRequest(BaseModel):
@@ -32,11 +36,13 @@ class VisualNoteCreateRequest(BaseModel):
     bias_against_score: float = Field(default=0.0, ge=0.0, le=3.0)
     negative_flag_score: float = Field(default=0.0, ge=0.0, le=3.0)
     memo: str = ""
+    target_conditions: VisualTargetConditions = Field(default_factory=VisualTargetConditions)
 
 
 class RefreshOddsRequest(BaseModel):
     box_ev_threshold: float = 1.80
     wide_ev_threshold: float = 1.25
+    upset_ev_threshold: float = 1.50
     skip_network: bool = False
 
 
@@ -125,6 +131,7 @@ def create_app() -> FastAPI:
                 settings=settings,
                 box_ev_threshold=req.box_ev_threshold,
                 wide_ev_threshold=req.wide_ev_threshold,
+                upset_ev_threshold=req.upset_ev_threshold,
                 skip_network=req.skip_network,
             )
         except Exception as exc:

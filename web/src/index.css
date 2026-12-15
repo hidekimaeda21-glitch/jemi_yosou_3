@@ -621,3 +621,115 @@ body {
   padding: 36px 16px;
   color: var(--text-secondary);
 }
+
+/* Upset Reversal & Course Pace History */
+.badge-upset {
+  background: hsl(14, 92%, 93%);
+  color: hsl(12, 78%, 38%);
+}
+
+.badge-fast3f {
+  background: var(--accent-info-bg);
+  color: var(--accent-info);
+}
+
+.badge-l2match {
+  background: var(--accent-gold-bg);
+  color: hsl(34, 88%, 32%);
+}
+
+.badge-pace-high {
+  background: hsl(14, 92%, 93%);
+  color: hsl(12, 78%, 38%);
+}
+
+.badge-pace-slow {
+  background: var(--accent-info-bg);
+  color: var(--accent-info);
+}
+
+.badge-pace-balanced {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.course-history-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.upset-box {
+  padding: 12px 14px;
+  background: hsl(34, 65%, 97%);
+  border: 1px solid hsl(26, 60%, 84%);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+
+.upset-box-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.upset-cand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid hsl(26, 45%, 88%);
+}
+
+.upset-cand-row:first-of-type {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.badge-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.data-table tr.row-upset {
+  background: hsl(36, 75%, 96%);
+}
+
+.data-table td.wrap-cell {
+  white-space: normal;
+  min-width: 210px;
+  line-height: 1.45;
+  font-size: 12px;
+}
+
+.form-subsection {
+  margin-top: 6px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.form-subsection-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+

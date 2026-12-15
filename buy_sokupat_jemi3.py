@@ -45,6 +45,7 @@ from typing import Any, Optional
 DRY_RUN: bool = True  # True: 購入確定ボタン直前で安全停止 / False: 自動決済まで実行
 MAX_DAILY_BUDGET_YEN: int = 20_000  # 1日の総投資上限（安全ブレーカー）
 MAX_PER_RACE_YEN: int = 1_000  # 通常レース1レースあたり上限（3連複5頭BOX=1,000円固定）
+MAX_UPSET_TICKET_YEN: int = 200  # 展開逆転穴馬（ヒモ・抑え専用）1点あたり上限
 BOX5_UNIT_YEN: int = 100  # 3連複5頭BOXの1点あたり金額（10点×100円=1,000円）
 MIN_MINUTES_BEFORE_POST: int = 3  # 発走何分前までを購入対象とするか（締切間際の誤送信防止）
 HEADLESS_BROWSER: bool = False  # False: ブラウザ画面を目視確認しながら操作
@@ -107,6 +108,27 @@ class RacePurchaseOrder:
 
 
 @dataclass(frozen=True)
+class UpsetTicketOrder:
+    """展開逆転穴馬のヒモ・抑え専用（ワイド100〜200円 / 3連複3列目100円）注文。"""
+
+    race_date: str
+    race_no: int
+    venue: str
+    race_name: str
+    start_time: str
+    bet_type: str  # "wide" or "sanrenpuku" のみ許可
+    combination: str
+    role: str
+    upset_horse_num: int
+    upset_horse_name: str
+    ev: float
+    stake_yen: int
+    badges: list[str] = field(default_factory=list)
+    reason: str = ""
+    race_id: str = ""
+
+
+@dataclass(frozen=True)
 class Win5PurchaseOrder:
     target_date: str
     preset_key: str
@@ -124,14 +146,16 @@ class ExecutionPlan:
     dry_run: bool
     target_date: str
     race_orders: list[RacePurchaseOrder] = field(default_factory=list)
+    upset_orders: list[UpsetTicketOrder] = field(default_factory=list)
     win5_order: Optional[Win5PurchaseOrder] = None
     skipped_reasons: list[str] = field(default_factory=list)
 
     @property
     def total_budget_yen(self) -> int:
         race_sum = sum(o.total_yen for o in self.race_orders)
+        upset_sum = sum(u.stake_yen for u in self.upset_orders)
         win5_sum = self.win5_order.budget_yen if self.win5_order else 0
-        return race_sum + win5_sum
+        return race_sum + upset_sum + win5_sum
 
 
 # ==============================================================================
@@ -327,6 +351,89 @@ def build_race_orders(
     return resolved_date, orders, skipped
 
 
+def build_upset_orders(
+    predictions_payload: dict[str, Any],
+    target_date: Optional[str] = None,
+    min_ev: float = 1.50,
+    check_post_time: bool = True,
+    now_jst: Optional[datetime] = None,
+    max_ticket_yen: int = MAX_UPSET_TICKET_YEN,
+    history_dir: Path = BET_HISTORY_DIR,
+) -> tuple[str, list[UpsetTicketOrder], list[str]]:
+    """predictions.json の `upset_bets` から展開逆転穴馬のヒモ・抑え専用注文を安全検証付きで生成する。"""
+    _assert_production_json(predictions_payload, "predictions.json")
+
+    resolved_date = target_date or str(predictions_payload.get("race_date") or "")
+    bought_keys = _load_already_bought_keys(resolved_date, history_dir)
+
+    orders: list[UpsetTicketOrder] = []
+    skipped: list[str] = []
+
+    for r in predictions_payload.get("races", []):
+        r_date = str(r["race_date"])
+        if resolved_date and r_date != resolved_date:
+            continue
+
+        upset_bets = r.get("upset_bets") or []
+        if not upset_bets:
+            continue
+
+        race_no = int(r["race_no"])
+        venue = str(r["venue"])
+        race_name = str(r["race_name"])
+        start_time = str(r.get("start_time") or "")
+        race_id = str(r.get("race_id") or f"{r_date}_{venue}_{race_no}")
+        label = f"{r_date} {venue}{race_no}R {race_name}"
+
+        if check_post_time and not _is_before_post_deadline(r_date, start_time, now_jst=now_jst):
+            skipped.append(f"SKIP (穴馬ヒモ {label}): 発走締切超過 ({start_time})")
+            continue
+
+        for ub in upset_bets:
+            bet_type = str(ub.get("bet_type") or "")
+            combo = str(ub.get("combination") or "").strip()
+            ev = float(ub.get("ev") or 0.0)
+            stake_yen = int(ub.get("stake_yen") or 0)
+
+            # 穴馬はワイド・3連複ヒモ専用（単勝大口等の誤混入を構造的に拒否）
+            if bet_type not in {"wide", "sanrenpuku"} or not combo:
+                skipped.append(f"SKIP (穴馬ヒモ {label}): 許可外券種/組番 ({bet_type}:{combo})")
+                continue
+            if ev < min_ev:
+                skipped.append(f"SKIP (穴馬ヒモ {label} {combo}): EV {ev:.2f} < {min_ev:.2f}")
+                continue
+            if stake_yen <= 0 or stake_yen > max_ticket_yen or stake_yen % 100 != 0:
+                skipped.append(f"SKIP (穴馬ヒモ {label} {combo}): 不正金額 {stake_yen}円 (上限{max_ticket_yen}円)")
+                continue
+
+            dedup_key = f"upset:{race_id}:{bet_type}:{combo}"
+            if dedup_key in bought_keys:
+                skipped.append(f"SKIP (穴馬ヒモ {label} {combo}): 既に購入済み")
+                continue
+
+            orders.append(
+                UpsetTicketOrder(
+                    race_date=r_date,
+                    race_no=race_no,
+                    venue=venue,
+                    race_name=race_name,
+                    start_time=start_time,
+                    bet_type=bet_type,
+                    combination=combo,
+                    role=str(ub.get("role") or "upset_overlay"),
+                    upset_horse_num=int(ub.get("upset_horse_num") or 0),
+                    upset_horse_name=str(ub.get("upset_horse_name") or ""),
+                    ev=ev,
+                    stake_yen=stake_yen,
+                    badges=[str(b) for b in (ub.get("badges") or [])],
+                    reason=str(ub.get("reason") or ""),
+                    race_id=race_id,
+                )
+            )
+
+    return resolved_date, orders, skipped
+
+
 def build_win5_order(
     win5_payload: dict[str, Any],
     preset_key: str = "standard",
@@ -411,7 +518,7 @@ class SokuPatExecutor:
 
     def execute_plan(self, plan: ExecutionPlan, history_dir: Path = BET_HISTORY_DIR) -> None:
         validate_daily_budget(plan)
-        if not plan.race_orders and plan.win5_order is None:
+        if not plan.race_orders and not plan.upset_orders and plan.win5_order is None:
             print("[INFO] 今回の購入対象（BUY）はありません。処理を終了します。")
             return
 
@@ -433,6 +540,8 @@ class SokuPatExecutor:
                 self._login(page)
                 for order in plan.race_orders:
                     self._place_sanrenpuku_box5(page, order, history_dir=history_dir)
+                for u_order in plan.upset_orders:
+                    self._place_upset_ticket(page, u_order, history_dir=history_dir)
                 if plan.win5_order is not None:
                     self._place_win5(page, plan.win5_order, history_dir=history_dir)
             finally:
@@ -481,6 +590,32 @@ class SokuPatExecutor:
         _save_bought_key(order.race_date, f"race:{order.race_id}:sanrenpuku_box_5", history_dir)
         print(f"  -> [EXECUTED] 投票確定＆重複防止履歴へ記録しました: {order.race_id}")
 
+    def _place_upset_ticket(self, page: Any, order: UpsetTicketOrder, history_dir: Path) -> None:
+        """展開逆転穴馬のヒモ・抑え専用買い目（ワイド/3連複3列目）の入力＆安全停止フック。"""
+        bt_jp = "ワイド抑え" if order.bet_type == "wide" else "3連複ヒモ"
+        badge_txt = " / ".join(order.badges) if order.badges else "展開逆転穴"
+        print(
+            f"[UPSET] {order.venue}{order.race_no}R {order.race_name} ({order.start_time}) "
+            f"| {bt_jp} {order.combination} (穴:#{order.upset_horse_num} {order.upset_horse_name}) "
+            f"| {order.stake_yen:,}円 | EV={order.ev:.2f} | [{badge_txt}]"
+        )
+        if self.dry_run:
+            print(
+                f"  -> [DRY_RUN 停止] 穴馬ヒモ/抑え購入確定ボタンの直前で安全停止しました "
+                f"({order.stake_yen:,}円 / 自動決済は未実行)"
+            )
+            return
+
+        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
+            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.stake_yen))
+        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        _save_bought_key(
+            order.race_date,
+            f"upset:{order.race_id}:{order.bet_type}:{order.combination}",
+            history_dir,
+        )
+        print(f"  -> [EXECUTED] 穴馬ヒモ/抑え投票確定＆記録しました: {order.race_id} {order.combination}")
+
     def _place_win5(self, page: Any, order: Win5PurchaseOrder, history_dir: Path) -> None:
         """WIN5（5レース各馬番選択）の入力および最終確認停止/確定フック。"""
         print(
@@ -519,6 +654,18 @@ def print_plan_summary(plan: ExecutionPlan) -> None:
                 f"| Rank {o.rank} (信頼度 {o.confidence:4.1f}) | EV {o.expected_ev:5.2f} "
                 f"| BOX5 {o.box_numbers} -> {o.total_yen:,}円"
             )
+    if plan.upset_orders:
+        upset_total = sum(u.stake_yen for u in plan.upset_orders)
+        print(f"\n[展開逆転穴馬 ヒモ・抑え買い目: {len(plan.upset_orders)}点 / 合計 {upset_total:,}円]")
+        for u in plan.upset_orders:
+            bt_jp = "ワイド抑え" if u.bet_type == "wide" else "3連複ヒモ"
+            b_txt = "・".join(u.badges) if u.badges else "展開逆転穴"
+            print(
+                f"  - {u.venue}{u.race_no:2d}R ({u.start_time or '--:--'}) {bt_jp} {u.combination:<10s} "
+                f"| EV {u.ev:5.2f} | {u.stake_yen:3d}円 | [{b_txt}] 穴:#{u.upset_horse_num} {u.upset_horse_name}"
+            )
+            if u.reason:
+                print(f"      根拠: {u.reason}")
     if plan.win5_order:
         w = plan.win5_order
         print(f"\n[WIN5 対象: {w.target_date} / {w.preset_label}]")
@@ -544,6 +691,17 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("--win5-source", default=str(DEFAULT_WIN5_PATH), help="win5.json のパスまたはURL")
     parser.add_argument("--preset", default="standard", help="WIN5プリセットキー (compact / standard / aggressive)")
     parser.add_argument("--min-rank", choices=["S", "A", "B", "C"], default=None, help="最低購入ランクフィルタ")
+    parser.add_argument(
+        "--no-upset-bets",
+        action="store_true",
+        help="展開逆転穴馬のヒモ・抑え買い目（upset_bets）を読み込まない",
+    )
+    parser.add_argument(
+        "--upset-min-ev",
+        type=float,
+        default=1.50,
+        help="展開逆転穴馬ヒモ・抑え買い目の最低EV閾値（デフォルト: 1.50）",
+    )
     parser.add_argument("--ignore-post-time", action="store_true", help="発走時刻チェックを無視（事前テスト確認用）")
     parser.add_argument("--simulate-only", action="store_true", help="ブラウザを起動せず注文計画・金額検算のみ出力")
     parser.add_argument(
@@ -559,6 +717,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     effective_dry_run = True if (DRY_RUN or not args.execute) else False
 
     race_orders: list[RacePurchaseOrder] = []
+    upset_orders: list[UpsetTicketOrder] = []
     win5_order: Optional[Win5PurchaseOrder] = None
     skipped: list[str] = []
     target_date = args.date or ""
@@ -572,6 +731,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             check_post_time=not args.ignore_post_time,
         )
         skipped.extend(sk)
+        if not args.no_upset_bets:
+            _, upset_orders, sk_u = build_upset_orders(
+                predictions_payload=preds,
+                target_date=target_date,
+                min_ev=args.upset_min_ev,
+                check_post_time=not args.ignore_post_time,
+            )
+            skipped.extend(sk_u)
 
     if args.mode in ("win5", "both"):
         w5 = load_json_source(args.win5_source)
@@ -589,6 +756,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         dry_run=effective_dry_run,
         target_date=target_date,
         race_orders=race_orders,
+        upset_orders=upset_orders,
         win5_order=win5_order,
         skipped_reasons=skipped,
     )

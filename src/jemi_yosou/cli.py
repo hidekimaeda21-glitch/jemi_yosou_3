@@ -542,6 +542,9 @@ def predict(
     fetch_missing: bool = typer.Option(True, "--fetch-missing/--no-fetch-missing", help="DB未登録の開催日を自動取得"),
     ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="3連複5頭BOXのBUY判定EV閾値"),
     wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="ワイド推奨買い目のEV閾値"),
+    upset_ev_threshold: float = typer.Option(
+        1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
+    ),
     output_dir: Optional[str] = typer.Option(None, "--out-dir", help="JSON出力先（デフォルト: docs/）"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
@@ -563,6 +566,7 @@ def predict(
         refresh_odds=refresh_odds,
         box_ev_threshold=ev_threshold,
         wide_ev_threshold=wide_ev_threshold,
+        upset_ev_threshold=upset_ev_threshold,
         output_dir=out,
     )
 
@@ -571,6 +575,10 @@ def predict(
     tbl.add_column("結果", style="green")
     tbl.add_row("対象レース数", str(res["total_races"]))
     tbl.add_row("BUY / SKIP", f"BUY {res['buy_races']}R / SKIP {res['skip_races']}R")
+    tbl.add_row(
+        "展開逆転穴馬 / EV通過買い目",
+        f"{res.get('upset_candidates_count', 0)}頭 / {res.get('upset_bets_count', 0)}点 (EV>={upset_ev_threshold:.2f})",
+    )
     tbl.add_row("WIN5 対象日 / レース数", f"{res['win5_target_date']} ({res['win5_legs']}レース)")
     tbl.add_row("predictions.json", res["predictions_path"])
     tbl.add_row("win5.json", res["win5_path"])
@@ -581,6 +589,9 @@ def predict(
 def refresh_odds_cmd(
     ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="3連複5頭BOXのBUY判定EV閾値"),
     wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="ワイド推奨買い目のEV閾値"),
+    upset_ev_threshold: float = typer.Option(
+        1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
+    ),
     skip_network: bool = typer.Option(
         False, "--skip-network", help="ネットワーク再取得を省略し閾値変更のみで即時再計算"
     ),
@@ -599,12 +610,14 @@ def refresh_odds_cmd(
         settings=settings,
         box_ev_threshold=ev_threshold,
         wide_ev_threshold=wide_ev_threshold,
+        upset_ev_threshold=upset_ev_threshold,
         output_dir=out,
         skip_network=skip_network,
     )
     console.print(
         f"[bold green]最新オッズ＆EV更新完了:[/bold green] "
         f"{', '.join(res['dates'])} | BUY {res['buy_races']}R / SKIP {res['skip_races']}R "
+        f"| 穴馬買い目 {res.get('upset_bets_count', 0)}点 "
         f"(実通信: {res['network_requests']}回) -> {res['predictions_path']}"
     )
 

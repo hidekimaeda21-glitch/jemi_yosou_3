@@ -40,6 +40,8 @@ class MonteCarloParams:
     beta_draw: float = 0.25
     beta_traffic: float = 0.30
     gumbel_scale: float = 1.0
+    beta_reversal: float = 0.22
+    beta_l2_match: float = 0.20
 
     def to_dict(self) -> dict[str, float]:
         return {
@@ -47,6 +49,8 @@ class MonteCarloParams:
             "beta_draw": round(self.beta_draw, 4),
             "beta_traffic": round(self.beta_traffic, 4),
             "gumbel_scale": round(self.gumbel_scale, 4),
+            "beta_reversal": round(self.beta_reversal, 4),
+            "beta_l2_match": round(self.beta_l2_match, 4),
         }
 
 
@@ -102,7 +106,7 @@ class RaceSimulationResult:
 
 
 class Layer4MonteCarloSimulator:
-    """展開・枠順・馬群詰まりを1,000回試走で一元計算するベクトル化シミュレータ。"""
+    """展開・枠順・馬群詰まり・同条件展開逆転を1,000回試走で一元計算するベクトル化シミュレータ。"""
 
     def __init__(
         self,
@@ -125,6 +129,7 @@ class Layer4MonteCarloSimulator:
         surface: str,
         race_l4_df: pd.DataFrame,
         params_override: Optional[MonteCarloParams] = None,
+        course_attrition_index: float = 0.50,
     ) -> RaceSimulationResult:
         """1レース分の1,000回モンテカルロ試走を実行し、最終着順確率分布を算出する。"""
         required_l4_inputs = [
@@ -159,6 +164,18 @@ class Layer4MonteCarloSimulator:
         styles = race_l4_df["l4_running_style"].fillna("SASHI").astype(str).tolist()
         mu = race_l4_df["l3_latent_ability"].to_numpy(dtype=float)
 
+        # オプショナル L4 専用変数（同条件上がり1〜2位実績・L2狙い目条件一致度）
+        fast3f_flag = (
+            np.clip(race_l4_df["l4_same_cond_fast3f_flag"].fillna(0.0).to_numpy(dtype=float), 0.0, 1.0)
+            if "l4_same_cond_fast3f_flag" in race_l4_df.columns
+            else np.zeros(n_horses, dtype=float)
+        )
+        l2_match_boost = (
+            np.clip(race_l4_df["l4_l2_cond_match_boost"].fillna(0.0).to_numpy(dtype=float), 0.0, 1.0)
+            if "l4_l2_cond_match_boost" in race_l4_df.columns
+            else np.zeros(n_horses, dtype=float)
+        )
+
         prof = get_course_profile(venue_code)
 
         # 1) 展開ペース生成（n_trials,）
@@ -166,10 +183,7 @@ class Layer4MonteCarloSimulator:
 
         # 脚質位置スコア：先行ほど負(-0.5)、後方ほど正(+0.5)
         pos_centered = early_idx - 0.50  # shape: (N,)
-        # ハイペース(z_pace > 0)なら後方有利(pos_centered > 0 がプラス)、スローなら先行有利
-        # さらに小回りコースは基礎前残り傾向(front_bias_base)を加味
         delta_pace = (z_pace[:, None] * pos_centered[None, :]) - (prof.front_bias_base * pos_centered[None, :] * 0.5)
-        # レース内ゼロ中心化（全体水準を維持）
         delta_pace = delta_pace - delta_pace.mean(axis=1, keepdims=True)
 
         # 2) 枠順・距離ロスバイアス（N,）
@@ -177,45 +191,55 @@ class Layer4MonteCarloSimulator:
             [self.track_bias_table.get_draw_bias(venue_code, surface, int(fn)) for fn in frame_nums],
             dtype=float,
         )
-        # 試走ごとの馬場バイアス揺らぎ（当日の内外トラックバイアス不確実性）
         draw_noise = rng.normal(loc=1.0, scale=0.25, size=(n_trials, 1))
         delta_draw = draw_noise * (raw_draw[None, :] - raw_draw.mean())
 
         # 3) 馬群詰まり（進路塞がり）リスク（N,）
-        # 内枠ほど・後方脚質ほど・多頭数ほど・小回りほど詰まり確率が上昇
-        inner_factor = np.clip((5.0 - frame_nums) / 4.0, 0.0, 1.0)  # 枠1=1.0 .. 枠5以降=0.0
-        behind_factor = np.clip((early_idx - 0.35) / 0.65, 0.0, 1.0)  # 差し・追込ほど大
-        crowd_factor = np.clip((n_horses - 8.0) / 10.0, 0.0, 1.0)  # 18頭立てで1.0
+        inner_factor = np.clip((5.0 - frame_nums) / 4.0, 0.0, 1.0)
+        behind_factor = np.clip((early_idx - 0.35) / 0.65, 0.0, 1.0)
+        crowd_factor = np.clip((n_horses - 8.0) / 10.0, 0.0, 1.0)
         compact_factor = 0.5 + 0.5 * prof.compactness
         traffic_prob = np.clip(
             0.015 + 0.18 * inner_factor * behind_factor * crowd_factor * compact_factor,
             0.01,
             0.25,
         )
-        # 1,000回試走内でベルヌーイ試行により詰まりイベントを発生
         blocked = rng.random(size=(n_trials, n_horses)) < traffic_prob[None, :]
-        # 詰まり発生時の減速ペナルティ（強度も確率変動）
         block_severity = rng.uniform(0.6, 1.4, size=(n_trials, n_horses))
         delta_traffic = -blocked.astype(float) * block_severity
 
-        # 4) Gumbel(0, scale) ノイズ合成によるパフォーマンス計算
+        # 4) 展開逆転ブースト（ハイペース消耗戦の試走回のみ、差し・追込×同条件上がり1〜2位実績へ適用）
+        #    および L2映像メモDBの狙い目条件一致時の微調整（MC試走内で1回だけ一元計算）
+        high_pace_intensity = np.clip((z_pace - 0.35) / 1.0, 0.0, 1.5)[:, None]
+        closer_eligibility = (early_idx >= 0.45).astype(float)[None, :]
+        course_scale = 0.6 + 0.8 * float(np.clip(course_attrition_index, 0.0, 1.0))
+        delta_reversal = high_pace_intensity * closer_eligibility * fast3f_flag[None, :] * course_scale
+        if np.any(delta_reversal > 0):
+            delta_reversal = delta_reversal - delta_reversal.mean(axis=1, keepdims=True)
+
+        delta_l2_match = np.broadcast_to(l2_match_boost[None, :], (n_trials, n_horses))
+        if np.any(l2_match_boost > 0):
+            delta_l2_match = delta_l2_match - delta_l2_match.mean(axis=1, keepdims=True)
+
+        # 5) Gumbel(0, scale) ノイズ合成によるパフォーマンス計算
         gumbel_eps = rng.gumbel(loc=0.0, scale=p.gumbel_scale, size=(n_trials, n_horses))
         scores = (
             mu[None, :]
             + p.beta_pace * delta_pace
             + p.beta_draw * delta_draw
             + p.beta_traffic * delta_traffic
+            + p.beta_reversal * delta_reversal
+            + p.beta_l2_match * delta_l2_match
             + gumbel_eps
         )
 
-        # 5) 1,000回すべての着順（1-indexed）をベクトル計算
+        # 6) 1,000回すべての着順（1-indexed）をベクトル計算
         order = np.argsort(-scores, axis=1)
         ranks = np.empty_like(order)
         trial_idx = np.arange(n_trials)[:, None]
         ranks[trial_idx, order] = np.arange(1, n_horses + 1)[None, :]
 
-        # 6) 最終確率の直接集計（ベイズ・ラプラス平滑化で0回スパイクを防止しつつ確率和1.0/2.0/3.0を厳密保存）
-        #    ※元の Layer 3 スコアへの再加算は一切行わない
+        # 7) 最終確率の直接集計（ベイズ・ラプラス平滑化で0回スパイクを防止しつつ確率和1.0/2.0/3.0を厳密保存）
         alpha_laplace = 2.0
         win_counts = np.sum(ranks == 1, axis=0, dtype=float)
         top2_counts = np.sum(ranks <= min(2, n_horses), axis=0, dtype=float)
@@ -247,6 +271,7 @@ class Layer4MonteCarloSimulator:
         l4_df: pd.DataFrame,
         race_meta_map: dict[str, tuple[str, str]],
         params_override: Optional[MonteCarloParams] = None,
+        course_attrition_map: Optional[dict[str, float]] = None,
     ) -> tuple[pd.DataFrame, dict[str, RaceSimulationResult]]:
         """複数レースを一括1,000回試走し、各馬の最終勝率・複勝率DataFrameとレース別試走結果を返す。"""
         rows: list[dict[str, Any]] = []
@@ -254,12 +279,14 @@ class Layer4MonteCarloSimulator:
 
         for rid, grp in l4_df.groupby("race_id", sort=False):
             venue_code, surface = race_meta_map.get(str(rid), (str(rid)[4:6], "turf"))
+            attrition = course_attrition_map.get(str(rid), 0.50) if course_attrition_map else 0.50
             res = self.simulate_race(
                 race_id=str(rid),
                 venue_code=venue_code,
                 surface=surface,
                 race_l4_df=grp,
                 params_override=params_override,
+                course_attrition_index=attrition,
             )
             results_by_race[str(rid)] = res
             for i in range(len(res.horse_ids)):

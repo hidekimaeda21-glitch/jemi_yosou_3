@@ -23,6 +23,28 @@ from pydantic import BaseModel, Field
 from jemi_yosou.config import Layer2VisualConfig
 
 
+class VisualTargetConditions(BaseModel):
+    """L2映像メモの狙い目条件タグ（未指定項目はワイルドカード一致）。"""
+
+    venues: list[str] = Field(default_factory=list)  # 例: ["東京", "中山"]
+    surfaces: list[str] = Field(default_factory=list)  # 例: ["turf"] / ["dirt"]
+    distance_min: Optional[int] = None
+    distance_max: Optional[int] = None
+    track_conditions: list[str] = Field(default_factory=list)  # 例: ["良", "稍重"]
+    expected_pace: Optional[str] = None  # "HIGH" / "SLOW" / "ANY" / None
+    tags: list[str] = Field(default_factory=list)
+
+    def has_any_constraint(self) -> bool:
+        return bool(
+            self.venues
+            or self.surfaces
+            or self.distance_min is not None
+            or self.distance_max is not None
+            or self.track_conditions
+            or (self.expected_pace and self.expected_pace.upper() != "ANY")
+        )
+
+
 class VisualNoteEntry(BaseModel):
     horse_id: str
     horse_name: str = ""
@@ -34,6 +56,7 @@ class VisualNoteEntry(BaseModel):
     bias_against_score: float = Field(default=0.0, ge=0.0, le=3.0)  # 不利馬場バイアス逆行好走
     negative_flag_score: float = Field(default=0.0, ge=0.0, le=3.0)  # 映像上の明確な減点（掛かり等）
     memo: str = ""
+    target_conditions: VisualTargetConditions = Field(default_factory=VisualTargetConditions)
 
 
 def compute_time_decay_weight(
@@ -134,7 +157,7 @@ class VisualFeatureStore:
             if w > 0.0:
                 active.append((w, n))
         if not active:
-            return {"active": False, "weight": 0.0, "summary": None}
+            return {"active": False, "weight": 0.0, "summary": None, "target_conditions": None}
         active.sort(key=lambda x: (x[1].note_date, x[0]), reverse=True)
         w, latest = active[0]
         return {
@@ -142,4 +165,111 @@ class VisualFeatureStore:
             "weight": w,
             "note_date": latest.note_date,
             "summary": latest.memo or "映像定性メモあり",
+            "trouble_score": latest.trouble_score,
+            "wide_loss_score": latest.wide_loss_score,
+            "spare_energy_score": latest.spare_energy_score,
+            "target_conditions": latest.target_conditions.model_dump(),
         }
+
+    def evaluate_condition_match(
+        self,
+        horse_id: str,
+        target_race_date: str,
+        venue_name: str,
+        surface: str,
+        distance: Optional[int],
+        track_condition: Optional[str],
+        expected_pace: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """登録済み映像メモの狙い目条件と今回レース条件の一致度を判定する（ディケイ＆リーク防止厳守）。"""
+        notes = self._entries_by_horse.get(horse_id, [])
+        best_result: dict[str, Any] = {
+            "matched": False,
+            "match_boost_score": 0.0,
+            "matched_reasons": [],
+            "tags": [],
+            "memo": None,
+            "has_positive_visual_flag": False,
+            "decay_weight": 0.0,
+        }
+
+        pace_upper = (expected_pace or "").upper()
+        for n in notes:
+            w = compute_time_decay_weight(n.note_date, target_race_date, self.config)
+            if w <= 0.0:
+                continue
+
+            pos_signal = max(n.trouble_score, n.wide_loss_score, n.spare_energy_score, n.bias_against_score)
+            has_pos = pos_signal >= 1.0 and n.negative_flag_score < 2.0
+            if has_pos and w >= best_result["decay_weight"]:
+                best_result["has_positive_visual_flag"] = True
+                best_result["decay_weight"] = max(best_result["decay_weight"], w)
+                if not best_result["memo"]:
+                    best_result["memo"] = n.memo or "前走映像で不利・余力あり"
+
+            cond = n.target_conditions
+            if not cond.has_any_constraint() and not cond.tags:
+                if pos_signal >= 1.5 and n.negative_flag_score < 1.5:
+                    score = round(min(0.6 * w, 0.8), 4)
+                    if score > best_result["match_boost_score"]:
+                        best_result = {
+                            "matched": True,
+                            "match_boost_score": score,
+                            "matched_reasons": [f"L2映像メモ高評価({n.memo or '不利/余力残し'})"],
+                            "tags": list(cond.tags),
+                            "memo": n.memo or "L2映像メモ特注",
+                            "has_positive_visual_flag": True,
+                            "decay_weight": w,
+                        }
+                continue
+
+            matched_parts: list[str] = []
+            ok = True
+            if cond.venues:
+                if venue_name in cond.venues:
+                    matched_parts.append(f"競馬場一致({venue_name})")
+                else:
+                    ok = False
+            if ok and cond.surfaces:
+                if surface in cond.surfaces:
+                    matched_parts.append(f"コース一致({'芝' if surface == 'turf' else 'ダート'})")
+                else:
+                    ok = False
+            if ok and cond.distance_min is not None:
+                if distance is not None and distance >= cond.distance_min:
+                    matched_parts.append(f"距離>={cond.distance_min}m")
+                else:
+                    ok = False
+            if ok and cond.distance_max is not None:
+                if distance is not None and distance <= cond.distance_max:
+                    matched_parts.append(f"距離<={cond.distance_max}m")
+                else:
+                    ok = False
+            if ok and cond.track_conditions:
+                if track_condition and track_condition in cond.track_conditions:
+                    matched_parts.append(f"馬場一致({track_condition})")
+                else:
+                    ok = False
+            if ok and cond.expected_pace and cond.expected_pace.upper() != "ANY":
+                want = cond.expected_pace.upper()
+                if want in pace_upper:
+                    matched_parts.append(f"展開一致({want})")
+                else:
+                    ok = False
+
+            if ok and (matched_parts or cond.tags):
+                if n.negative_flag_score >= 2.0:
+                    continue
+                score = round(min(1.0 * w, 1.0), 4)
+                if score > best_result["match_boost_score"]:
+                    best_result = {
+                        "matched": True,
+                        "match_boost_score": score,
+                        "matched_reasons": matched_parts or [f"L2タグ({','.join(cond.tags)})"],
+                        "tags": list(cond.tags),
+                        "memo": n.memo or "狙い目条件一致",
+                        "has_positive_visual_flag": True,
+                        "decay_weight": w,
+                    }
+
+        return best_result
