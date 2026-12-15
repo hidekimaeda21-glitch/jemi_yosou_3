@@ -1,0 +1,167 @@
+name: Jemi Yosou 3 - Weekend Predict & Odds Refresh
+
+on:
+  schedule:
+    # 金曜 21:00 JST (UTC 12:00) : 土日枠順確定後の初回予想＆互換JSON出力
+    - cron: '0 12 * * 5'
+    # 土曜 08:30 JST (UTC 金曜 23:30) : 土曜朝の当日最新オッズ再取得＆EV最新化
+    - cron: '30 23 * * 5'
+    # 土曜 13:00 JST (UTC 土曜 04:00) : 土曜午後（9R〜12R発走前）オッズ最新化
+    - cron: '0 4 * * 6'
+    # 日曜 08:30 JST (UTC 土曜 23:30) : 日曜朝（WIN5・重賞）最新オッズ再取得＆EV最新化
+    - cron: '30 23 * * 6'
+    # 日曜 13:00 JST (UTC 日曜 04:00) : 日曜午後（WIN5・メイン発走前）オッズ最新化
+    - cron: '0 4 * * 0'
+    # 月曜 07:00 JST (UTC 日曜 22:00) : 土日確定結果・払戻金の自動DB蓄積
+    - cron: '0 22 * * 0'
+
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '実行モード (predict / refresh-odds / collect-results / backtest)'
+        required: true
+        default: 'predict'
+        type: choice
+        options:
+          - predict
+          - refresh-odds
+          - collect-results
+          - backtest
+      dates:
+        description: '対象開催日（スペース区切り YYYY-MM-DD、空欄ならJST基準で今週末土日を自動判定）'
+        required: false
+        default: ''
+      ev_threshold:
+        description: '3連複5頭BOX BUY判定のEV閾値'
+        required: false
+        default: '1.80'
+      rebuild_ui:
+        description: 'React Webダッシュボード（docs/index.html）も再ビルドするか'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jemi-yosou-3-update
+  cancel-in-progress: false
+
+jobs:
+  run-jemi-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Python package and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Restore SQLite DB and simulation cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/jemi_yosou.db
+            data/models/latest_sim_snapshot.pkl
+            data/models/layer3_bundle.pkl
+          key: jemi-sqlite-v3-${{ github.run_id }}
+          restore-keys: |
+            jemi-sqlite-v3-
+
+      - name: Determine execution mode and target dates (JST)
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ github.event.inputs.mode }}"
+            EV_TH="${{ github.event.inputs.ev_threshold }}"
+            DATES="${{ github.event.inputs.dates }}"
+          else
+            EV_TH="1.80"
+            DATES=""
+            case "${{ github.event.schedule }}" in
+              "0 12 * * 5")  MODE="predict" ;;
+              "0 22 * * 0")  MODE="collect-results" ;;
+              *)             MODE="refresh-odds" ;;
+            esac
+          fi
+
+          if [ -z "$DATES" ]; then
+            DATES=$(python scripts/resolve_weekend_dates.py --mode "$MODE")
+          fi
+
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "ev_threshold=$EV_TH" >> "$GITHUB_OUTPUT"
+          echo "dates=$DATES" >> "$GITHUB_OUTPUT"
+          echo "Resolved mode=$MODE, dates=$DATES, ev_threshold=$EV_TH"
+
+      - name: Bootstrap minimal history if SQLite DB is empty
+        run: |
+          jemi init-db
+          RACE_CNT=$(python -c "import sqlite3; c=sqlite3.connect('data/jemi_yosou.db'); print(c.execute('SELECT COUNT(*) FROM races WHERE is_finished=1').fetchone()[0])")
+          echo "Existing finished races in SQLite cache: $RACE_CNT"
+          if [ "$RACE_CNT" -lt 60 ]; then
+            START_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=120)).isoformat())")
+            END_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=1)).isoformat())")
+            echo "Bootstrapping recent JRA races ($START_BOOT to $END_BOOT)..."
+            jemi collect-range --start-date "$START_BOOT" --end-date "$END_BOOT" --min-race-num 9 --max-race-num 12 --past5 --no-odds --max-dates 24
+          fi
+
+      - name: Run Jemi Yosou 3 pipeline
+        run: |
+          MODE="${{ steps.plan.outputs.mode }}"
+          EV_TH="${{ steps.plan.outputs.ev_threshold }}"
+          DATES="${{ steps.plan.outputs.dates }}"
+
+          DATE_ARGS=""
+          for d in $DATES; do
+            DATE_ARGS="$DATE_ARGS --date $d"
+          done
+
+          if [ "$MODE" = "predict" ]; then
+            jemi predict $DATE_ARGS --min-race-num 9 --max-race-num 12 --ev-threshold "$EV_TH" --refresh-odds
+          elif [ "$MODE" = "refresh-odds" ]; then
+            if [ -f "data/models/latest_sim_snapshot.pkl" ]; then
+              jemi refresh-odds --ev-threshold "$EV_TH"
+            else
+              echo "Snapshot not found; falling back to full predict with --refresh-odds"
+              jemi predict $DATE_ARGS --min-race-num 9 --max-race-num 12 --ev-threshold "$EV_TH" --refresh-odds
+            fi
+          elif [ "$MODE" = "collect-results" ]; then
+            for d in $DATES; do
+              jemi collect-date "$d" --min-race-num 9 --max-race-num 12 --past5 --odds --only-finished
+            done
+          elif [ "$MODE" = "backtest" ]; then
+            jemi backtest --save-report docs/backtest_report.json
+          fi
+
+      - name: Optional rebuild of Web Dashboard into docs/
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild_ui == 'true' }}
+        run: |
+          npm --prefix web ci || npm --prefix web install --no-audit --no-fund
+          npm --prefix web run build
+
+      - name: Commit and push updated docs/ for GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add docs/ data/horse_features.json
+          if git diff --cached --quiet; then
+            echo "No changes in docs/ to commit."
+          else
+            git commit -m "chore(predict): auto-update docs/ (${{ steps.plan.outputs.mode }}: ${{ steps.plan.outputs.dates }})"
+            git push
+          fi

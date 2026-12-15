@@ -1,0 +1,72 @@
+# ジェミ予想3（Jemi Yosou Next）基本設定
+
+project:
+  name: "jemi_yosou_3"
+  version: "3.0.0"
+  timezone: "Asia/Tokyo"
+
+paths:
+  db_path: "data/jemi_yosou.db"
+  visual_features_path: "data/horse_features.json"
+  feature_registry_path: "config/feature_registry.yaml"
+  models_dir: "data/models"
+  docs_dir: "docs"
+
+scraper:
+  # サーバー負荷配慮：最低0.6秒〜最大1.0秒のランダムsleepを必ず挿入（0.5秒以上を厳守）
+  min_sleep_sec: 0.6
+  max_sleep_sec: 1.0
+  timeout_sec: 20.0
+  max_retries: 4
+  backoff_base_sec: 2.0
+  cooldown_429_sec: 30.0
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+  # 確定済み過去データ（result / horse / race_list過去日）は永久キャッシュ(ttl_sec: null)
+  # 開催前出馬表・直前オッズのみ明示TTLまたはforce_refreshで更新
+  ttl_seconds:
+    race_result: null
+    horse_profile: 604800        # 7日（過去走更新考慮）
+    race_list_past: null
+    race_list_upcoming: 1800     # 30分
+    shutuba: 900                 # 15分
+    odds: 300                    # 5分
+
+layer2_visual:
+  # タイムディケイ厳守ルール：60日以内100% / 61〜90日50% / 91日以降0%
+  full_weight_days: 60
+  half_weight_days: 90
+  full_weight: 1.0
+  half_weight: 0.5
+  expired_weight: 0.0
+
+simulation:
+  n_trials: 1000
+  random_seed: 42
+
+strategy:
+  ev_buy_threshold: 1.15
+  baseline_box_size: 5
+  baseline_box_cost_yen: 1000
+  min_valid_runners: 6
+  exclude_newcomer_races: true
+  exclude_obstacle_races: true
+
+win5:
+  presets:
+    compact:
+      label: "省エネ(16点)"
+      max_points: 16
+      unit_yen: 100
+    standard:
+      label: "標準(48点)"
+      max_points: 48
+      unit_yen: 100
+    aggressive:
+      label: "勝負(96点)"
+      max_points: 96
+      unit_yen: 100
+
+audit:
+  vif_warning_threshold: 5.0
+  vif_error_threshold: 10.0
+  correlation_warning_threshold: 0.80

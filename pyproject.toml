@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jemi-yosou"
+version = "3.0.0"
+description = "ジェミ予想3（Jemi Yosou Next）：直交分離アーキテクチャ採用 次世代JRA中央競馬予想・検証システム"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.32.0",
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.2.0",
+    "pydantic>=2.7.0",
+    "PyYAML>=6.0.1",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "numpy>=1.26.4",
+    "pandas>=2.2.2",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.3.0",
+    "statsmodels>=0.14.2",
+    "shap>=0.45.1",
+    "fastapi>=0.111.0",
+    "uvicorn>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+jemi = "jemi_yosou.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

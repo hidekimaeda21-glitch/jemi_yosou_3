@@ -1,0 +1,238 @@
+export interface VisualNoteDecay {
+  active: boolean;
+  weight: number;
+  note_date?: string;
+  summary: string | null;
+}
+
+export interface HorsePrediction {
+  frame_num: number | null;
+  horse_num: number;
+  horse_id: string;
+  horse_name: string;
+  sex_age?: string;
+  weight_carried?: number | null;
+  jockey_name?: string;
+  trainer_name?: string;
+  horse_weight?: number | null;
+  weight_diff?: number | null;
+  l3_base_win_prob: number;
+  l3_base_place_prob: number;
+  l4_final_win_prob: number;
+  l4_final_place_prob: number;
+  win_odds: number;
+  win_ev: number;
+  running_style?: string;
+  early_speed_index?: number;
+  traffic_risk: number;
+  draw_bias?: number;
+  in_box5?: boolean;
+  visual_note_decay?: VisualNoteDecay;
+}
+
+export interface BetTicket {
+  bet_type: string;
+  combination: string;
+  prob: number;
+  odds: number;
+  ev: number;
+  stake_yen: number;
+}
+
+export interface RacePrediction {
+  race_id: string;
+  race_date: string;
+  race_no: number;
+  race_num: number;
+  venue: string;
+  venue_code: string;
+  race_name: string;
+  start_time: string;
+  surface: string;
+  distance: number | null;
+  grade_class: string;
+  track_condition: string | null;
+  field_size: number;
+  is_win5_leg: boolean;
+  rank: 'S' | 'A' | 'B' | 'C';
+  confidence: number;
+  action: 'BUY' | 'SKIP';
+  skip_reason: string | null;
+  box_numbers: number[];
+  baseline_bet: {
+    type: string;
+    cost_yen: number;
+    expected_value: number;
+    hit_prob: number;
+    ev_threshold?: number;
+    tickets?: BetTicket[];
+  };
+  optimal_bets: BetTicket[];
+  simulation_summary: {
+    n_trials: number;
+    n_nige?: number;
+    n_senko?: number;
+    pace_mean_index?: number;
+    expected_pace: string;
+    pace_distribution: {
+      SLOW: number;
+      MIDDLE: number;
+      HIGH: number;
+    };
+  };
+  horses: HorsePrediction[];
+}
+
+export interface PredictionsDocument {
+  schema_version: string;
+  prediction_mode: string;
+  is_production_prediction: boolean;
+  warning?: string;
+  race_date: string;
+  available_dates: string[];
+  generated_at: string;
+  odds_updated_at: string;
+  ev_policy?: Record<string, number>;
+  races: RacePrediction[];
+}
+
+export interface Win5Candidate {
+  horse_num: number;
+  frame_num: number | null;
+  horse_name: string;
+  jockey_name?: string;
+  l4_final_win_prob: number;
+  l3_base_win_prob?: number;
+  win_odds: number;
+  win_ev: number;
+  running_style?: string;
+}
+
+export interface Win5Leg {
+  leg_index: number;
+  race_id: string;
+  race_date: string;
+  race_no: number;
+  venue: string;
+  race_name: string;
+  start_time: string;
+  surface?: string;
+  distance?: number | null;
+  candidates: Win5Candidate[];
+}
+
+export interface Win5Preset {
+  label: string;
+  budget_yen: number;
+  points: number;
+  counts_per_leg?: number[];
+  selections: number[][];
+  est_hit_prob: number;
+}
+
+export interface Win5Document {
+  schema_version: string;
+  prediction_mode: string;
+  is_production_prediction: boolean;
+  warning?: string;
+  target_date: string;
+  race_date: string;
+  generated_at: string;
+  is_complete_win5: boolean;
+  legs: Win5Leg[];
+  presets: Record<string, Win5Preset>;
+}
+
+export interface StrategyResult {
+  strategy: string;
+  ev_threshold: number;
+  total_races: number;
+  buy_races: number;
+  skip_races: number;
+  buy_rate: number;
+  hit_races: number;
+  hit_rate: number;
+  total_stake_yen: number;
+  total_return_yen: number;
+  net_profit_yen: number;
+  roi_pct: number;
+  max_drawdown_yen: number;
+  max_drawdown_pct: number;
+  max_losing_streak: number;
+  avg_expected_ev: number;
+  equity_curve: Array<{
+    date: string;
+    stake_yen: number;
+    return_yen: number;
+    buy_races: number;
+    hit_races: number;
+    cum_profit_yen: number;
+    drawdown_yen: number;
+  }>;
+}
+
+export interface ReliabilityBin {
+  bin_index: number;
+  count: number;
+  pred_mean: number;
+  actual_rate: number;
+  abs_gap: number;
+}
+
+export interface ProbMetricSet {
+  n_samples: number;
+  n_races: number;
+  log_loss: number;
+  brier_score: number;
+  ece: number;
+  roc_auc: number;
+  reliability_bins: ReliabilityBin[];
+}
+
+export interface ShapRow {
+  feature: string;
+  mean_abs_shap: number;
+  share_pct: number;
+  direction_corr: number;
+}
+
+export interface BacktestReport {
+  schema_version: string;
+  walk_forward_summary: {
+    test_start_month: string;
+    n_folds: number;
+    oos_date_range: [string, string];
+    oos_races: number;
+    oos_rows: number;
+    odds_coverage: Record<string, number>;
+  };
+  folds: Array<{
+    fold: number;
+    test_month: string;
+    train_races: number;
+    test_races: number;
+    win_log_loss: number;
+    win_brier: number;
+    win_ece: number;
+    win_auc: number;
+    place_log_loss: number;
+    place_ece: number;
+  }>;
+  probability_evaluation: Record<string, { win: ProbMetricSet; place?: ProbMetricSet }>;
+  baseline_comparison: Record<string, StrategyResult>;
+  strategy_matrix: StrategyResult[];
+  feature_audit: {
+    passed: boolean;
+    n_rows: number;
+    n_features_evaluated: number;
+    vif_scores: Record<string, number>;
+    vif_warnings: Array<{ feature: string; vif: number }>;
+    vif_errors: Array<{ feature: string; vif: number }>;
+    high_correlation_pairs: Array<{ feature_a: string; feature_b: string; pearson_r: number }>;
+    cross_layer_correlations: Array<{ l1_l2_feature: string; l4_variable: string; pearson_r: number }>;
+  };
+  shap_importance: {
+    win: ShapRow[];
+    place: ShapRow[];
+  };
+}

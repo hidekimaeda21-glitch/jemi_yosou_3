@@ -1,0 +1,121 @@
+"""ジェミ予想3専用 buy_sokupat_jemi3.py・週末日付解決・GitHub Actions YAML の検証テスト。"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_module(name: str, file_path: Path):
+    spec = importlib.util.spec_from_file_location(name, str(file_path))
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Path) -> None:
+    mod = _load_module("buy_sokupat_jemi3", ROOT / "buy_sokupat_jemi3.py")
+    assert mod.DRY_RUN is True
+
+    preds = mod.load_json_source(ROOT / "docs" / "predictions.json")
+    rdate, orders, skipped = mod.build_race_orders(
+        preds,
+        target_date="2026-12-13",
+        check_post_time=False,
+        history_dir=tmp_path,
+    )
+    assert rdate == "2026-12-13"
+    assert len(orders) >= 1
+    assert all(o.action == "BUY" and len(o.box_numbers) == 5 and o.total_yen == 1000 for o in orders)
+    assert len(skipped) >= 1
+
+    w5 = mod.load_json_source(ROOT / "docs" / "win5.json")
+    w5_date, w5_order, _ = mod.build_win5_order(w5, preset_key="standard", history_dir=tmp_path)
+    assert w5_date == "2026-12-13"
+    assert w5_order is not None
+    assert w5_order.points == 48
+    assert w5_order.budget_yen == 4800
+
+
+def test_buy_sokupat_jemi3_blocks_oracle_replay_and_overbudget(tmp_path: Path) -> None:
+    mod = _load_module("buy_sokupat_jemi3", ROOT / "buy_sokupat_jemi3.py")
+
+    oracle_payload = {
+        "prediction_mode": "TEST_ORACLE_REPLAY",
+        "is_production_prediction": False,
+        "race_date": "2026-12-13",
+        "races": [],
+    }
+    with pytest.raises(mod.SafetyAbortError):
+        mod.build_race_orders(oracle_payload, history_dir=tmp_path)
+
+    # 1日予算上限超過の安全ブレーカー
+    big_plan = mod.ExecutionPlan(
+        mode="races",
+        dry_run=True,
+        target_date="2026-12-13",
+        race_orders=[
+            mod.RacePurchaseOrder(
+                race_date="2026-12-13",
+                race_no=11,
+                venue="中山",
+                race_name="テスト",
+                start_time="15:30",
+                rank="S",
+                confidence=90.0,
+                action="BUY",
+                box_numbers=[1, 2, 3, 4, 5],
+                total_yen=25_000,
+            )
+        ],
+    )
+    with pytest.raises(mod.SafetyAbortError):
+        mod.validate_daily_budget(big_plan, max_daily_budget_yen=20_000)
+
+
+def test_buy_sokupat_jemi3_requires_env_credentials_and_masks_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+    mod = _load_module("buy_sokupat_jemi3", ROOT / "buy_sokupat_jemi3.py")
+    for k in ("SOKUPAT_INET_ID", "SOKUPAT_SUBSCRIBER_NO", "SOKUPAT_PIN", "SOKUPAT_PARS_NO"):
+        monkeypatch.delenv(k, raising=False)
+
+    with pytest.raises(mod.SafetyAbortError):
+        mod.load_credentials_from_env()
+
+    creds = mod.SokuPatCredentials("secret_inet", "12345678", "9999", "8888")
+    assert "secret_inet" not in repr(creds)
+    assert "9999" not in repr(creds)
+
+
+def test_resolve_weekend_dates_jst() -> None:
+    mod = _load_module("resolve_weekend_dates", ROOT / "scripts" / "resolve_weekend_dates.py")
+    jst = timezone(timedelta(hours=9))
+
+    # 金曜夜 -> 翌日の土日
+    fri = datetime(2026, 12, 18, 21, 0, tzinfo=jst)
+    assert mod.resolve_target_dates("predict", fri) == ["2026-12-19", "2026-12-20"]
+
+    # 日曜朝 -> 前日土曜＋当日日曜
+    sun = datetime(2026, 12, 20, 8, 30, tzinfo=jst)
+    assert mod.resolve_target_dates("refresh-odds", sun) == ["2026-12-19", "2026-12-20"]
+
+    # 月曜朝 -> 直近終了した土日
+    mon = datetime(2026, 12, 21, 7, 0, tzinfo=jst)
+    assert mod.resolve_target_dates("collect-results", mon) == ["2026-12-19", "2026-12-20"]
+
+
+def test_github_workflows_are_valid_yaml() -> None:
+    for wf in ("weekend_predict.yml", "deploy_pages.yml"):
+        p = ROOT / ".github" / "workflows" / wf
+        assert p.exists()
+        parsed = yaml.safe_load(p.read_text(encoding="utf-8"))
+        assert isinstance(parsed, dict)
+        assert "jobs" in parsed

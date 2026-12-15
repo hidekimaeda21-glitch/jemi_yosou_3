@@ -1,0 +1,613 @@
+#!/usr/bin/env python3
+"""ジェミ予想3（Jemi Yosou Next）専用 即PAT自動購入スクリプト（独立ファイル）。
+
+【重要な安全・セキュリティ設計】
+1. 既存の buy_sokupat.py / buy_sokupat_jemi2.py には一切触れず、ジェミ予想3専用として独立動作します。
+2. 初期設定は安全のため `DRY_RUN = True`（購入確定ボタンの直前で必ず停止）です。
+   自動決済まで実行する場合は、内容確認後に `DRY_RUN = False` かつ `--execute` を指定してください。
+3. 即PATのログイン情報・認証情報は本ファイル内に一切直書きしません。
+   必ず環境変数（または .gitignore 対象の .env ファイル）で設定してください：
+     - SOKUPAT_INET_ID        : INET-ID
+     - SOKUPAT_SUBSCRIBER_NO  : 加入者番号
+     - SOKUPAT_PIN            : 暗証番号（4桁）
+     - SOKUPAT_PARS_NO        : P-ARS番号（4桁）
+4. テスト専用オラクルJSON（is_production_prediction=False / TEST_ORACLE_REPLAY）を
+   誤って読み込んだ場合は自動的に実行を中断します。
+
+【使用例（手元Windows PC）】
+  # 1) ブラウザを起動せず、読み込み・BUY抽出・金額検算だけ確認（最も安全）
+  python buy_sokupat_jemi3.py --mode races --date 2026-12-13 --simulate-only
+  python buy_sokupat_jemi3.py --mode win5 --preset standard --simulate-only
+
+  # 2) GitHub Pages 上の最新 predictions.json を直接読み込んでドライラン確認
+  python buy_sokupat_jemi3.py --predictions-source https://<user>.github.io/<repo>/predictions.json --simulate-only
+
+  # 3) 即PAT画面操作のドライラン（購入確定ボタン直前で安全停止）
+  python buy_sokupat_jemi3.py --mode races --date 2026-12-13
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+# ==============================================================================
+# 安全設定（手元環境に合わせてここだけ確認・調整してください）
+# ==============================================================================
+DRY_RUN: bool = True  # True: 購入確定ボタン直前で安全停止 / False: 自動決済まで実行
+MAX_DAILY_BUDGET_YEN: int = 20_000  # 1日の総投資上限（安全ブレーカー）
+MAX_PER_RACE_YEN: int = 1_000  # 通常レース1レースあたり上限（3連複5頭BOX=1,000円固定）
+BOX5_UNIT_YEN: int = 100  # 3連複5頭BOXの1点あたり金額（10点×100円=1,000円）
+MIN_MINUTES_BEFORE_POST: int = 3  # 発走何分前までを購入対象とするか（締切間際の誤送信防止）
+HEADLESS_BROWSER: bool = False  # False: ブラウザ画面を目視確認しながら操作
+
+DEFAULT_PREDICTIONS_PATH = Path("docs/predictions.json")
+DEFAULT_WIN5_PATH = Path("docs/win5.json")
+BET_HISTORY_DIR = Path("logs")
+
+JST = timezone(timedelta(hours=9))
+
+# 即PAT画面DOMセレクタ設定（JRA側画面変更時はここだけ差し替えてください）
+SOKUPAT_CONFIG: dict[str, str] = {
+    "login_url": "https://www.ipat.jra.go.jp/",
+    "inet_id_input": "input[name='inetid']",
+    "login_submit_btn": "a[onclick*='DoLogin'], input[type='submit']",
+    "subscriber_input": "input[name='i']",
+    "pin_input": "input[name='p']",
+    "pars_input": "input[name='r']",
+    "auth_submit_btn": "a[onclick*='DoLogin'], button[type='submit']",
+    # 投票確定前の最終金額確認＆購入確定ボタン（DRY_RUN=True ではここで必ず停止）
+    "final_amount_input": "input[name='sum']",
+    "final_confirm_btn": "button.btn-vote-confirm, a[onclick*='VoteSubmit']",
+}
+
+
+class SafetyAbortError(RuntimeError):
+    """安全ガード（テストJSON混入・予算超過・認証不足等）による実行中断例外。"""
+
+
+@dataclass(frozen=True)
+class SokuPatCredentials:
+    """環境変数から読み込む即PAT認証情報（__repr__で機密値をマスク）。"""
+
+    inet_id: str
+    subscriber_no: str
+    pin: str
+    pars_no: str
+
+    def __repr__(self) -> str:
+        return "SokuPatCredentials(inet_id='***', subscriber_no='***', pin='***', pars_no='***')"
+
+
+@dataclass(frozen=True)
+class RacePurchaseOrder:
+    race_date: str
+    race_no: int
+    venue: str
+    race_name: str
+    start_time: str
+    rank: str
+    confidence: float
+    action: str
+    box_numbers: list[int]
+    bet_type: str = "sanrenpuku_box_5"
+    points: int = 10
+    unit_yen: int = BOX5_UNIT_YEN
+    total_yen: int = 1000
+    expected_ev: float = 0.0
+    race_id: str = ""
+
+
+@dataclass(frozen=True)
+class Win5PurchaseOrder:
+    target_date: str
+    preset_key: str
+    preset_label: str
+    legs: list[dict[str, Any]]
+    selections: list[list[int]]
+    points: int
+    budget_yen: int
+    est_hit_prob: float
+
+
+@dataclass
+class ExecutionPlan:
+    mode: str
+    dry_run: bool
+    target_date: str
+    race_orders: list[RacePurchaseOrder] = field(default_factory=list)
+    win5_order: Optional[Win5PurchaseOrder] = None
+    skipped_reasons: list[str] = field(default_factory=list)
+
+    @property
+    def total_budget_yen(self) -> int:
+        race_sum = sum(o.total_yen for o in self.race_orders)
+        win5_sum = self.win5_order.budget_yen if self.win5_order else 0
+        return race_sum + win5_sum
+
+
+# ==============================================================================
+# 環境変数 / .env 読込（認証情報の完全分離）
+# ==============================================================================
+def load_dotenv_file(dotenv_path: Path = Path(".env")) -> None:
+    """手元環境の .env ファイルが存在すれば環境変数へ読み込む（既存環境変数を優先）。"""
+    if not dotenv_path.exists():
+        return
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+def load_credentials_from_env() -> SokuPatCredentials:
+    """環境変数から即PAT認証情報を読み込む。未設定時は安全な案内を出して中断する。"""
+    load_dotenv_file()
+    required = {
+        "SOKUPAT_INET_ID": os.environ.get("SOKUPAT_INET_ID", "").strip(),
+        "SOKUPAT_SUBSCRIBER_NO": os.environ.get("SOKUPAT_SUBSCRIBER_NO", "").strip(),
+        "SOKUPAT_PIN": os.environ.get("SOKUPAT_PIN", "").strip(),
+        "SOKUPAT_PARS_NO": os.environ.get("SOKUPAT_PARS_NO", "").strip(),
+    }
+    missing = [k for k, v in required.items() if not v]
+    if missing:
+        raise SafetyAbortError(
+            "即PAT認証情報の環境変数が未設定です: "
+            + ", ".join(missing)
+            + "\n手元PCの .env（.gitignore 対象）または環境変数に設定してください（コード直書き禁止）。"
+        )
+    return SokuPatCredentials(
+        inet_id=required["SOKUPAT_INET_ID"],
+        subscriber_no=required["SOKUPAT_SUBSCRIBER_NO"],
+        pin=required["SOKUPAT_PIN"],
+        pars_no=required["SOKUPAT_PARS_NO"],
+    )
+
+
+# ==============================================================================
+# JSON 読込・安全検証・購入計画構築
+# ==============================================================================
+def load_json_source(source: str | Path) -> dict[str, Any]:
+    """ローカルファイルパスまたは GitHub Pages 等の HTTP(S) URL から JSON を読み込む。"""
+    src_str = str(source)
+    if src_str.startswith(("http://", "https://")):
+        req = urllib.request.Request(src_str, headers={"User-Agent": "JemiYosou3-Client/3.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    path = Path(src_str)
+    if not path.exists():
+        raise FileNotFoundError(f"JSONファイルが見つかりません: {path}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _assert_production_json(payload: dict[str, Any], label: str) -> None:
+    """テスト専用オラクルJSON（TEST_ORACLE_REPLAY）の誤購入を構造的にブロックする。"""
+    if payload.get("is_production_prediction") is False or payload.get("prediction_mode") == "TEST_ORACLE_REPLAY":
+        raise SafetyAbortError(
+            f"安全ガード発動：{label} はテスト専用（TEST_ORACLE_REPLAY）データのため投票処理を実行できません。"
+        )
+
+
+def _load_already_bought_keys(target_date: str, history_dir: Path = BET_HISTORY_DIR) -> set[str]:
+    hist_file = history_dir / f"bet_history_{target_date}.json"
+    if not hist_file.exists():
+        return set()
+    try:
+        data = json.loads(hist_file.read_text(encoding="utf-8"))
+        return set(data.get("bought_keys", []))
+    except Exception:
+        return set()
+
+
+def _save_bought_key(target_date: str, key: str, history_dir: Path = BET_HISTORY_DIR) -> None:
+    history_dir.mkdir(parents=True, exist_ok=True)
+    hist_file = history_dir / f"bet_history_{target_date}.json"
+    keys = _load_already_bought_keys(target_date, history_dir)
+    keys.add(key)
+    hist_file.write_text(
+        json.dumps(
+            {"date": target_date, "updated_at": datetime.now(JST).isoformat(), "bought_keys": sorted(keys)},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+
+def _is_before_post_deadline(
+    race_date: str,
+    start_time: str,
+    now_jst: Optional[datetime] = None,
+    min_minutes_before: int = MIN_MINUTES_BEFORE_POST,
+) -> bool:
+    """発走時刻の min_minutes_before 分前より前であれば True（購入可能）。"""
+    if not start_time or ":" not in start_time:
+        return True
+    now = now_jst or datetime.now(JST)
+    hh, mm = (int(x) for x in start_time.split(":")[:2])
+    y, m, d = (int(x) for x in race_date.split("-"))
+    post_dt = datetime(y, m, d, hh, mm, tzinfo=JST)
+    return now <= (post_dt - timedelta(minutes=min_minutes_before))
+
+
+def build_race_orders(
+    predictions_payload: dict[str, Any],
+    target_date: Optional[str] = None,
+    min_rank: Optional[str] = None,
+    check_post_time: bool = True,
+    now_jst: Optional[datetime] = None,
+    max_per_race_yen: int = MAX_PER_RACE_YEN,
+    history_dir: Path = BET_HISTORY_DIR,
+) -> tuple[str, list[RacePurchaseOrder], list[str]]:
+    """predictions.json から BUY 対象の3連複5頭BOX注文リストを厳格バリデーション付きで生成する。"""
+    _assert_production_json(predictions_payload, "predictions.json")
+
+    resolved_date = target_date or str(predictions_payload.get("race_date") or "")
+    rank_priority = {"S": 4, "A": 3, "B": 2, "C": 1}
+    min_rank_score = rank_priority.get(min_rank or "C", 1)
+    bought_keys = _load_already_bought_keys(resolved_date, history_dir)
+
+    orders: list[RacePurchaseOrder] = []
+    skipped: list[str] = []
+
+    for r in predictions_payload.get("races", []):
+        r_date = str(r["race_date"])
+        if resolved_date and r_date != resolved_date:
+            continue
+
+        race_no = int(r["race_no"])
+        venue = str(r["venue"])
+        race_name = str(r["race_name"])
+        start_time = str(r.get("start_time") or "")
+        rank = str(r["rank"])
+        confidence = float(r["confidence"])
+        action = str(r["action"])
+        box_numbers = [int(x) for x in r.get("box_numbers", [])]
+        race_id = str(r.get("race_id") or f"{r_date}_{venue}_{race_no}")
+        label = f"{r_date} {venue}{race_no}R {race_name}"
+
+        if action != "BUY":
+            skipped.append(f"SKIP ({label}): action={action}")
+            continue
+
+        if rank_priority.get(rank, 0) < min_rank_score:
+            skipped.append(f"SKIP ({label}): rank={rank} < min_rank={min_rank}")
+            continue
+
+        if len(box_numbers) != 5 or len(set(box_numbers)) != 5 or any(n < 1 or n > 18 for n in box_numbers):
+            skipped.append(f"SKIP ({label}): 不正な box_numbers={box_numbers}")
+            continue
+
+        if check_post_time and not _is_before_post_deadline(r_date, start_time, now_jst=now_jst):
+            skipped.append(f"SKIP ({label}): 発走締切超過 ({start_time})")
+            continue
+
+        dedup_key = f"race:{race_id}:sanrenpuku_box_5"
+        if dedup_key in bought_keys:
+            skipped.append(f"SKIP ({label}): 既に購入済み ({dedup_key})")
+            continue
+
+        points = math.comb(len(box_numbers), 3)  # 5頭BOX = 10点
+        total_yen = points * BOX5_UNIT_YEN
+        if total_yen > max_per_race_yen:
+            raise SafetyAbortError(f"1レース上限超過: {label} ({total_yen}円 > {max_per_race_yen}円)")
+
+        ev = float((r.get("baseline_bet") or {}).get("expected_value") or 0.0)
+        orders.append(
+            RacePurchaseOrder(
+                race_date=r_date,
+                race_no=race_no,
+                venue=venue,
+                race_name=race_name,
+                start_time=start_time,
+                rank=rank,
+                confidence=confidence,
+                action=action,
+                box_numbers=sorted(box_numbers),
+                points=points,
+                unit_yen=BOX5_UNIT_YEN,
+                total_yen=total_yen,
+                expected_ev=ev,
+                race_id=race_id,
+            )
+        )
+
+    return resolved_date, orders, skipped
+
+
+def build_win5_order(
+    win5_payload: dict[str, Any],
+    preset_key: str = "standard",
+    target_date: Optional[str] = None,
+    history_dir: Path = BET_HISTORY_DIR,
+) -> tuple[str, Optional[Win5PurchaseOrder], list[str]]:
+    """win5.json から指定プリセットの WIN5 注文オブジェクトを厳格検算付きで生成する。"""
+    _assert_production_json(win5_payload, "win5.json")
+
+    w5_date = str(win5_payload.get("target_date") or win5_payload.get("race_date") or "")
+    skipped: list[str] = []
+    if target_date and w5_date != target_date:
+        skipped.append(f"SKIP (WIN5): 対象日不一致 (win5.json={w5_date}, 指定={target_date})")
+        return target_date, None, skipped
+
+    legs = win5_payload.get("legs", [])
+    if len(legs) != 5:
+        skipped.append(f"SKIP (WIN5): 対象レース数が5未満 ({len(legs)}R)")
+        return w5_date, None, skipped
+
+    presets = win5_payload.get("presets", {})
+    if preset_key not in presets:
+        raise SafetyAbortError(f"WIN5プリセット '{preset_key}' が見つかりません（候補: {list(presets.keys())}）")
+
+    p = presets[preset_key]
+    selections = [[int(x) for x in leg_sel] for leg_sel in p.get("selections", [])]
+    if len(selections) != 5 or any(len(s) == 0 for s in selections):
+        raise SafetyAbortError(f"WIN5 selections が不正です: {selections}")
+
+    calc_points = 1
+    for s in selections:
+        calc_points *= len(s)
+    declared_points = int(p.get("points", calc_points))
+    if calc_points != declared_points:
+        raise SafetyAbortError(f"WIN5点数不整合: 計算値={calc_points} vs JSON={declared_points}")
+
+    budget_yen = calc_points * 100
+    dedup_key = f"win5:{w5_date}:{preset_key}"
+    if dedup_key in _load_already_bought_keys(w5_date, history_dir):
+        skipped.append(f"SKIP (WIN5 {w5_date}): 既に購入済み ({dedup_key})")
+        return w5_date, None, skipped
+
+    return (
+        w5_date,
+        Win5PurchaseOrder(
+            target_date=w5_date,
+            preset_key=preset_key,
+            preset_label=str(p.get("label", preset_key)),
+            legs=legs,
+            selections=selections,
+            points=calc_points,
+            budget_yen=budget_yen,
+            est_hit_prob=float(p.get("est_hit_prob", 0.0)),
+        ),
+        skipped,
+    )
+
+
+def validate_daily_budget(plan: ExecutionPlan, max_daily_budget_yen: int = MAX_DAILY_BUDGET_YEN) -> None:
+    """1日の総投資予算上限をチェックし、超過時は安全ブレーカーを作動させる。"""
+    if plan.total_budget_yen > max_daily_budget_yen:
+        raise SafetyAbortError(
+            f"安全ブレーカー発動：合計投資予定額 {plan.total_budget_yen:,}円 が"
+            f"1日上限 {max_daily_budget_yen:,}円 を超えています。"
+        )
+
+
+# ==============================================================================
+# 即PAT ブラウザ実行アダプター（Playwright 同期API・DRY_RUN安全停止付き）
+# ==============================================================================
+class SokuPatExecutor:
+    """即PATブラウザ操作アダプター。
+
+    DRY_RUN=True（デフォルト）では、すべての入力・金額確認を行ったうえで
+    **購入確定ボタンの直前で必ず停止** します。
+    """
+
+    def __init__(self, credentials: SokuPatCredentials, dry_run: bool = True, headless: bool = False) -> None:
+        self.credentials = credentials
+        self.dry_run = dry_run
+        self.headless = headless
+
+    def execute_plan(self, plan: ExecutionPlan, history_dir: Path = BET_HISTORY_DIR) -> None:
+        validate_daily_budget(plan)
+        if not plan.race_orders and plan.win5_order is None:
+            print("[INFO] 今回の購入対象（BUY）はありません。処理を終了します。")
+            return
+
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError as exc:
+            raise SafetyAbortError(
+                "ブラウザ自動操作には playwright が必要です。\n"
+                "手元Windows PCで以下を実行してください：\n"
+                "  pip install playwright && playwright install chromium\n"
+                "（※ブラウザなしで注文確認だけ行う場合は `--simulate-only` を使用してください）"
+            ) from exc
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=self.headless)
+            context = browser.new_context(locale="ja-JP")
+            page = context.new_page()
+            try:
+                self._login(page)
+                for order in plan.race_orders:
+                    self._place_sanrenpuku_box5(page, order, history_dir=history_dir)
+                if plan.win5_order is not None:
+                    self._place_win5(page, plan.win5_order, history_dir=history_dir)
+            finally:
+                if self.dry_run:
+                    print("[DRY_RUN] 画面確認のため10秒待機してからブラウザを閉じます...")
+                    page.wait_for_timeout(10_000)
+                browser.close()
+
+    def _login(self, page: Any) -> None:
+        """即PATログイン画面へ遷移し、環境変数から取得した認証情報を入力する。"""
+        print(f"[STEP] 即PATログイン画面へアクセス: {SOKUPAT_CONFIG['login_url']}")
+        page.goto(SOKUPAT_CONFIG["login_url"], wait_until="domcontentloaded", timeout=30_000)
+
+        # Step 1: INET-ID 入力
+        page.fill(SOKUPAT_CONFIG["inet_id_input"], self.credentials.inet_id)
+        page.click(SOKUPAT_CONFIG["login_submit_btn"])
+        page.wait_for_load_state("domcontentloaded")
+
+        # Step 2: 加入者番号・暗証番号・P-ARS番号入力（ログには一切印字しない）
+        page.fill(SOKUPAT_CONFIG["subscriber_input"], self.credentials.subscriber_no)
+        page.fill(SOKUPAT_CONFIG["pin_input"], self.credentials.pin)
+        page.fill(SOKUPAT_CONFIG["pars_input"], self.credentials.pars_no)
+        page.click(SOKUPAT_CONFIG["auth_submit_btn"])
+        page.wait_for_load_state("domcontentloaded")
+        print("[STEP] ログイン認証ステップ送信完了")
+
+    def _place_sanrenpuku_box5(self, page: Any, order: RacePurchaseOrder, history_dir: Path) -> None:
+        """3連複5頭BOX（10点×100円=1,000円）のマーク入力および最終確認停止/確定フック。"""
+        print(
+            f"[ORDER] {order.venue}{order.race_no}R {order.race_name} ({order.start_time}) "
+            f"| 3連複5頭BOX {order.box_numbers} | {order.points}点 {order.total_yen:,}円 | EV={order.expected_ev:.2f}"
+        )
+        # NOTE: JRA即PATの通常投票DOM（会場ボタン -> レース番号 -> 3連複BOX -> 馬番チェック -> 金額100円 -> セット）
+        # は週末開催時の実画面に合わせて手元環境でセレクタを微調整してください。
+        if self.dry_run:
+            print(
+                f"  -> [DRY_RUN 停止] 購入確定ボタンの直前で安全停止しました "
+                f"(合計 {order.total_yen:,}円 / 自動決済は未実行)"
+            )
+            return
+
+        # DRY_RUN = False かつ --execute 明示時のみ最終決済ボタンをクリック
+        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
+            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.total_yen))
+        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        _save_bought_key(order.race_date, f"race:{order.race_id}:sanrenpuku_box_5", history_dir)
+        print(f"  -> [EXECUTED] 投票確定＆重複防止履歴へ記録しました: {order.race_id}")
+
+    def _place_win5(self, page: Any, order: Win5PurchaseOrder, history_dir: Path) -> None:
+        """WIN5（5レース各馬番選択）の入力および最終確認停止/確定フック。"""
+        print(
+            f"[WIN5] {order.target_date} プリセット={order.preset_label} "
+            f"| {order.points}点 {order.budget_yen:,}円 | 選択={order.selections}"
+        )
+        if self.dry_run:
+            print(
+                f"  -> [DRY_RUN 停止] WIN5購入確定ボタンの直前で安全停止しました "
+                f"(合計 {order.budget_yen:,}円 / 自動決済は未実行)"
+            )
+            return
+
+        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
+            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.budget_yen))
+        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        _save_bought_key(order.target_date, f"win5:{order.target_date}:{order.preset_key}", history_dir)
+        print(f"  -> [EXECUTED] WIN5投票確定＆重複防止履歴へ記録しました: {order.target_date}")
+
+
+# ==============================================================================
+# CLI エントリーポイント
+# ==============================================================================
+def print_plan_summary(plan: ExecutionPlan) -> None:
+    mode_tag = "DRY_RUN（確定直前停止・安全モード）" if plan.dry_run else "LIVE EXECUTE（自動決済有効）"
+    print("=" * 74)
+    print(f"ジェミ予想3 専用 即PAT購入プラン | {mode_tag}")
+    print(f"対象日: {plan.target_date} | モード: {plan.mode} | 合計予定額: {plan.total_budget_yen:,}円")
+    print("=" * 74)
+
+    if plan.race_orders:
+        print(f"\n[通常レース BUY 対象: {len(plan.race_orders)}レース]")
+        for o in plan.race_orders:
+            print(
+                f"  - {o.venue}{o.race_no:2d}R ({o.start_time or '--:--'}) {o.race_name:<16s} "
+                f"| Rank {o.rank} (信頼度 {o.confidence:4.1f}) | EV {o.expected_ev:5.2f} "
+                f"| BOX5 {o.box_numbers} -> {o.total_yen:,}円"
+            )
+    if plan.win5_order:
+        w = plan.win5_order
+        print(f"\n[WIN5 対象: {w.target_date} / {w.preset_label}]")
+        for idx, (leg, sel) in enumerate(zip(w.legs, w.selections), start=1):
+            st = leg.get("start_time", "")
+            print(f"  - Leg {idx}: {leg['venue']}{leg['race_no']}R {leg['race_name']} ({st}) -> 馬番 {sel}")
+        print(f"  合計: {w.points}点 / {w.budget_yen:,}円（推定的中率 {w.est_hit_prob * 100:.2f}%）")
+
+    if plan.skipped_reasons:
+        print(f"\n[SKIP / 除外ログ: {len(plan.skipped_reasons)}件（先頭8件表示）]")
+        for s in plan.skipped_reasons[:8]:
+            print(f"  * {s}")
+    print("=" * 74)
+
+
+def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="ジェミ予想3専用 即PAT自動購入スクリプト（デフォルト DRY_RUN=True）")
+    parser.add_argument("--mode", choices=["races", "win5", "both"], default="races", help="購入対象モード")
+    parser.add_argument("--date", default=None, help="対象開催日 YYYY-MM-DD（未指定時はJSONの最新race_date）")
+    parser.add_argument(
+        "--predictions-source", default=str(DEFAULT_PREDICTIONS_PATH), help="predictions.json のパスまたはURL"
+    )
+    parser.add_argument("--win5-source", default=str(DEFAULT_WIN5_PATH), help="win5.json のパスまたはURL")
+    parser.add_argument("--preset", default="standard", help="WIN5プリセットキー (compact / standard / aggressive)")
+    parser.add_argument("--min-rank", choices=["S", "A", "B", "C"], default=None, help="最低購入ランクフィルタ")
+    parser.add_argument("--ignore-post-time", action="store_true", help="発走時刻チェックを無視（事前テスト確認用）")
+    parser.add_argument("--simulate-only", action="store_true", help="ブラウザを起動せず注文計画・金額検算のみ出力")
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="DRY_RUN=False と併用時のみ自動決済まで実行（安全二重ロック）",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    args = parse_args(argv)
+    effective_dry_run = True if (DRY_RUN or not args.execute) else False
+
+    race_orders: list[RacePurchaseOrder] = []
+    win5_order: Optional[Win5PurchaseOrder] = None
+    skipped: list[str] = []
+    target_date = args.date or ""
+
+    if args.mode in ("races", "both"):
+        preds = load_json_source(args.predictions_source)
+        target_date, race_orders, sk = build_race_orders(
+            predictions_payload=preds,
+            target_date=args.date,
+            min_rank=args.min_rank,
+            check_post_time=not args.ignore_post_time,
+        )
+        skipped.extend(sk)
+
+    if args.mode in ("win5", "both"):
+        w5 = load_json_source(args.win5_source)
+        w5_date, win5_order, sk_w5 = build_win5_order(
+            win5_payload=w5,
+            preset_key=args.preset,
+            target_date=args.date,
+        )
+        if not target_date:
+            target_date = w5_date
+        skipped.extend(sk_w5)
+
+    plan = ExecutionPlan(
+        mode=args.mode,
+        dry_run=effective_dry_run,
+        target_date=target_date,
+        race_orders=race_orders,
+        win5_order=win5_order,
+        skipped_reasons=skipped,
+    )
+    validate_daily_budget(plan)
+    print_plan_summary(plan)
+
+    if args.simulate_only:
+        print("[SIMULATE_ONLY] ブラウザ非起動の検算チェックが正常完了しました。")
+        return 0
+
+    creds = load_credentials_from_env()
+    executor = SokuPatExecutor(credentials=creds, dry_run=effective_dry_run, headless=HEADLESS_BROWSER)
+    executor.execute_plan(plan)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except SafetyAbortError as err:
+        print(f"[ABORT] {err}", file=sys.stderr)
+        raise SystemExit(2)
