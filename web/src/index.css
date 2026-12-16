@@ -281,14 +281,19 @@ body {
 /* Split Layout for Races */
 .race-layout {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
+.race-layout > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 980px) {
   .race-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -889,5 +894,405 @@ body {
   margin-top: 4px;
   padding: 0 44px;
 }
+
+/* ==========================================================================
+   予想印（◎・○・▲・△・☆）
+   ========================================================================== */
+.mark-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.mark-honmei {
+  color: #dc2626;
+}
+
+.mark-taikou {
+  color: #2563eb;
+}
+
+.mark-tanana {
+  color: #15803d;
+}
+
+.mark-renshita {
+  color: #475569;
+}
+
+.mark-ana {
+  color: #ea580c;
+}
+
+.mark-none {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mark-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--accent-turf);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.mark-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.mark-summary-name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   スマホ専用レイアウト（< 768px）— PC版2ペイン構成を保護
+   ========================================================================== */
+.mobile-race-switcher {
+  display: none;
+}
+
+.horse-cards-mobile {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app-header {
+    position: static;
+  }
+
+  .main-container {
+    padding: 10px 10px 44px;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .panel {
+    padding: 13px 12px;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+  }
+
+  .header-inner {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-tab {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .controls-bar {
+    padding: 9px 10px;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .controls-bar .pill-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .controls-bar .pill-btn,
+  .controls-bar .action-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .kpi-card {
+    padding: 10px 11px;
+  }
+
+  .kpi-value {
+    font-size: 18px;
+  }
+
+  .kpi-sub {
+    font-size: 11px;
+  }
+
+  /* 左サイドバーの縦長一覧を隠し、上部Stickyモバイル専用切替バーを表示 */
+  .race-list-desktop {
+    display: none;
+  }
+
+  .mobile-race-switcher {
+    display: block;
+    position: sticky;
+    top: 6px;
+    z-index: 40;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .mobile-race-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  .mobile-race-arrow {
+    appearance: none;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .mobile-race-arrow:disabled {
+    opacity: 0.35;
+  }
+
+  .mobile-race-select {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+  }
+
+  .mobile-race-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-race-chip {
+    appearance: none;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .mobile-race-chip.active {
+    background: var(--accent-turf);
+    color: var(--text-inverse);
+    border-color: var(--accent-turf);
+  }
+
+  .mobile-chip-buy {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--accent-buy-bg);
+    color: var(--accent-buy);
+  }
+
+  .mobile-race-chip.active .mobile-chip-buy {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  /* スマホ版「全頭出馬表」はテーブルを隠して1画面幅コンパクトカード表示 */
+  .horse-table-desktop {
+    display: none;
+  }
+
+  .horse-cards-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .horse-card-item {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 10px 11px;
+    background: var(--bg-surface);
+  }
+
+  .horse-card-item.is-box5 {
+    background: hsl(152, 48%, 96%);
+    border-left: 4px solid var(--accent-turf);
+  }
+
+  .horse-card-item.is-upset {
+    background: hsl(36, 75%, 96%);
+    border-left: 4px solid #ea580c;
+  }
+
+  .horse-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .horse-card-identity {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .horse-card-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .horse-card-probs {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .horse-card-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border-subtle);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .panel {
+    padding: 13px 12px;
+  }
+
+  .panel-title {
+    font-size: 15px;
+  }
+}
+
+/* ==========================================================================
+   的中率・回収率（累計成績トラッカー）
+   ========================================================================== */
+.perf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.perf-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.perf-date-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.perf-date-input {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.action-btn.danger {
+  border-color: var(--accent-danger);
+  color: var(--accent-danger);
+  background: var(--bg-surface);
+}
+
+.action-btn.danger:hover:not(:disabled) {
+  background: var(--accent-danger-bg);
+}
+
+.perf-notice {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--accent-info-bg);
+  color: var(--accent-info);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kpi-value.negative {
+  color: var(--accent-danger);
+}
+
+.perf-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
 
 

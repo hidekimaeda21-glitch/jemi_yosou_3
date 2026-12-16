@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { BarChart3, CalendarDays, Eye, Trophy } from 'lucide-react'
-import type { BacktestReport, PredictionsDocument, Win5Document } from './types'
+import { BarChart3, CalendarDays, Eye, TrendingUp, Trophy } from 'lucide-react'
+import type { BacktestReport, PerformanceHistoryDocument, PredictionsDocument, Win5Document } from './types'
 import { RaceDashboard } from './pages/RaceDashboard'
 import { Win5Dashboard } from './pages/Win5Dashboard'
+import { PerformanceDashboard } from './pages/PerformanceDashboard'
 import { BacktestAudit } from './pages/BacktestAudit'
 import { VisualNotesPanel } from './pages/VisualNotesPanel'
 
-type TabKey = 'races' | 'win5' | 'backtest' | 'visual'
+type TabKey = 'races' | 'win5' | 'performance' | 'backtest' | 'visual'
 
 async function safeFetchJson<T>(urls: string[]): Promise<T | null> {
   for (const url of urls) {
@@ -27,6 +28,7 @@ export default function App() {
   const [predictions, setPredictions] = useState<PredictionsDocument | null>(null)
   const [win5, setWin5] = useState<Win5Document | null>(null)
   const [backtest, setBacktest] = useState<BacktestReport | null>(null)
+  const [performance, setPerformance] = useState<PerformanceHistoryDocument | null>(null)
   const [apiAvailable, setApiAvailable] = useState<boolean>(false)
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
@@ -35,16 +37,21 @@ export default function App() {
     setLoading(true)
     try {
       const health = await safeFetchJson<{ status: string }>(['/api/health'])
-      setApiAvailable(Boolean(health?.status === 'ok'))
+      const isApiOk = Boolean(health?.status === 'ok')
+      setApiAvailable(isApiOk)
 
-      const [p, w, b] = await Promise.all([
-        safeFetchJson<PredictionsDocument>(['./predictions.json', '/api/predictions']),
-        safeFetchJson<Win5Document>(['./win5.json', '/api/win5']),
-        safeFetchJson<BacktestReport>(['./backtest_report.json', '/api/backtest']),
+      const [p, w, b, perf] = await Promise.all([
+        safeFetchJson<PredictionsDocument>(isApiOk ? ['/api/predictions', './predictions.json'] : ['./predictions.json', '/api/predictions']),
+        safeFetchJson<Win5Document>(isApiOk ? ['/api/win5', './win5.json'] : ['./win5.json', '/api/win5']),
+        safeFetchJson<BacktestReport>(isApiOk ? ['/api/backtest', './backtest_report.json'] : ['./backtest_report.json', '/api/backtest']),
+        safeFetchJson<PerformanceHistoryDocument>(
+          isApiOk ? ['/api/performance', './performance_history.json'] : ['./performance_history.json', '/api/performance'],
+        ),
       ])
       setPredictions(p)
       setWin5(w)
       setBacktest(b)
+      setPerformance(perf)
     } finally {
       setLoading(false)
     }
@@ -106,6 +113,14 @@ export default function App() {
               WIN5専用
             </button>
             <button
+              id="nav-performance"
+              className={`nav-tab ${activeTab === 'performance' ? 'active' : ''}`}
+              onClick={() => setActiveTab('performance')}
+            >
+              <TrendingUp size={15} />
+              的中率・回収率
+            </button>
+            <button
               id="nav-backtest"
               className={`nav-tab ${activeTab === 'backtest' ? 'active' : ''}`}
               onClick={() => setActiveTab('backtest')}
@@ -139,6 +154,9 @@ export default function App() {
               />
             )}
             {activeTab === 'win5' && <Win5Dashboard data={win5} />}
+            {activeTab === 'performance' && (
+              <PerformanceDashboard history={performance} backtest={backtest} />
+            )}
             {activeTab === 'backtest' && <BacktestAudit report={backtest} />}
             {activeTab === 'visual' && <VisualNotesPanel apiAvailable={apiAvailable} />}
           </>

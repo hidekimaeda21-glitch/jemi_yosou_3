@@ -293,3 +293,29 @@ export interface BacktestReport {
     place: ShapRow[];
   };
 }
+
+export interface PerformanceCategorySpec {
+  key: string;
+  label: string;
+  group: string;
+  description: string;
+}
+
+export interface PerformanceDailyRecord {
+  date: string;
+  category: string;
+  buy_races: number;
+  hit_races: number;
+  stake_yen: number;
+  return_yen: number;
+  source?: string;
+}
+
+export interface PerformanceHistoryDocument {
+  schema_version: string;
+  generated_at: string;
+  date_range: string[];
+  categories: PerformanceCategorySpec[];
+  daily_records: PerformanceDailyRecord[];
+}
+

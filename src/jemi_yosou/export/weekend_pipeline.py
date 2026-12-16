@@ -708,6 +708,9 @@ def run_weekend_prediction(
 
     out_dir = output_dir or settings.docs_dir_path
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
+    from jemi_yosou.export.performance_exporter import export_performance_history
+
+    export_performance_history(docs_dir=out_dir, repo=db)
 
     buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     upset_cand_count = sum(len(r.get("upset_candidates", [])) for r in preds_payload["races"])
@@ -775,6 +778,9 @@ def refresh_live_odds_and_recompute(
     )
     out_dir = output_dir or settings.docs_dir_path
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
+    from jemi_yosou.export.performance_exporter import export_performance_history
+
+    export_performance_history(docs_dir=out_dir, repo=db)
 
     buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     upset_bet_count = sum(len(r.get("upset_bets", [])) for r in preds_payload["races"])

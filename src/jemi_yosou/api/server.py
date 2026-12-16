@@ -83,6 +83,10 @@ def create_app() -> FastAPI:
     def get_backtest() -> Any:
         return _read_json(docs_dir / "backtest_report.json")
 
+    @app.get("/api/performance")
+    def get_performance() -> Any:
+        return _read_json(docs_dir / "performance_history.json")
+
     @app.get("/api/visual-notes")
     def list_visual_notes(reference_date: Optional[str] = None) -> dict[str, Any]:
         ref = reference_date or date.today().isoformat()

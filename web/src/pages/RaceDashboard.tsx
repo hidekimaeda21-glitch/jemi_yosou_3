@@ -9,9 +9,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { RefreshCw, Filter, ShieldCheck, Sparkles, History } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  History,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react'
 import type { PredictionsDocument, RacePrediction } from '../types'
 import { PaceMapSvg } from '../components/PaceMapSvg'
+import { computeRaceMarks } from '../utils/horseMarks'
 
 interface Props {
   data: PredictionsDocument | null
@@ -95,6 +104,16 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
   const selectedRace: RacePrediction | undefined = useMemo(() => {
     return filteredRaces.find((r) => r.race_id === selectedRaceId) || filteredRaces[0]
   }, [filteredRaces, selectedRaceId])
+
+  const selectedRaceIndex = useMemo(() => {
+    if (!selectedRace) return -1
+    return filteredRaces.findIndex((r) => r.race_id === selectedRace.race_id)
+  }, [filteredRaces, selectedRace])
+
+  const raceMarks = useMemo(() => {
+    if (!selectedRace) return null
+    return computeRaceMarks(selectedRace)
+  }, [selectedRace])
 
   const buyCount = dateRaces.filter((r) => r.action === 'BUY').length
   const win5Count = dateRaces.filter((r) => r.is_win5_leg).length
@@ -218,9 +237,81 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
         </div>
       </div>
 
-      {/* メイン2カラム：左レース一覧 / 右レース詳細 */}
+      {/* スマホ専用：画面上部Stickyレース選択ナビ（ドロップダウン＋前へ/次へ＋横スクロールタブ） */}
+      {filteredRaces.length > 0 && (
+        <div className="mobile-race-switcher" aria-label="モバイル用レース切替">
+          <div className="mobile-race-nav-row">
+            <button
+              id="mobile-race-prev"
+              type="button"
+              className="mobile-race-arrow"
+              aria-label="前のレース"
+              disabled={selectedRaceIndex <= 0}
+              onClick={() => {
+                if (selectedRaceIndex > 0) setSelectedRaceId(filteredRaces[selectedRaceIndex - 1].race_id)
+              }}
+            >
+              <ChevronLeft size={17} />
+            </button>
+
+            <select
+              id="mobile-race-select"
+              className="mobile-race-select"
+              aria-label="レースを選択"
+              value={selectedRace?.race_id || ''}
+              onChange={(e) => setSelectedRaceId(e.target.value)}
+            >
+              {filteredRaces.map((r) => (
+                <option key={r.race_id} value={r.race_id}>
+                  {r.venue}
+                  {r.race_no}R {r.race_name} [{r.action} / Rank {r.rank}]
+                </option>
+              ))}
+            </select>
+
+            <button
+              id="mobile-race-next"
+              type="button"
+              className="mobile-race-arrow"
+              aria-label="次のレース"
+              disabled={selectedRaceIndex < 0 || selectedRaceIndex >= filteredRaces.length - 1}
+              onClick={() => {
+                if (selectedRaceIndex >= 0 && selectedRaceIndex < filteredRaces.length - 1) {
+                  setSelectedRaceId(filteredRaces[selectedRaceIndex + 1].race_id)
+                }
+              }}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+
+          <div className="mobile-race-chips" role="tablist" aria-label="レース一覧タブ">
+            {filteredRaces.map((r) => {
+              const isAct = selectedRace?.race_id === r.race_id
+              return (
+                <button
+                  key={r.race_id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isAct}
+                  className={`mobile-race-chip ${isAct ? 'active' : ''}`}
+                  onClick={() => setSelectedRaceId(r.race_id)}
+                >
+                  <span className="mono">
+                    {r.venue}
+                    {r.race_no}R
+                  </span>
+                  {r.action === 'BUY' && <span className="mobile-chip-buy">BUY</span>}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* メイン2カラム：左レース一覧（PC表示） / 右レース詳細 */}
       <div className="race-layout">
-        <aside className="race-list" aria-label="レース一覧">
+        <aside className="race-list race-list-desktop" aria-label="レース一覧">
           {filteredRaces.length === 0 ? (
             <div className="panel empty-state">条件に一致するレースがありません。</div>
           ) : (
@@ -321,6 +412,21 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   </div>
                 </div>
               </div>
+
+              {/* 予想印 簡易サマリーライン（◎・○・▲・△・☆） */}
+              {raceMarks && raceMarks.summaryList.length > 0 && (
+                <div className="mark-summary-strip" aria-label="予想印サマリー">
+                  {raceMarks.summaryList.map((m) => (
+                    <span key={`${m.mark}-${m.horseNum}`} className="mark-summary-item">
+                      <span className={`mark-badge ${m.className}`} title={m.label}>
+                        {m.mark}
+                      </span>
+                      <span className={`waku-badge waku-${m.frameNum || 'default'}`}>{m.horseNum}</span>
+                      <span className="mark-summary-name">{m.horseName}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* 過去同条件の決まり手・展開パターン照合 */}
               {selectedRace.course_pace_history && selectedRace.course_pace_history.summary_text && (
@@ -498,13 +604,16 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             {/* 全頭出馬表 */}
             <section className="panel">
               <div className="panel-header">
-                <h3 className="panel-title">全頭出馬表（L3基礎確率 → L4最終確率・単勝EV・詰まりリスク）</h3>
-                <span className="section-sub">緑背景＝3連複5頭BOX / 暖色背景＝展開逆転穴馬候補</span>
+                <h3 className="panel-title">全頭出馬表（予想印・L3基礎 → L4最終確率・単勝EV・詰まり）</h3>
+                <span className="section-sub">◎○▲△＝BOX5上位 / ☆＝展開逆転穴馬</span>
               </div>
-              <div className="table-wrap">
+
+              {/* PC版：高密度テーブル表示（最左列に予想印） */}
+              <div className="table-wrap horse-table-desktop">
                 <table className="data-table">
                   <thead>
                     <tr>
+                      <th style={{ textAlign: 'center' }}>印</th>
                       <th>枠/番</th>
                       <th>馬名 / 騎手 / 展開バッジ</th>
                       <th>脚質</th>
@@ -518,62 +627,154 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     </tr>
                   </thead>
                   <tbody>
-                    {selectedRace.horses.map((h) => (
-                      <tr
-                        key={h.horse_num}
-                        className={h.in_box5 ? 'row-box5' : h.upset_flag ? 'row-upset' : ''}
-                      >
-                        <td>
-                          <span className={`waku-badge waku-${h.frame_num || 'default'}`}>{h.horse_num}</span>
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 700 }}>{h.horse_name}</span>
-                            {h.upset_badges && h.upset_badges.length > 0 && (
-                              <span className="badge-group">
-                                {h.upset_badges.map((b) => (
-                                  <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
-                                    {b}
-                                  </span>
-                                ))}
+                    {selectedRace.horses.map((h) => {
+                      const markInfo = raceMarks?.byHorseNum.get(h.horse_num)
+                      return (
+                        <tr
+                          key={h.horse_num}
+                          className={h.in_box5 ? 'row-box5' : h.upset_flag ? 'row-upset' : ''}
+                        >
+                          <td style={{ textAlign: 'center' }}>
+                            {markInfo ? (
+                              <span
+                                className={`mark-badge ${markInfo.className}`}
+                                title={markInfo.label}
+                                aria-label={markInfo.label}
+                              >
+                                {markInfo.mark}
                               </span>
+                            ) : (
+                              <span className="mark-none">-</span>
                             )}
-                          </div>
-                          <div className="section-sub">
-                            {h.jockey_name} / {h.sex_age} / {h.weight_carried ?? '-'}kg
-                          </div>
-                          {h.upset_reasons && h.upset_reasons.length > 0 && (
-                            <div style={{ fontSize: 11, color: 'hsl(12, 68%, 36%)', whiteSpace: 'normal', maxWidth: 280 }}>
-                              {h.upset_reasons.join(' / ')}
+                          </td>
+                          <td>
+                            <span className={`waku-badge waku-${h.frame_num || 'default'}`}>{h.horse_num}</span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700 }}>{h.horse_name}</span>
+                              {h.upset_badges && h.upset_badges.length > 0 && (
+                                <span className="badge-group">
+                                  {h.upset_badges.map((b) => (
+                                    <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
+                                      {b}
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
                             </div>
-                          )}
-                        </td>
-                        <td>{STYLE_JP[h.running_style || ''] || '-'}</td>
-                        <td className="num-right mono">{(h.l3_base_win_prob * 100).toFixed(1)}%</td>
-                        <td className="num-right mono" style={{ fontWeight: 700 }}>
-                          {(h.l4_final_win_prob * 100).toFixed(1)}%
-                        </td>
-                        <td className="num-right mono">{(h.l4_final_place_prob * 100).toFixed(1)}%</td>
-                        <td className="num-right mono">{h.win_odds > 0 ? `${h.win_odds.toFixed(1)}` : '-'}</td>
-                        <td className={`num-right mono ${h.win_ev >= 1.15 ? 'ev-high' : ''}`}>
-                          {h.win_ev > 0 ? h.win_ev.toFixed(2) : '-'}
-                        </td>
-                        <td className={`num-right mono ${h.traffic_risk >= 0.08 ? 'risk-high' : ''}`}>
-                          {(h.traffic_risk * 100).toFixed(1)}%
-                        </td>
-                        <td>
-                          {h.visual_note_decay?.active ? (
-                            <span className="badge badge-visual">
-                              {Math.round(h.visual_note_decay.weight * 100)}% {h.visual_note_decay.summary}
-                            </span>
-                          ) : (
-                            <span className="section-sub">-</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                            <div className="section-sub">
+                              {h.jockey_name} / {h.sex_age} / {h.weight_carried ?? '-'}kg
+                            </div>
+                            {h.upset_reasons && h.upset_reasons.length > 0 && (
+                              <div style={{ fontSize: 11, color: 'hsl(12, 68%, 36%)', whiteSpace: 'normal', maxWidth: 280 }}>
+                                {h.upset_reasons.join(' / ')}
+                              </div>
+                            )}
+                          </td>
+                          <td>{STYLE_JP[h.running_style || ''] || '-'}</td>
+                          <td className="num-right mono">{(h.l3_base_win_prob * 100).toFixed(1)}%</td>
+                          <td className="num-right mono" style={{ fontWeight: 700 }}>
+                            {(h.l4_final_win_prob * 100).toFixed(1)}%
+                          </td>
+                          <td className="num-right mono">{(h.l4_final_place_prob * 100).toFixed(1)}%</td>
+                          <td className="num-right mono">{h.win_odds > 0 ? `${h.win_odds.toFixed(1)}` : '-'}</td>
+                          <td className={`num-right mono ${h.win_ev >= 1.15 ? 'ev-high' : ''}`}>
+                            {h.win_ev > 0 ? h.win_ev.toFixed(2) : '-'}
+                          </td>
+                          <td className={`num-right mono ${h.traffic_risk >= 0.08 ? 'risk-high' : ''}`}>
+                            {(h.traffic_risk * 100).toFixed(1)}%
+                          </td>
+                          <td>
+                            {h.visual_note_decay?.active ? (
+                              <span className="badge badge-visual">
+                                {Math.round(h.visual_note_decay.weight * 100)}% {h.visual_note_decay.summary}
+                              </span>
+                            ) : (
+                              <span className="section-sub">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
+              </div>
+
+              {/* スマホ版（< 768px）：左右スクロール不要のコンパクトカード表示 */}
+              <div className="horse-cards-mobile" aria-label="モバイル用全頭出馬表">
+                {selectedRace.horses.map((h) => {
+                  const markInfo = raceMarks?.byHorseNum.get(h.horse_num)
+                  return (
+                    <div
+                      key={h.horse_num}
+                      className={`horse-card-item ${h.in_box5 ? 'is-box5' : h.upset_flag ? 'is-upset' : ''}`}
+                    >
+                      <div className="horse-card-top">
+                        <div className="horse-card-identity">
+                          <span
+                            className={`mark-badge ${markInfo ? markInfo.className : 'mark-none'}`}
+                            title={markInfo?.label || ''}
+                          >
+                            {markInfo ? markInfo.mark : '・'}
+                          </span>
+                          <span className={`waku-badge waku-${h.frame_num || 'default'}`}>{h.horse_num}</span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                              <span className="horse-card-name">{h.horse_name}</span>
+                              <span className="badge badge-pace-balanced" style={{ fontSize: 10, padding: '1px 5px' }}>
+                                {STYLE_JP[h.running_style || ''] || '-'}
+                              </span>
+                            </div>
+                            <div className="section-sub" style={{ fontSize: 11 }}>
+                              {h.jockey_name} / {h.sex_age} / {h.weight_carried ?? '-'}kg
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="horse-card-probs mono">
+                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-turf)' }}>
+                            複 {(h.l4_final_place_prob * 100).toFixed(1)}%
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                            勝 {(h.l4_final_win_prob * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                      </div>
+
+                      {h.upset_badges && h.upset_badges.length > 0 && (
+                        <div className="badge-group" style={{ marginTop: 6 }}>
+                          {h.upset_badges.map((b) => (
+                            <span key={b} className={`badge ${getUpsetBadgeClass(b)}`}>
+                              {b}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {h.upset_reasons && h.upset_reasons.length > 0 && (
+                        <div style={{ fontSize: 11, color: 'hsl(12, 68%, 36%)', marginTop: 4 }}>
+                          {h.upset_reasons.join(' / ')}
+                        </div>
+                      )}
+
+                      <div className="horse-card-bottom mono">
+                        <span>単勝 {h.win_odds > 0 ? `${h.win_odds.toFixed(1)}倍` : '-'}</span>
+                        <span className={h.win_ev >= 1.15 ? 'ev-high' : ''}>
+                          EV {h.win_ev > 0 ? h.win_ev.toFixed(2) : '-'}
+                        </span>
+                        <span className={h.traffic_risk >= 0.08 ? 'risk-high' : ''}>
+                          詰まり {(h.traffic_risk * 100).toFixed(0)}%
+                        </span>
+                        {h.visual_note_decay?.active && (
+                          <span className="badge badge-visual">
+                            L2 {Math.round(h.visual_note_decay.weight * 100)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </section>
           </div>
