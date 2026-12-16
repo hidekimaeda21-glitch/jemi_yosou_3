@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import gzip
+import re
+import shutil
 import sqlite3
+import tempfile
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
@@ -402,3 +406,195 @@ class DatabaseRepository:
                 (race_id,),
             ).fetchone()
             return bool(row and row["is_finished"] == 1)
+
+    def compact_http_cache(
+        self,
+        keep_days: int = 14,
+        purge_finished_html: bool = True,
+        purge_all_http_cache: bool = False,
+        vacuum: bool = True,
+    ) -> dict[str, Any]:
+        """確定済みレースの生HTMLキャッシュや古いキャッシュを削除し、VACUUMでSQLiteを軽量化する。
+
+        構造化データ（races / race_entries / horse_past_runs / payouts / odds_snapshots）は一切削除しない。
+        """
+        before_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
+        deleted_rows = 0
+
+        with self.transaction() as conn:
+            total_before = int(conn.execute("SELECT COUNT(*) FROM http_cache;").fetchone()[0])
+
+            if purge_all_http_cache:
+                conn.execute("DELETE FROM http_cache;")
+            else:
+                urls_to_delete: set[str] = set()
+                if purge_finished_html:
+                    finished_ids = {
+                        str(r["race_id"])
+                        for r in conn.execute("SELECT race_id FROM races WHERE is_finished = 1;").fetchall()
+                    }
+                    if finished_ids:
+                        race_id_re = re.compile(r"race_id=(\d{12})")
+                        cache_rows = conn.execute(
+                            """
+                            SELECT url, cache_type FROM http_cache
+                            WHERE cache_type IN (
+                                'race_result', 'shutuba_past', 'shutuba',
+                                'odds_type1', 'odds_type4', 'odds_type5', 'odds_type7'
+                            );
+                            """
+                        ).fetchall()
+                        for row in cache_rows:
+                            m = race_id_re.search(str(row["url"]))
+                            if m and m.group(1) in finished_ids:
+                                urls_to_delete.add(str(row["url"]))
+
+                if urls_to_delete:
+                    conn.executemany(
+                        "DELETE FROM http_cache WHERE url = ?;",
+                        [(u,) for u in urls_to_delete],
+                    )
+
+                if keep_days >= 0:
+                    cutoff_iso = (datetime.now(timezone.utc) - timedelta(days=keep_days)).isoformat()
+                    conn.execute("DELETE FROM http_cache WHERE fetched_at < ?;", (cutoff_iso,))
+
+            total_after = int(conn.execute("SELECT COUNT(*) FROM http_cache;").fetchone()[0])
+            deleted_rows = max(0, total_before - total_after)
+
+        # WALをチェックポイントして切り詰め、VACUUMで実ファイルサイズを縮小
+        if vacuum:
+            vconn = sqlite3.connect(str(self.db_path), timeout=60.0, isolation_level=None)
+            try:
+                vconn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                vconn.execute("VACUUM;")
+                vconn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            finally:
+                vconn.close()
+
+        after_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
+        return {
+            "before_bytes": before_bytes,
+            "after_bytes": after_bytes,
+            "saved_bytes": max(0, before_bytes - after_bytes),
+            "deleted_http_cache_rows": deleted_rows,
+            "remaining_http_cache_rows": total_after,
+        }
+
+    def export_seed_gzip(
+        self,
+        output_path: Path,
+        strip_http_cache: bool = True,
+    ) -> dict[str, Any]:
+        """GitHub Releases / Actions復元用の軽量シードDB（.db.gz）をオンラインバックアップから安全に生成する。"""
+        out_p = Path(output_path)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = Path(tmpdir) / "seed.db"
+            src_conn = self.connect()
+            dst_conn = sqlite3.connect(str(tmp_db))
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+                src_conn.close()
+
+            tmp_repo = DatabaseRepository(tmp_db)
+            if strip_http_cache:
+                tmp_repo.compact_http_cache(
+                    keep_days=0,
+                    purge_finished_html=True,
+                    purge_all_http_cache=True,
+                    vacuum=True,
+                )
+            else:
+                vconn = sqlite3.connect(str(tmp_db), isolation_level=None)
+                try:
+                    vconn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    vconn.execute("VACUUM;")
+                finally:
+                    vconn.close()
+
+            with tmp_repo.connect() as conn:
+                fin_cnt = int(conn.execute("SELECT COUNT(*) FROM races WHERE is_finished = 1;").fetchone()[0])
+                dr = conn.execute(
+                    "SELECT MIN(race_date) AS mn, MAX(race_date) AS mx FROM races WHERE is_finished = 1;"
+                ).fetchone()
+                min_d, max_d = dr["mn"], dr["mx"]
+
+            raw_bytes = tmp_db.stat().st_size
+            with tmp_db.open("rb") as f_in, gzip.open(out_p, "wb", compresslevel=6) as f_out:
+                shutil.copyfileobj(f_in, f_out)
+
+        gzip_bytes = out_p.stat().st_size
+        return {
+            "output_path": str(out_p),
+            "raw_bytes": raw_bytes,
+            "gzip_bytes": gzip_bytes,
+            "finished_races": fin_cnt,
+            "min_race_date": min_d,
+            "max_race_date": max_d,
+        }
+
+    def restore_seed_gzip(
+        self,
+        seed_path: Path,
+        overwrite: bool = False,
+    ) -> dict[str, Any]:
+        """軽量シードDB（.db.gz）を検証のうえ安全に復元する（既存DBの方が件数が多ければoverwrite=False時は保護）。"""
+        src_gz = Path(seed_path)
+        if not src_gz.exists():
+            raise FileNotFoundError(f"シードDBが見つかりません: {src_gz}")
+
+        current_finished = 0
+        if self.db_path.exists():
+            try:
+                with self.connect() as conn:
+                    current_finished = int(
+                        conn.execute("SELECT COUNT(*) FROM races WHERE is_finished = 1;").fetchone()[0]
+                    )
+            except sqlite3.Error:
+                current_finished = 0
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_db = Path(tmpdir) / "restored.db"
+            with gzip.open(src_gz, "rb") as f_in, tmp_db.open("wb") as f_out:
+                shutil.copyfileobj(f_in, f_out)
+
+            check_conn = sqlite3.connect(str(tmp_db))
+            try:
+                seed_finished = int(
+                    check_conn.execute("SELECT COUNT(*) FROM races WHERE is_finished = 1;").fetchone()[0]
+                )
+                dr = check_conn.execute(
+                    "SELECT MIN(race_date), MAX(race_date) FROM races WHERE is_finished = 1;"
+                ).fetchone()
+                min_d, max_d = dr[0], dr[1]
+            finally:
+                check_conn.close()
+
+            if not overwrite and current_finished >= seed_finished:
+                return {
+                    "restored": False,
+                    "reason": f"既存DB({current_finished}R) >= シード({seed_finished}R) のため復元スキップ",
+                    "finished_races": current_finished,
+                    "min_race_date": min_d,
+                    "max_race_date": max_d,
+                }
+
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            for suffix in ("-wal", "-shm"):
+                sidecar = Path(f"{self.db_path}{suffix}")
+                if sidecar.exists():
+                    sidecar.unlink()
+            shutil.copy2(tmp_db, self.db_path)
+
+        self.initialize()
+        return {
+            "restored": True,
+            "reason": f"シードDBから {seed_finished}R ({min_d}〜{max_d}) を復元しました",
+            "finished_races": seed_finished,
+            "min_race_date": min_d,
+            "max_race_date": max_d,
+        }

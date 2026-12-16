@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -227,10 +227,15 @@ def _load_payouts_and_odds(
 def run_walk_forward_backtest(
     settings: Settings,
     test_start_month: str = "2026-09",
+    granularity: Literal["monthly", "daily"] = "monthly",
+    test_start_date: Optional[str] = None,
     ev_thresholds: tuple[float, ...] = (1.00, 1.15, 1.25, 1.40, 1.60, 1.80, 2.00),
     repo: Optional[DatabaseRepository] = None,
 ) -> dict[str, Any]:
-    """月次 Expanding Window ウォークフォワード検証を実行し、全指標＋SHAP＋VIFの総合レポートを返す。"""
+    """Expanding Window ウォークフォワード検証（月単位 / 開催日単位切替対応）を実行し総合レポートを返す。"""
+    if granularity not in ("monthly", "daily"):
+        raise ValueError(f"granularity は 'monthly' または 'daily' を指定してください: {granularity}")
+
     db = repo or DatabaseRepository(settings.db_file)
     guard = FeatureRegistryGuard(settings.feature_registry_file)
 
@@ -241,10 +246,21 @@ def run_walk_forward_backtest(
         raise RuntimeError("バックテスト対象データが存在しません。")
 
     full_df["ym"] = full_df["race_date"].str.slice(0, 7)
-    all_months = sorted(full_df["ym"].unique().tolist())
-    test_months = [m for m in all_months if m >= test_start_month]
-    if not test_months:
-        raise RuntimeError(f"テスト開始月 {test_start_month} 以降のデータがありません（利用可能: {all_months}）")
+    if granularity == "monthly":
+        all_keys = sorted(full_df["ym"].unique().tolist())
+        fold_keys = [m for m in all_keys if m >= test_start_month]
+        fold_col = "ym"
+    else:
+        start_cutoff = test_start_date or f"{test_start_month}-01"
+        all_keys = sorted(full_df["race_date"].unique().tolist())
+        fold_keys = [d for d in all_keys if d >= start_cutoff]
+        fold_col = "race_date"
+
+    if not fold_keys:
+        start_label = test_start_date or test_start_month
+        raise RuntimeError(
+            f"テスト開始条件 ({start_label}) 以降のデータがありません（利用可能: {all_keys[:5]}..{all_keys[-3:]}）"
+        )
 
     # 多重共線性監査（全データ＋L4枠番/馬番クロス相関）
     with db.connect() as conn:
@@ -270,9 +286,9 @@ def run_walk_forward_backtest(
     latest_bundle = None
     latest_train_df = None
 
-    for fold_idx, tm in enumerate(test_months, start=1):
-        train_df = full_df[full_df["ym"] < tm].copy()
-        test_df = full_df[full_df["ym"] == tm].copy()
+    for fold_idx, fk in enumerate(fold_keys, start=1):
+        train_df = full_df[full_df[fold_col] < fk].copy()
+        test_df = full_df[full_df[fold_col] == fk].copy()
         if train_df["race_date"].nunique() < 8 or test_df.empty:
             continue
 
@@ -362,7 +378,9 @@ def run_walk_forward_backtest(
         fold_summaries.append(
             {
                 "fold": fold_idx,
-                "test_month": tm,
+                "test_month": fk[:7],
+                "test_period": fk,
+                **({"test_date": fk} if granularity == "daily" else {}),
                 "train_races": int(train_df["race_id"].nunique()),
                 "test_races": int(merged["race_id"].nunique()),
                 "mc_params": best_mc_params.to_dict(),
@@ -554,8 +572,12 @@ def run_walk_forward_backtest(
     return {
         "schema_version": "3.0",
         "walk_forward_summary": {
+            "granularity": granularity,
             "test_start_month": test_start_month,
+            "test_start_date": test_start_date,
             "n_folds": len(fold_summaries),
+            "full_date_range": [str(full_df["race_date"].min()), str(full_df["race_date"].max())],
+            "total_db_races": int(full_df["race_id"].nunique()),
             "oos_date_range": [str(oos_df["race_date"].min()), str(oos_df["race_date"].max())],
             "oos_races": len(ordered_race_ids),
             "oos_rows": int(len(oos_df)),

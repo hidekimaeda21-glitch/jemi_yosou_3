@@ -256,8 +256,12 @@ export interface ShapRow {
 export interface BacktestReport {
   schema_version: string;
   walk_forward_summary: {
+    granularity?: "monthly" | "daily";
     test_start_month: string;
+    test_start_date?: string | null;
     n_folds: number;
+    full_date_range?: [string, string];
+    total_db_races?: number;
     oos_date_range: [string, string];
     oos_races: number;
     oos_rows: number;
@@ -266,6 +270,8 @@ export interface BacktestReport {
   folds: Array<{
     fold: number;
     test_month: string;
+    test_period?: string;
+    test_date?: string;
     train_races: number;
     test_races: number;
     win_log_loss: number;

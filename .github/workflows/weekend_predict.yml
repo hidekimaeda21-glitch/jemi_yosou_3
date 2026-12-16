@@ -2,11 +2,11 @@ name: Jemi Yosou 3 - Daily JRA Predict, Odds Refresh & Auto Settle
 
 on:
   schedule:
-    # 毎日 07:00 JST (UTC 22:00) : 前日にJRA開催があれば確定結果・払戻金収集 ＆ 全5区分自動精算（平日・祝日開催対応）
+    # 毎日 07:00 JST (UTC 22:00) : 前日にJRA開催があれば確定結果・払戻金収集 ＆ 全5区分自動精算 ＆ DB軽量化
     - cron: '0 22 * * *'
     # 毎日 08:30 JST (UTC 23:30) : 当日にJRA開催があれば朝の最新オッズ再取得＆EV最新化
     - cron: '30 23 * * *'
-    # 毎日 12:00 JST (UTC 03:00) : 翌日にJRA開催があれば枠順確定後に自動収集（遅延・混雑時は断続リトライ）＆AI再学習＆予想更新
+    # 毎日 12:00 JST (UTC 03:00) : 翌日にJRA開催があれば枠順確定後に自動収集（遅延・混雑時は断続リトライ）＆18ヶ月全確定データ再学習＆予想更新
     - cron: '0 3 * * *'
     # 毎日 13:00 JST (UTC 04:00) : 当日にJRA開催があれば午後（9R〜12R・WIN5発走前）オッズ最新化
     - cron: '0 4 * * *'
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '実行モード (predict / refresh-odds / collect-results / settle-performance / backtest)'
+        description: '実行モード (predict / refresh-odds / collect-results / settle-performance / backtest / backfill-history / db-compact)'
         required: true
         default: 'predict'
         type: choice
@@ -24,6 +24,8 @@ on:
           - collect-results
           - settle-performance
           - backtest
+          - backfill-history
+          - db-compact
       dates:
         description: '対象開催日（スペース区切り YYYY-MM-DD、空欄ならJRA公式カレンダーから自動判定）'
         required: false
@@ -40,6 +42,22 @@ on:
         description: '断続リトライ間隔（秒、サーバー負荷配慮のためデフォルト 600秒=10分）'
         required: false
         default: '600'
+      backfill_months:
+        description: 'backfill-history時の対象過去月数（デフォルト 18ヶ月）'
+        required: false
+        default: '18'
+      backfill_max_dates:
+        description: 'backfill-history 1回あたりの最大未収集開催日数（デフォルト 60日・途中再開対応）'
+        required: false
+        default: '60'
+      backtest_granularity:
+        description: 'backtest時のウォークフォワード粒度 (monthly / daily)'
+        required: false
+        default: 'monthly'
+        type: choice
+        options:
+          - monthly
+          - daily
       rebuild_ui:
         description: 'React Webダッシュボード（docs/index.html）も再ビルドするか'
         required: false
@@ -56,7 +74,7 @@ concurrency:
 jobs:
   run-jemi-pipeline:
     runs-on: ubuntu-latest
-    # 最大75分の断続リトライ＋再学習・MC試走を余裕をもって収容
+    # 最大75分の断続リトライや18ヶ月バックフィルを余裕をもって収容
     timeout-minutes: 120
 
     steps:
@@ -98,11 +116,17 @@ jobs:
             DATES="${{ github.event.inputs.dates }}"
             RETRY_MAX_MIN="${{ github.event.inputs.retry_max_minutes }}"
             RETRY_INT_SEC="${{ github.event.inputs.retry_interval_sec }}"
+            BF_MONTHS="${{ github.event.inputs.backfill_months }}"
+            BF_MAX_DATES="${{ github.event.inputs.backfill_max_dates }}"
+            BT_GRANULARITY="${{ github.event.inputs.backtest_granularity }}"
           else
             EV_TH="1.80"
             DATES=""
             RETRY_MAX_MIN="75"
             RETRY_INT_SEC="600"
+            BF_MONTHS="18"
+            BF_MAX_DATES="60"
+            BT_GRANULARITY="monthly"
             case "${{ github.event.schedule }}" in
               "0 3 * * *")   MODE="predict" ;;
               "0 22 * * *")  MODE="collect-results" ;;
@@ -111,7 +135,7 @@ jobs:
           fi
 
           SHOULD_RUN="true"
-          if [ "$MODE" = "settle-performance" ] || [ "$MODE" = "backtest" ]; then
+          if [ "$MODE" = "settle-performance" ] || [ "$MODE" = "backtest" ] || [ "$MODE" = "backfill-history" ] || [ "$MODE" = "db-compact" ]; then
             SHOULD_RUN="true"
           elif [ -z "$DATES" ]; then
             # 平日・祝日・代替開催を含めて netkeiba のJRA公式開催カレンダーで対象日の有無を厳密判定
@@ -127,19 +151,46 @@ jobs:
           echo "dates=$DATES" >> "$GITHUB_OUTPUT"
           echo "retry_max_min=$RETRY_MAX_MIN" >> "$GITHUB_OUTPUT"
           echo "retry_int_sec=$RETRY_INT_SEC" >> "$GITHUB_OUTPUT"
+          echo "bf_months=$BF_MONTHS" >> "$GITHUB_OUTPUT"
+          echo "bf_max_dates=$BF_MAX_DATES" >> "$GITHUB_OUTPUT"
+          echo "bt_granularity=$BT_GRANULARITY" >> "$GITHUB_OUTPUT"
           echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
           echo "Resolved should_run=$SHOULD_RUN, mode=$MODE, dates='$DATES', ev_threshold=$EV_TH"
 
-      - name: Bootstrap minimal history if SQLite DB is empty
+      - name: Restore 18-month seed DB from Release (db-seed) & fill any gap dates
         if: ${{ steps.plan.outputs.should_run == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           RACE_CNT=$(python -c "import sqlite3; c=sqlite3.connect('data/jemi_yosou.db'); print(c.execute('SELECT COUNT(*) FROM races WHERE is_finished=1').fetchone()[0])")
           echo "Existing finished races in SQLite cache: $RACE_CNT"
-          if [ "$RACE_CNT" -lt 60 ]; then
-            START_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=120)).isoformat())")
-            END_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=1)).isoformat())")
-            echo "Bootstrapping recent JRA races ($START_BOOT to $END_BOOT)..."
-            jemi collect-range --start-date "$START_BOOT" --end-date "$END_BOOT" --min-race-num 9 --max-race-num 12 --past5 --no-odds --max-dates 24
+
+          # 1. キャッシュが空または1,000R未満なら、GitHub Release 'db-seed' から18ヶ月軽量シードDBを5秒で復元
+          if [ "$RACE_CNT" -lt 1000 ]; then
+            echo "Checking GitHub Release 'db-seed' for lightweight 18-month seed DB..."
+            if gh release download db-seed -p "jemi_yosou_seed*.db.gz" -O /tmp/jemi_seed.db.gz 2>/dev/null; then
+              jemi db-restore-seed /tmp/jemi_seed.db.gz
+              rm -f /tmp/jemi_seed.db.gz
+              RACE_CNT=$(python -c "import sqlite3; c=sqlite3.connect('data/jemi_yosou.db'); print(c.execute('SELECT COUNT(*) FROM races WHERE is_finished=1').fetchone()[0])")
+              echo "Restored finished races from db-seed release: $RACE_CNT"
+            else
+              echo "No 'db-seed' release asset found (optional). Proceeding with cache/bootstrap."
+            fi
+          fi
+
+          # 2. シード復元後またはキャッシュ復元後、DB最新日〜前日までの空白期間があれば自動で差分補充
+          YESTERDAY=$(python -c "from datetime import datetime, timedelta, timezone; print((datetime.now(timezone(timedelta(hours=9))).date()-timedelta(days=1)).isoformat())")
+          if [ "$RACE_CNT" -ge 100 ]; then
+            NEXT_GAP=$(python -c "import sqlite3; from datetime import date, timedelta; c=sqlite3.connect('data/jemi_yosou.db'); mx=c.execute('SELECT MAX(race_date) FROM races WHERE is_finished=1').fetchone()[0]; print((date.fromisoformat(mx)+timedelta(days=1)).isoformat()) if mx else print('')")
+            if [ -n "$NEXT_GAP" ] && [ "$NEXT_GAP" \< "$YESTERDAY" -o "$NEXT_GAP" = "$YESTERDAY" ]; then
+              echo "Filling missing gap history ($NEXT_GAP to $YESTERDAY)..."
+              jemi collect-range --start-date "$NEXT_GAP" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 30
+            fi
+          elif [ "${{ steps.plan.outputs.mode }}" != "backfill-history" ]; then
+            # 3. キャッシュもシードも無い初回フォールバック（最小限の学習履歴を安全収集）
+            START_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=180)).isoformat())")
+            echo "Bootstrapping initial JRA history ($START_BOOT to $YESTERDAY). For full 18 months, upload db-seed release or run mode=backfill-history."
+            jemi collect-range --start-date "$START_BOOT" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 36
           fi
 
       - name: Run Jemi Yosou 3 pipeline (with intermittent retry)
@@ -150,6 +201,9 @@ jobs:
           DATES="${{ steps.plan.outputs.dates }}"
           RETRY_MAX_MIN="${{ steps.plan.outputs.retry_max_min }}"
           RETRY_INT_SEC="${{ steps.plan.outputs.retry_int_sec }}"
+          BF_MONTHS="${{ steps.plan.outputs.bf_months }}"
+          BF_MAX_DATES="${{ steps.plan.outputs.bf_max_dates }}"
+          BT_GRANULARITY="${{ steps.plan.outputs.bt_granularity }}"
 
           DATE_ARGS=""
           for d in $DATES; do
@@ -157,7 +211,7 @@ jobs:
           done
 
           if [ "$MODE" = "predict" ]; then
-            # 枠順発表遅延やnetkeiba混雑時は 10分間隔・最大75分 断続リトライして全レース揃ってから再学習＆出力
+            # 枠順発表遅延やnetkeiba混雑時は 10分間隔・最大75分 断続リトライして全レース揃ってから18ヶ月全データで再学習＆出力
             jemi predict $DATE_ARGS \
               --min-race-num 9 --max-race-num 12 \
               --ev-threshold "$EV_TH" \
@@ -192,11 +246,28 @@ jobs:
             done
             # 確定払戻金と predictions.json / win5.json 全5区分を照合し、的中率・回収率へ自動反映
             jemi settle-performance
+            # キャッシュ肥大化防止のため確定済みレースの生HTMLキャッシュを自動掃除＆VACUUM
+            jemi db-compact --keep-days 14
           elif [ "$MODE" = "settle-performance" ]; then
             jemi settle-performance
           elif [ "$MODE" = "backtest" ]; then
-            jemi backtest --save-report docs/backtest_report.json
+            jemi backtest --granularity "$BT_GRANULARITY" --save-report docs/backtest_report.json
             jemi settle-performance
+          elif [ "$MODE" = "backfill-history" ]; then
+            START_BF=$(python -c "from datetime import datetime, timedelta, timezone; m=int('${BF_MONTHS}'); print((datetime.now(timezone(timedelta(hours=9))).date()-timedelta(days=m*31)).isoformat())")
+            YESTERDAY=$(python -c "from datetime import datetime, timedelta, timezone; print((datetime.now(timezone(timedelta(hours=9))).date()-timedelta(days=1)).isoformat())")
+            echo "Backfilling JRA history ($START_BF to $YESTERDAY, max_dates=$BF_MAX_DATES)..."
+            jemi collect-range \
+              --start-date "$START_BF" \
+              --end-date "$YESTERDAY" \
+              --min-race-num 9 --max-race-num 12 \
+              --past5 --no-odds --skip-existing \
+              --max-dates "$BF_MAX_DATES"
+            jemi db-compact --keep-days 14
+            jemi db-status
+          elif [ "$MODE" = "db-compact" ]; then
+            jemi db-compact --keep-days 14
+            jemi db-status
           fi
 
       - name: Optional rebuild of Web Dashboard into docs/
@@ -206,7 +277,7 @@ jobs:
           npm --prefix web run build
 
       - name: Commit and push updated docs/ for GitHub Pages
-        if: ${{ steps.plan.outputs.should_run == 'true' }}
+        if: ${{ steps.plan.outputs.should_run == 'true' && steps.plan.outputs.mode != 'backfill-history' && steps.plan.outputs.mode != 'db-compact' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

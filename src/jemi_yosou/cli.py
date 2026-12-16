@@ -131,6 +131,11 @@ def collect_range(
     max_race_num: int = typer.Option(12, "--max-race-num", help="収集終了レース番号"),
     include_past5: bool = typer.Option(True, "--past5/--no-past5"),
     include_odds: bool = typer.Option(False, "--odds/--no-odds"),
+    skip_existing: bool = typer.Option(
+        True,
+        "--skip-existing/--force-recollect",
+        help="DBに確定済みレースが既に保存されている場合は再取得をスキップする（中断再開・負荷軽減）",
+    ),
     max_dates: Optional[int] = typer.Option(None, "--max-dates", help="1回の実行で処理する最大開催日数"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
@@ -160,10 +165,35 @@ def collect_range(
             if start_date <= d_str <= end_date:
                 target_dates.append(d_str)
 
+    skipped_dates = 0
+    if skip_existing:
+        with collector.repo.connect() as conn:
+            existing_counts = {
+                str(r["race_date"]): int(r["cnt"])
+                for r in conn.execute(
+                    """
+                    SELECT race_date, COUNT(*) AS cnt
+                    FROM races
+                    WHERE is_finished = 1 AND race_date >= ? AND race_date <= ?
+                      AND race_num >= ? AND race_num <= ?
+                    GROUP BY race_date;
+                    """,
+                    (start_date, end_date, min_race_num, max_race_num),
+                ).fetchall()
+            }
+        # すでにその開催日の対象Rが保存済み（最低1会場分=4R以上）の日付はスキップし、未収集日だけ進める
+        min_expected = max(1, max_race_num - min_race_num + 1)
+        filtered = [d for d in target_dates if existing_counts.get(d, 0) < min_expected]
+        skipped_dates = len(target_dates) - len(filtered)
+        target_dates = filtered
+
     if max_dates is not None:
         target_dates = target_dates[:max_dates]
 
-    console.print(f"[cyan]対象開催日数:[/cyan] {len(target_dates)}日 ({start_date} 〜 {end_date})")
+    console.print(
+        f"[cyan]対象開催日数:[/cyan] {len(target_dates)}日 ({start_date} 〜 {end_date})"
+        + (f" [dim](既存スキップ: {skipped_dates}日)[/dim]" if skipped_dates else "")
+    )
     total_races = 0
     for idx, d_str in enumerate(target_dates, start=1):
         res = collector.collect_date(
@@ -173,6 +203,7 @@ def collect_range(
             include_past5=include_past5,
             include_odds=include_odds,
             only_finished=True,
+            skip_already_ready=skip_existing,
         )
         total_races += res.races_saved
         console.print(
@@ -244,7 +275,84 @@ def db_status() -> None:
     table.add_column("値", justify="right", style="magenta")
     for k, v in stats.items():
         table.add_row(str(k), str(v))
+    if settings.db_file.exists():
+        size_mb = settings.db_file.stat().st_size / (1024 * 1024)
+        table.add_row("db_file_size_mb", f"{size_mb:.2f} MB")
     console.print(table)
+
+
+@app.command("db-compact")
+def db_compact(
+    keep_days: int = typer.Option(14, "--keep-days", help="未確定系キャッシュを残す日数（デフォルト14日）"),
+    purge_finished_html: bool = typer.Option(
+        True,
+        "--purge-finished-html/--keep-finished-html",
+        help="確定済みレースの生HTMLキャッシュを削除する（構造化データは保持）",
+    ),
+    purge_all_cache: bool = typer.Option(
+        False,
+        "--purge-all-cache",
+        help="http_cache テーブルの全行を削除して最大限に軽量化する",
+    ),
+    vacuum: bool = typer.Option(True, "--vacuum/--no-vacuum", help="削除後に SQLite VACUUM を実行する"),
+) -> None:
+    """確定済みレースの http_cache を掃除＋VACUUMして SQLite DB を軽量化する（学習・払戻データは保持）。"""
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    res = repo.compact_http_cache(
+        keep_days=keep_days,
+        purge_finished_html=purge_finished_html,
+        purge_all_http_cache=purge_all_cache,
+        vacuum=vacuum,
+    )
+    before_mb = res["before_bytes"] / (1024 * 1024)
+    after_mb = res["after_bytes"] / (1024 * 1024)
+    saved_mb = res["saved_bytes"] / (1024 * 1024)
+    console.print(
+        f"[bold green]DB軽量化完了:[/bold green] "
+        f"{before_mb:.2f} MB -> {after_mb:.2f} MB (削減 {saved_mb:.2f} MB) | "
+        f"http_cache削除: {res['deleted_http_cache_rows']:,}件 / 残存: {res['remaining_http_cache_rows']:,}件"
+    )
+
+
+@app.command("db-export-seed")
+def db_export_seed(
+    output: str = typer.Option(
+        "data/jemi_yosou_seed.db.gz",
+        "--output",
+        "-o",
+        help="出力先の軽量シードDB（.db.gz）パス",
+    ),
+    keep_http_cache: bool = typer.Option(
+        False, "--keep-http-cache", help="http_cache も含める（デフォルトは除外して軽量化）"
+    ),
+) -> None:
+    """GitHub Releases / Actions 復元用の軽量シードDB（.db.gz）を生成する（元のDBは変更しない）。"""
+    from pathlib import Path
+
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    res = repo.export_seed_gzip(output_path=Path(output), strip_http_cache=not keep_http_cache)
+    console.print(
+        f"[bold green]シードDB出力完了:[/bold green] {res['output_path']} | "
+        f"確定 {res['finished_races']}R ({res['min_race_date']}〜{res['max_race_date']}) | "
+        f"展開後 {res['raw_bytes'] / (1024 * 1024):.2f} MB -> gzip {res['gzip_bytes'] / (1024 * 1024):.2f} MB"
+    )
+
+
+@app.command("db-restore-seed")
+def db_restore_seed(
+    seed_file: str = typer.Argument(..., help="復元元のシードDB（.db.gz）ファイルパス"),
+    overwrite: bool = typer.Option(False, "--overwrite", help="既存DBの件数に関わらず強制上書き復元する"),
+) -> None:
+    """軽量シードDB（.db.gz）から data/jemi_yosou.db を安全に復元する。"""
+    from pathlib import Path
+
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    res = repo.restore_seed_gzip(seed_path=Path(seed_file), overwrite=overwrite)
+    color = "green" if res["restored"] else "yellow"
+    console.print(f"[{color}]{res['reason']}[/{color}]")
 
 
 @app.command("audit-features")
@@ -462,6 +570,16 @@ def backtest(
     test_start_month: str = typer.Option(
         "2026-09", "--test-start-month", help="ウォークフォワードテスト開始月(YYYY-MM)"
     ),
+    granularity: str = typer.Option(
+        "monthly",
+        "--granularity",
+        help="ウォークフォワード分割粒度（monthly: 月単位 / daily: 開催日単位）",
+    ),
+    test_start_date: Optional[str] = typer.Option(
+        None,
+        "--test-start-date",
+        help="daily指定時のテスト開始開催日(YYYY-MM-DD、未指定時はtest-start-monthの1日)",
+    ),
     save_report: str = typer.Option(
         "docs/backtest_report.json",
         "--save-report",
@@ -471,11 +589,20 @@ def backtest(
     """厳格な時系列ウォークフォワード検証・SHAP寄与度・全5券種EV比較を実行しレポートを出力する。"""
     import json
     from pathlib import Path
+    from typing import Literal, cast
 
     from jemi_yosou.backtest.walk_forward import run_walk_forward_backtest
 
+    if granularity not in ("monthly", "daily"):
+        raise typer.BadParameter("--granularity は 'monthly' または 'daily' を指定してください。")
+
     settings = load_settings()
-    report = run_walk_forward_backtest(settings=settings, test_start_month=test_start_month)
+    report = run_walk_forward_backtest(
+        settings=settings,
+        test_start_month=test_start_month,
+        granularity=cast(Literal["monthly", "daily"], granularity),
+        test_start_date=test_start_date,
+    )
 
     out_p = Path(save_report)
     out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -483,8 +610,9 @@ def backtest(
 
     wf = report["walk_forward_summary"]
     console.print(
-        f"[cyan]ウォークフォワード検証:[/cyan] {wf['n_folds']}フォールド / "
-        f"{wf['oos_date_range'][0]}〜{wf['oos_date_range'][1]} "
+        f"[cyan]ウォークフォワード検証 ({wf['granularity']}):[/cyan] {wf['n_folds']}フォールド / "
+        f"全DB期間 {wf['full_date_range'][0]}〜{wf['full_date_range'][1]} ({wf['total_db_races']}R) / "
+        f"検証 {wf['oos_date_range'][0]}〜{wf['oos_date_range'][1]} "
         f"({wf['oos_races']}R / {wf['oos_rows']:,}頭)"
     )
     console.print(f"[cyan]オッズカバレッジ:[/cyan] {wf['odds_coverage']}")
