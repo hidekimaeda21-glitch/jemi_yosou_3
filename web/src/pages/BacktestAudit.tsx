@@ -21,37 +21,74 @@ interface Props {
 }
 
 const STRATEGY_LABELS: Record<string, string> = {
+  dual_main_wide120_box180: '★メイン2本立て合算（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.80）',
+  dual_main_wide120_box140: 'メイン2本立て参考（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.40）',
+  dual_main_wide120_box180_l4: 'メイン2本立て L4基準（ワイド900円＋3連複BOX5 L4 EV≧1.80）',
+  dual_main_wide120_box140_l4: 'メイン2本立て L4参考（ワイド900円＋3連複BOX5 L4 EV≧1.40）',
+  wide_nagashi3_ev: '【メイン①】ワイド◎軸流し3点（900円・EV厳選）',
+  wide_nagashi3_all_l4_mc: 'ワイド◎軸流し3点（L4 MC・全R 900円）',
+  wide_nagashi3_all_l3_place: 'ワイド◎軸流し3点（L3基礎・全R 900円）',
+  sanrenpuku_box5_ev_l3_place: '【メイン②】3連複5頭BOX（1,000円・EV厳選）',
+  sanrenpuku_box5_ev: '3連複5頭BOX（L4 MC・EV厳選）',
   sanrenpuku_box5_all_l4_mc: '3連複5頭BOX（L4 MC・全R）',
   sanrenpuku_box5_all_l3_place: '3連複5頭BOX（L3基礎・全R）',
-  sanrenpuku_box5_ev: '3連複5頭BOX（L4 MC・EV厳選）',
-  sanrenpuku_box5_ev_l3_place: '3連複5頭BOX（L3上位5頭×MC EV厳選）',
   wide_ev: 'ワイド EV厳選',
   sanrenpuku_formation_ev: '3連複フォーメーション EV厳選',
   umaren_ev: '馬連 EV厳選',
   tansho_ev: '単勝 EV厳選',
 }
 
+function isPrimaryMainRow(row: StrategyResult): boolean {
+  return (
+    row.strategy === 'dual_main_wide120_box180' ||
+    (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) ||
+    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - 1.8) < 1e-6)
+  )
+}
+
 export const BacktestAudit: React.FC<Props> = ({ report }) => {
   const [shapTarget, setShapTarget] = useState<'win' | 'place'>('win')
-  const [curveKey, setCurveKey] = useState<string>('sanrenpuku_box5_ev_l3_place@2.0')
+  const [curveKey, setCurveKey] = useState<string>('dual_main_wide120_box180@1.8')
 
   const curveOptions = useMemo(() => {
     if (!report) return []
-    const items: Array<{ key: string; label: string; result: StrategyResult }> = []
-    for (const [k, v] of Object.entries(report.baseline_comparison)) {
-      items.push({ key: `${k}@0`, label: `${STRATEGY_LABELS[k] || k} (ROI ${v.roi_pct}%)`, result: v })
+    const items: Array<{ key: string; label: string; result: StrategyResult; priority: number }> = []
+    const seen = new Set<string>()
+    const addItem = (key: string, label: string, result: StrategyResult, priority: number) => {
+      if (seen.has(key)) return
+      seen.add(key)
+      items.push({ key, label, result, priority })
     }
+
+    // メイン2本立て合算・メイン①・メイン②を先頭に優先配置
     for (const row of report.strategy_matrix) {
-      if (row.buy_races >= 30 && row.roi_pct >= 88.0) {
-        const k = `${row.strategy}@${row.ev_threshold}`
-        items.push({
-          key: k,
-          label: `${STRATEGY_LABELS[row.strategy] || row.strategy} EV>=${row.ev_threshold.toFixed(2)} (ROI ${row.roi_pct}%)`,
-          result: row,
-        })
+      const k = `${row.strategy}@${row.ev_threshold}`
+      if (row.strategy === 'dual_main_wide120_box180') {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} (ROI ${row.roi_pct}%)`, row, 1)
+      } else if (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.20 (ROI ${row.roi_pct}%)`, row, 2)
+      } else if (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - 1.8) < 1e-6) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.80 (ROI ${row.roi_pct}%)`, row, 3)
+      } else if (row.strategy === 'dual_main_wide120_box140') {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} (ROI ${row.roi_pct}%)`, row, 4)
       }
     }
-    return items
+
+    for (const [k, v] of Object.entries(report.baseline_comparison)) {
+      addItem(`${k}@0`, `${STRATEGY_LABELS[k] || k} (ROI ${v.roi_pct}%)`, v, 10)
+    }
+    for (const row of report.strategy_matrix) {
+      if (row.buy_races >= 25 && row.roi_pct >= 88.0) {
+        const k = `${row.strategy}@${row.ev_threshold}`
+        addItem(
+          k,
+          `${STRATEGY_LABELS[row.strategy] || row.strategy} EV>=${row.ev_threshold.toFixed(2)} (ROI ${row.roi_pct}%)`,
+          row,
+          20,
+        )
+      }
+    }
+    return items.sort((a, b) => a.priority - b.priority || b.result.roi_pct - a.result.roi_pct)
   }, [report])
 
   if (!report) {
@@ -67,9 +104,14 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
   const activeCurve = curveOptions.find((o) => o.key === curveKey) || curveOptions[0]
   const l4Win = report.probability_evaluation.layer3_plus_layer4_mc?.win
   const l4Plc = report.probability_evaluation.layer3_plus_layer4_mc?.place
-  const bestRoiRow = [...report.strategy_matrix]
-    .filter((r) => r.buy_races >= 30)
-    .sort((a, b) => b.roi_pct - a.roi_pct)[0]
+
+  const mainWideRow = report.strategy_matrix.find(
+    (r) => r.strategy === 'wide_nagashi3_ev' && Math.abs(r.ev_threshold - 1.2) < 1e-6,
+  )
+  const mainBox5Row = report.strategy_matrix.find(
+    (r) => r.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(r.ev_threshold - 1.8) < 1e-6,
+  )
+  const mainDualRow = report.strategy_matrix.find((r) => r.strategy === 'dual_main_wide120_box180')
 
   const reliabilityData = (l4Win?.reliability_bins || []).map((b) => ({
     bin: `#${b.bin_index + 1}`,
@@ -85,42 +127,62 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
 
   const maxVif = vifRows.length ? vifRows[0].vif : 0
 
+  const comparisonRows = (() => {
+    const all = [...Object.values(report.baseline_comparison), ...report.strategy_matrix]
+    const primary = all.filter(isPrimaryMainRow)
+    const primaryKeys = new Set(primary.map((r) => `${r.strategy}@${r.ev_threshold}`))
+    const others = all
+      .filter((r) => !primaryKeys.has(`${r.strategy}@${r.ev_threshold}`) && r.buy_races >= 25)
+      .sort((a, b) => b.roi_pct - a.roi_pct)
+      .slice(0, 15)
+    return [...primary, ...others]
+  })()
+
   return (
     <div>
-      {/* 上部KPI */}
+      {/* 上部KPI（メイン2本立て基準） */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">ウォークフォワード検証規模</div>
-          <div className="kpi-value mono">{wf.oos_races} R</div>
+          <div className="kpi-label">★メイン2本立て合算 ROI</div>
+          <div className={`kpi-value mono ${(mainDualRow?.roi_pct ?? 0) >= 100 ? 'positive' : ''}`}>
+            {mainDualRow ? `${mainDualRow.roi_pct.toFixed(1)}%` : '-'}
+          </div>
           <div className="kpi-sub">
-            {wf.n_folds}フォールド ({wf.oos_date_range[0]}〜{wf.oos_date_range[1]})
+            {mainDualRow
+              ? `純損益 ${mainDualRow.net_profit_yen >= 0 ? '+' : ''}${mainDualRow.net_profit_yen.toLocaleString()}円 / BUY ${mainDualRow.buy_races}R / DD ${mainDualRow.max_drawdown_yen.toLocaleString()}円`
+              : `${wf.oos_races}R (${wf.n_folds}フォールド)`}
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">最良EV戦略 回収率 (ROI)</div>
-          <div className="kpi-value mono positive">{bestRoiRow ? `${bestRoiRow.roi_pct.toFixed(1)}%` : '-'}</div>
+          <div className="kpi-label">メイン① ワイド◎軸流し3点 (900円)</div>
+          <div className={`kpi-value mono ${(mainWideRow?.roi_pct ?? 0) >= 100 ? 'positive' : ''}`}>
+            {mainWideRow ? `${mainWideRow.roi_pct.toFixed(1)}%` : '-'}
+          </div>
           <div className="kpi-sub">
-            {bestRoiRow
-              ? `${STRATEGY_LABELS[bestRoiRow.strategy] || bestRoiRow.strategy} (EV>=${bestRoiRow.ev_threshold.toFixed(2)}, DD ${bestRoiRow.max_drawdown_yen.toLocaleString()}円)`
-              : ''}
+            {mainWideRow
+              ? `EV≧1.20 / BUY ${mainWideRow.buy_races}R / 的中 ${(mainWideRow.hit_rate * 100).toFixed(1)}% / 連敗${mainWideRow.max_losing_streak}`
+              : '-'}
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">L3+L4 MC 確率精度</div>
-          <div className="kpi-value mono">{l4Win ? l4Win.roc_auc.toFixed(4) : '-'}</div>
+          <div className="kpi-label">メイン② 3連複5頭BOX (1,000円)</div>
+          <div className={`kpi-value mono ${(mainBox5Row?.roi_pct ?? 0) >= 100 ? 'positive' : ''}`}>
+            {mainBox5Row ? `${mainBox5Row.roi_pct.toFixed(1)}%` : '-'}
+          </div>
           <div className="kpi-sub">
-            Win LL {l4Win?.log_loss.toFixed(5)} / 3着内 ECE {l4Plc?.ece.toFixed(5)}
+            {mainBox5Row
+              ? `EV≧1.80 / BUY ${mainBox5Row.buy_races}R / 的中 ${(mainBox5Row.hit_rate * 100).toFixed(1)}% / DD ${mainBox5Row.max_drawdown_yen.toLocaleString()}円`
+              : '-'}
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">重複ゼロ・多重共線性監査</div>
+          <div className="kpi-label">検証規模 & 重複ゼロ監査</div>
           <div className="kpi-value mono positive" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {report.feature_audit.passed ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
-            MAX VIF {maxVif.toFixed(2)}
+            {report.feature_audit.passed ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+            {wf.oos_races}R / VIF {maxVif.toFixed(2)}
           </div>
           <div className="kpi-sub">
-            高相関ペア {report.feature_audit.high_correlation_pairs.length}件 / L1↔L4相関{' '}
-            {report.feature_audit.cross_layer_correlations.length}件
+            AUC {l4Win ? l4Win.roc_auc.toFixed(4) : '-'} / 3着内ECE {l4Plc?.ece.toFixed(4)} / {wf.oos_date_range[0]}〜{wf.oos_date_range[1]}
           </div>
         </div>
       </div>
@@ -134,7 +196,7 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
               aria-label="表示戦略選択"
               value={activeCurve?.key || ''}
               onChange={(e) => setCurveKey(e.target.value)}
-              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', fontSize: 12 }}
+              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border-strong)', fontSize: 12, maxWidth: '100%' }}
             >
               {curveOptions.map((o) => (
                 <option key={o.key} value={o.key}>
@@ -147,6 +209,7 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
             <>
               <div className="section-sub mono" style={{ marginBottom: 8 }}>
                 BUY {activeCurve.result.buy_races}R / 的中率 {(activeCurve.result.hit_rate * 100).toFixed(1)}% / 純損益{' '}
+                {activeCurve.result.net_profit_yen >= 0 ? '+' : ''}
                 {activeCurve.result.net_profit_yen.toLocaleString()}円 / 最大DD{' '}
                 {activeCurve.result.max_drawdown_yen.toLocaleString()}円 / 最大連敗 {activeCurve.result.max_losing_streak}
               </div>
@@ -189,11 +252,11 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
         </section>
       </div>
 
-      {/* 全5券種×EV閾値 比較テーブル */}
+      {/* メイン2本立て＆全券種×EV閾値 比較テーブル */}
       <section className="panel">
         <div className="panel-header">
-          <h3 className="panel-title">全5券種 × EV閾値 比較シミュレーション（確定払戻金1円単位精算）</h3>
-          <span className="section-sub">太字緑＝ROI 100%超のプラス期待値ゾーン</span>
+          <h3 className="panel-title">標準メイン2本立て & 全券種 × EV閾値 比較シミュレーション（確定払戻金1円単位精算）</h3>
+          <span className="section-sub">色付き行＝標準メイン採用戦略 / 太字緑＝ROI 100%超</span>
         </div>
         <div className="table-wrap">
           <table className="data-table">
@@ -211,25 +274,29 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
               </tr>
             </thead>
             <tbody>
-              {[...Object.values(report.baseline_comparison), ...report.strategy_matrix]
-                .filter((r) => r.buy_races >= 30)
-                .sort((a, b) => b.roi_pct - a.roi_pct)
-                .slice(0, 18)
-                .map((row, idx) => (
-                  <tr key={`${row.strategy}-${row.ev_threshold}-${idx}`}>
-                    <td style={{ fontWeight: 600 }}>{STRATEGY_LABELS[row.strategy] || row.strategy}</td>
-                    <td className="num-right mono">{row.ev_threshold > 0 ? `>= ${row.ev_threshold.toFixed(2)}` : '全R'}</td>
-                    <td className="num-right mono">
-                      {row.buy_races} ({(row.buy_rate * 100).toFixed(1)}%)
-                    </td>
-                    <td className="num-right mono">{(row.hit_rate * 100).toFixed(1)}%</td>
-                    <td className="num-right mono">{row.total_stake_yen.toLocaleString()}円</td>
-                    <td className="num-right mono">{row.total_return_yen.toLocaleString()}円</td>
-                    <td className={`num-right mono ${row.roi_pct >= 100 ? 'ev-high' : ''}`}>{row.roi_pct.toFixed(1)}%</td>
-                    <td className="num-right mono">{row.max_drawdown_yen.toLocaleString()}円</td>
-                    <td className="num-right mono">{row.max_losing_streak}</td>
-                  </tr>
-                ))}
+              {comparisonRows.map((row, idx) => (
+                <tr key={`${row.strategy}-${row.ev_threshold}-${idx}`} className={isPrimaryMainRow(row) ? 'row-box5' : ''}>
+                  <td style={{ fontWeight: isPrimaryMainRow(row) ? 800 : 600 }}>
+                    {STRATEGY_LABELS[row.strategy] || row.strategy}
+                  </td>
+                  <td className="num-right mono">
+                    {row.strategy.startsWith('dual_main_')
+                      ? `1.20 / ${row.ev_threshold.toFixed(2)}`
+                      : row.ev_threshold > 0
+                        ? `>= ${row.ev_threshold.toFixed(2)}`
+                        : '全R'}
+                  </td>
+                  <td className="num-right mono">
+                    {row.buy_races} ({(row.buy_rate * 100).toFixed(1)}%)
+                  </td>
+                  <td className="num-right mono">{(row.hit_rate * 100).toFixed(1)}%</td>
+                  <td className="num-right mono">{row.total_stake_yen.toLocaleString()}円</td>
+                  <td className="num-right mono">{row.total_return_yen.toLocaleString()}円</td>
+                  <td className={`num-right mono ${row.roi_pct >= 100 ? 'ev-high' : ''}`}>{row.roi_pct.toFixed(1)}%</td>
+                  <td className="num-right mono">{row.max_drawdown_yen.toLocaleString()}円</td>
+                  <td className="num-right mono">{row.max_losing_streak}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

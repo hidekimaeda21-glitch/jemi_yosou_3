@@ -1294,5 +1294,120 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
 }
 
+/* ==========================================================================
+   標準メイン買い目（2本立て：ワイド◎軸流し3点 900円 ＋ 3連複5頭BOX 1,000円）
+   ========================================================================== */
+.dual-main-section {
+  margin: 12px 0 14px;
+}
+
+.dual-main-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.dual-main-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .dual-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.main-pillar-card {
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.main-pillar-card.is-buy {
+  border-color: var(--accent-turf);
+  background: hsl(152, 48%, 97%);
+  box-shadow: 0 2px 8px rgba(27, 107, 71, 0.08);
+}
+
+.main-pillar-card.is-box5.is-buy {
+  border-color: hsl(34, 82%, 44%);
+  background: hsl(40, 78%, 97%);
+  box-shadow: 0 2px 8px rgba(180, 105, 16, 0.08);
+}
+
+.main-pillar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.main-pillar-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.main-pillar-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.box-num-axis {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
+}
+
+.badge-wide-buy {
+  background: hsl(152, 60%, 90%);
+  color: hsl(152, 72%, 26%);
+  border: 1px solid hsl(152, 45%, 74%);
+}
+
+.badge-box5-buy {
+  background: hsl(38, 92%, 90%);
+  color: hsl(32, 86%, 30%);
+  border: 1px solid hsl(36, 70%, 74%);
+}
+
+.wide-ticket-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wide-ticket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+
+
 
 

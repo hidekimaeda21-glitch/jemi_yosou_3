@@ -1,0 +1,1308 @@
+{
+  "schema_version": "3.0",
+  "generated_at": "2026-12-16T15:56:56.337919+00:00",
+  "date_range": [
+    "2026-09-05",
+    "2026-12-13"
+  ],
+  "categories": [
+    {
+      "key": "wide_nagashi3",
+      "label": "【メイン①】ワイド ◎軸流し3点（900円・EV≧1.20）",
+      "group": "メイン2本立て",
+      "description": "安定収益の柱：L4最終複勝1位◎ → 2〜4位○▲△ の3点（300円×3点＝900円固定・EV≧1.20）"
+    },
+    {
+      "key": "sanrenpuku_box5",
+      "label": "【メイン②】3連複5頭BOX（1,000円・EV≧1.80）",
+      "group": "メイン2本立て",
+      "description": "高配当狙いの柱：上位5頭BOX × L4 MC 同時EV≧1.80（100円×10点＝1,000円固定）"
+    },
+    {
+      "key": "quant_wide",
+      "label": "通常定量EV厳選（ワイド）",
+      "group": "定量EV厳選",
+      "description": "1,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選"
+    },
+    {
+      "key": "quant_formation",
+      "label": "通常定量EV厳選（3連複F）",
+      "group": "定量EV厳選",
+      "description": "1,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション"
+    },
+    {
+      "key": "upset_overlay",
+      "label": "展開逆転穴（ヒモ・抑え）",
+      "group": "展開逆転穴",
+      "description": "過去同条件・上がり実績・L2特注の穴馬ヒモ3連複/抑えワイド（EV≧1.50）"
+    },
+    {
+      "key": "win5_middle",
+      "label": "WIN5（ミドル最大32点）",
+      "group": "WIN5",
+      "description": "Layer 4最終1着確率 大域最適化フォーメーション（初期プリセット基準）"
+    }
+  ],
+  "daily_records": [
+    {
+      "date": "2026-09-05",
+      "category": "quant_formation",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 1400,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 3,
+      "stake_yen": 7800,
+      "return_yen": 12870,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 1800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "category": "quant_formation",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 2200,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 2,
+      "stake_yen": 7600,
+      "return_yen": 8370,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "category": "sanrenpuku_box5",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 4000,
+      "return_yen": 2310,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "category": "wide_nagashi3",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 3600,
+      "return_yen": 4860,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 7000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "category": "wide_nagashi3",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 3600,
+      "return_yen": 1740,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "category": "quant_formation",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 1100,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "category": "quant_wide",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 3900,
+      "return_yen": 5430,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 1,
+      "stake_yen": 1000,
+      "return_yen": 4500,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 2370,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 1500,
+      "return_yen": 6950,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "category": "quant_wide",
+      "buy_races": 6,
+      "hit_races": 2,
+      "stake_yen": 5900,
+      "return_yen": 16300,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "category": "quant_formation",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "category": "quant_wide",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 4000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 1,
+      "stake_yen": 900,
+      "return_yen": 780,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "category": "quant_formation",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "category": "quant_wide",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 3000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "category": "quant_formation",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 600,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "category": "quant_wide",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 3000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 1500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 6900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 2000,
+      "return_yen": 1240,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 900,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "category": "quant_formation",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 200,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "category": "quant_wide",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 1800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 1700,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 4800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 3120,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 700,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 5000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "category": "quant_formation",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 2100,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "category": "quant_wide",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 5700,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 1140,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1200,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "quant_wide",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 4000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 4800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 1,
+      "stake_yen": 2700,
+      "return_yen": 3060,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 8000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 2400,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "category": "quant_wide",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 8800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 1800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 1500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 6700,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 1,
+      "stake_yen": 2700,
+      "return_yen": 3880,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 1,
+      "stake_yen": 7800,
+      "return_yen": 10900,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 6900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 1,
+      "stake_yen": 900,
+      "return_yen": 4050,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 2300,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 2,
+      "stake_yen": 6500,
+      "return_yen": 14970,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 2000,
+      "return_yen": 20270,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "wide_nagashi3",
+      "buy_races": 4,
+      "hit_races": 2,
+      "stake_yen": 3600,
+      "return_yen": 7680,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "category": "quant_formation",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "category": "quant_wide",
+      "buy_races": 9,
+      "hit_races": 1,
+      "stake_yen": 8700,
+      "return_yen": 14500,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 2700,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 1400,
+      "return_yen": 10300,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 1,
+      "stake_yen": 6700,
+      "return_yen": 6300,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "category": "sanrenpuku_box5",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 3000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 1800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "category": "quant_formation",
+      "buy_races": 10,
+      "hit_races": 0,
+      "stake_yen": 2600,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "category": "quant_wide",
+      "buy_races": 11,
+      "hit_races": 1,
+      "stake_yen": 10700,
+      "return_yen": 1680,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "category": "sanrenpuku_box5",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 4000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "category": "wide_nagashi3",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 4500,
+      "return_yen": 1680,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1300,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 1,
+      "stake_yen": 6600,
+      "return_yen": 6120,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "category": "sanrenpuku_box5",
+      "buy_races": 5,
+      "hit_races": 2,
+      "stake_yen": 5000,
+      "return_yen": 22240,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 6120,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 600,
+      "return_yen": 9510,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 4800,
+      "return_yen": 15300,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 1800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1200,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 2,
+      "stake_yen": 4900,
+      "return_yen": 19150,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "category": "quant_formation",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1400,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 4700,
+      "return_yen": 3900,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "category": "quant_formation",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 1500,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "category": "quant_wide",
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 4800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "category": "wide_nagashi3",
+      "buy_races": 2,
+      "hit_races": 1,
+      "stake_yen": 1800,
+      "return_yen": 540,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "category": "quant_formation",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "category": "quant_wide",
+      "buy_races": 4,
+      "hit_races": 0,
+      "stake_yen": 3800,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "category": "quant_formation",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 100,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "category": "quant_wide",
+      "buy_races": 3,
+      "hit_races": 1,
+      "stake_yen": 3000,
+      "return_yen": 10400,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "category": "sanrenpuku_box5",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 3000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "category": "quant_formation",
+      "buy_races": 11,
+      "hit_races": 1,
+      "stake_yen": 2800,
+      "return_yen": 6390,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "category": "quant_wide",
+      "buy_races": 11,
+      "hit_races": 2,
+      "stake_yen": 10900,
+      "return_yen": 11460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "category": "sanrenpuku_box5",
+      "buy_races": 5,
+      "hit_races": 1,
+      "stake_yen": 5000,
+      "return_yen": 6390,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 2,
+      "stake_yen": 2700,
+      "return_yen": 4020,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 2,
+      "stake_yen": 1600,
+      "return_yen": 11300,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "category": "quant_wide",
+      "buy_races": 9,
+      "hit_races": 1,
+      "stake_yen": 8700,
+      "return_yen": 7050,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "category": "sanrenpuku_box5",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 1000,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "category": "wide_nagashi3",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 900,
+      "return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "category": "quant_formation",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 2200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-12",
+      "category": "quant_wide",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 6800,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-12",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-12",
+      "category": "upset_overlay",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 2200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-12",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 2700,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "quant_formation",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 2400,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 1,
+      "stake_yen": 7700,
+      "return_yen": 13750,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "sanrenpuku_box5",
+      "buy_races": 3,
+      "hit_races": 1,
+      "stake_yen": 3000,
+      "return_yen": 570,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "upset_overlay",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 2200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 1,
+      "stake_yen": 2700,
+      "return_yen": 840,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-13",
+      "category": "win5_middle",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 3200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    }
+  ]
+}

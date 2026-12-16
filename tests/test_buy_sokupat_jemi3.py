@@ -25,6 +25,9 @@ def _load_module(name: str, file_path: Path):
 def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Path) -> None:
     mod = _load_module("buy_sokupat_jemi3", ROOT / "buy_sokupat_jemi3.py")
     assert mod.DRY_RUN is True
+    assert mod.MAX_PER_RACE_YEN == 1_900
+    assert mod.WIDE_NAGASHI3_UNIT_YEN == 300
+    assert mod.BOX5_UNIT_YEN == 100
 
     preds = mod.load_json_source(ROOT / "docs" / "predictions.json")
     rdate, orders, skipped = mod.build_race_orders(
@@ -35,8 +38,34 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
     )
     assert rdate == "2026-12-13"
     assert len(orders) >= 1
-    assert all(o.action == "BUY" and len(o.box_numbers) == 5 and o.total_yen == 1000 for o in orders)
+    for o in orders:
+        assert o.action == "BUY"
+        if o.bet_type == "wide_nagashi_3":
+            assert o.points == 3
+            assert o.unit_yen == 300
+            assert o.total_yen == 900
+            assert o.axis_horse_num is not None
+            assert len(o.partner_horse_nums) == 3
+            assert len(o.combinations) == 3
+        elif o.bet_type == "sanrenpuku_box_5":
+            assert o.points == 10
+            assert o.unit_yen == 100
+            assert o.total_yen == 1000
+            assert len(o.box_numbers) == 5
+        else:
+            pytest.fail(f"unexpected bet_type: {o.bet_type}")
     assert len(skipped) >= 1
+
+    # --bet-filter=wide / box5 の絞り込み検証
+    _, wide_only, _ = mod.build_race_orders(
+        preds, target_date="2026-12-13", bet_filter="wide", check_post_time=False, history_dir=tmp_path
+    )
+    assert all(o.bet_type == "wide_nagashi_3" for o in wide_only)
+    _, box5_only, _ = mod.build_race_orders(
+        preds, target_date="2026-12-13", bet_filter="box5", check_post_time=False, history_dir=tmp_path
+    )
+    assert all(o.bet_type == "sanrenpuku_box_5" for o in box5_only)
+    assert len(wide_only) + len(box5_only) == len(orders)
 
     w5 = mod.load_json_source(ROOT / "docs" / "win5.json")
     w5_date, w5_order, _ = mod.build_win5_order(w5, preset_key="standard", history_dir=tmp_path)

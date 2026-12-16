@@ -1,0 +1,910 @@
+"""週末ワンコマンド運用パイプライン＆発走前最新オッズ再取得・EV即時最新化エンジン。
+
+主な機能：
+1. `run_weekend_prediction`:
+   - 土日（1日または複数開催日）の出馬表・過去5走・最新オッズを SQLite/netkeiba から取得
+   - 対象開催日（min_date）より厳密に前（`< target_date`）の確定データのみで学習した
+     Layer 3 モデル＋キャリブレータ＋Layer 4 経験バイアス＆1,000回MC試走を実行（未来リーク0）
+   - Phase 4 バックテスト実証済み戦略（L3基礎3着内上位5頭 × L4 MC 同時EV判定＋ワイドEV＋3連複F EV）
+     により `docs/predictions.json` と `docs/win5.json` を完全互換フォーマットで出力
+   - 直前オッズ再取得リフレッシュを数秒で完了させるため、1,000回MC試走スナップショットをローカルキャッシュ保存
+
+2. `refresh_live_odds_and_recompute`:
+   - 発走直前に `force_refresh=True` で最新オッズ（単勝・馬連・ワイド・3連複）のみを再取得し、
+     保存済みMC試走確率 × 最新オッズから EV・rank・confidence・action(BUY/SKIP)・推奨買い目・WIN5を即時更新する
+"""
+
+from __future__ import annotations
+
+import logging
+import pickle
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+import pandas as pd
+
+from jemi_yosou.backtest.phase3_ablation import prepare_layer4_input_frame
+from jemi_yosou.config import Settings
+from jemi_yosou.db.repository import DatabaseRepository
+from jemi_yosou.export.json_exporter import (
+    compute_rank_and_confidence,
+    export_compatible_json,
+    utc_now_iso,
+)
+from jemi_yosou.features.layer1_intrinsic import OrthogonalFeatureBuilder
+from jemi_yosou.features.layer2_visual import VisualFeatureStore
+from jemi_yosou.features.registry_guard import FeatureRegistryGuard
+from jemi_yosou.models.lgbm_trainer import Layer3Trainer
+from jemi_yosou.scraper.cache_store import HttpCacheStore
+from jemi_yosou.scraper.collector import NetkeibaCollector
+from jemi_yosou.simulation.course_history import (
+    CoursePaceHistoryAnalyzer,
+    CoursePacePattern,
+    HorseReversalEvidence,
+    HorseReversalEvidenceExtractor,
+)
+from jemi_yosou.simulation.monte_carlo import (
+    Layer4MonteCarloSimulator,
+    RaceSimulationResult,
+    calibrate_mc_params_on_validation,
+)
+from jemi_yosou.simulation.pace_model import Layer4PositionExtractor
+from jemi_yosou.simulation.track_profiles import EmpiricalTrackBiasTable
+from jemi_yosou.strategy.bet_optimizer import (
+    StrategyConfigParams,
+    build_pair_ev_decision,
+    build_sanrenpuku_box5_decision,
+    build_sanrenpuku_formation_ev_decision,
+    build_tansho_ev_decision,
+    build_wide_nagashi3_decision,
+    evaluate_wide_nagashi3_tickets,
+)
+from jemi_yosou.strategy.upset_strategy import (
+    build_upset_overlay_bets,
+    extract_upset_candidates,
+)
+from jemi_yosou.strategy.win5_engine import build_win5_payload
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class SimulationSnapshot:
+    """直前オッズ更新だけで数秒再計算するための 1,000回MC試走キャッシュ。"""
+
+    dates: list[str]
+    created_at: str
+    race_meta: dict[str, dict[str, Any]]
+    l3_probs_by_race: dict[str, dict[int, tuple[float, float]]]  # horse_num -> (l3_win, l3_place)
+    horse_info_by_race: dict[str, dict[int, dict[str, Any]]]
+    sim_results: dict[str, RaceSimulationResult]
+    visual_notes_by_race: dict[str, dict[int, dict[str, Any]]]
+    course_patterns: dict[str, CoursePacePattern] = field(default_factory=dict)
+    reversal_evidence_by_race: dict[str, dict[int, HorseReversalEvidence]] = field(default_factory=dict)
+    l2_match_by_race: dict[str, dict[int, dict[str, Any]]] = field(default_factory=dict)
+
+
+def _backfill_start_time_from_http_cache(repo: DatabaseRepository, race_ids: list[str]) -> dict[str, str]:
+    """races.start_time が未格納のキャッシュ済みレースから、ネットワーク送信ゼロで発走時刻を復元する。"""
+    cache = HttpCacheStore(repo)
+    found: dict[str, str] = {}
+    for rid in race_ids:
+        for url in (
+            f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}",
+            f"https://race.netkeiba.com/race/result.html?race_id={rid}",
+        ):
+            cached = cache.get(url, ttl_seconds=None)
+            if cached is None:
+                continue
+            html = cached.decode_text()
+            m = re.search(r"(\d{1,2}:\d{2})\s*発走", html)
+            if m:
+                found[rid] = m.group(1)
+                with repo.transaction() as conn:
+                    conn.execute("UPDATE races SET start_time = ? WHERE race_id = ?;", (found[rid], rid))
+                break
+    return found
+
+
+def _load_latest_odds_for_races(
+    repo: DatabaseRepository,
+    race_ids: list[str],
+) -> dict[str, dict[str, dict[str, float]]]:
+    """指定レース群の最新オッズ（単勝・馬連・ワイド・3連複）をSQLiteから取得する。"""
+    if not race_ids:
+        return {}
+    placeholders = ",".join("?" for _ in race_ids)
+    odds_map: dict[str, dict[str, dict[str, float]]] = {}
+
+    with repo.connect() as conn:
+        # まず odds_snapshots の最新スナップショット（直前更新分が優先）を読む
+        for r in conn.execute(
+            f"""
+            SELECT race_id, bet_type, combination, odds
+            FROM odds_snapshots
+            WHERE race_id IN ({placeholders})
+            ORDER BY fetched_at DESC, id DESC;
+            """,
+            race_ids,
+        ).fetchall():
+            bt_dict = odds_map.setdefault(r["race_id"], {}).setdefault(r["bet_type"], {})
+            combo = str(r["combination"])
+            if combo not in bt_dict:
+                bt_dict[combo] = float(r["odds"])
+
+        # 単勝オッズが odds_snapshots にない場合は race_entries.win_odds で補完
+        for r in conn.execute(
+            f"""
+            SELECT race_id, horse_num, win_odds
+            FROM race_entries
+            WHERE race_id IN ({placeholders}) AND win_odds IS NOT NULL;
+            """,
+            race_ids,
+        ).fetchall():
+            t_dict = odds_map.setdefault(r["race_id"], {}).setdefault("tansho", {})
+            key = str(int(r["horse_num"]))
+            if key not in t_dict:
+                t_dict[key] = float(r["win_odds"])
+
+    return odds_map
+
+
+def _compose_outputs_from_snapshot(
+    snapshot: SimulationSnapshot,
+    odds_map: dict[str, dict[str, dict[str, float]]],
+    box_ev_threshold: float = 1.80,
+    wide_nagashi3_ev_threshold: float = 1.20,
+    wide_nagashi3_unit_yen: int = 300,
+    wide_ev_threshold: float = 1.25,
+    formation_ev_threshold: float = 1.60,
+    tansho_ev_threshold: float = 1.30,
+    upset_ev_threshold: float = 1.50,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """MC試走スナップショットと最新オッズから互換 predictions.json / win5.json ペイロードを組み立てる。"""
+    races_out: list[dict[str, Any]] = []
+    win5_by_date: dict[str, list[dict[str, Any]]] = {}
+
+    course_patterns_map: dict[str, CoursePacePattern] = getattr(snapshot, "course_patterns", {}) or {}
+    evidence_by_race: dict[str, dict[int, HorseReversalEvidence]] = (
+        getattr(snapshot, "reversal_evidence_by_race", {}) or {}
+    )
+    l2_match_by_race: dict[str, dict[int, dict[str, Any]]] = getattr(snapshot, "l2_match_by_race", {}) or {}
+
+    ordered_rids = sorted(
+        snapshot.sim_results.keys(),
+        key=lambda rid: (
+            str(snapshot.race_meta[rid]["race_date"]),
+            str(snapshot.race_meta[rid].get("venue_code", "")),
+            int(snapshot.race_meta[rid]["race_num"]),
+        ),
+    )
+
+    for rid in ordered_rids:
+        meta = snapshot.race_meta[rid]
+        sim = snapshot.sim_results[rid]
+        l3_map = snapshot.l3_probs_by_race.get(rid, {})
+        hinfo_map = snapshot.horse_info_by_race.get(rid, {})
+        vis_map = snapshot.visual_notes_by_race.get(rid, {})
+        r_odds = odds_map.get(rid, {})
+
+        tansho_odds = r_odds.get("tansho", {})
+        umaren_odds = r_odds.get("umaren", {})
+        wide_odds = r_odds.get("wide", {})
+        sanrenpuku_odds = r_odds.get("sanrenpuku", {})
+
+        # ==================================================================
+        # 標準メイン買い目（2本立て）：
+        #   ① ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV≧1.20 / 300円×3点＝900円）
+        #   ② 3連複 5頭BOX（L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80 / 100円×10点＝1,000円）
+        # ==================================================================
+        l3_place_override = {hn: vals[1] for hn, vals in l3_map.items()}
+        dec_wn3 = build_wide_nagashi3_decision(
+            sim=sim,
+            wide_odds=wide_odds,
+            ev_threshold=wide_nagashi3_ev_threshold,
+            unit_yen=wide_nagashi3_unit_yen,
+            min_runners=6,
+            place_probs_override=l3_place_override if l3_place_override else None,
+            strategy_name="wide_nagashi3_ev",
+        )
+        axis_hn, partner_hns, preview_wn3_tickets, wn3_pev, wn3_hprob = evaluate_wide_nagashi3_tickets(
+            sim=sim,
+            wide_odds=wide_odds,
+            unit_yen=wide_nagashi3_unit_yen,
+            place_probs_override=l3_place_override if l3_place_override else None,
+        )
+        axis_name = str((hinfo_map.get(axis_hn) or {}).get("horse_name") or "") if axis_hn is not None else ""
+        partner_names = [str((hinfo_map.get(pn) or {}).get("horse_name") or "") for pn in partner_hns]
+
+        # ② 3連複5頭BOX（L3基礎3着内確率上位5頭 × L4 1,000回MC同時EV判定）
+        dec_box = build_sanrenpuku_box5_decision(
+            sim=sim,
+            sanrenpuku_odds=sanrenpuku_odds,
+            ev_threshold=box_ev_threshold,
+            min_runners=6,
+            place_probs_override=l3_place_override if l3_place_override else None,
+            strategy_name="sanrenpuku_box5_ev",
+        )
+        # 補助EV厳選（ワイドEV・3連複F・単勝）
+        dec_wide = build_pair_ev_decision(
+            sim=sim,
+            bet_type="wide",
+            pair_odds=wide_odds,
+            params=StrategyConfigParams(ev_threshold=wide_ev_threshold, min_runners=6),
+        )
+        dec_form = build_sanrenpuku_formation_ev_decision(
+            sim=sim,
+            sanrenpuku_odds=sanrenpuku_odds,
+            params=StrategyConfigParams(ev_threshold=formation_ev_threshold, min_runners=6),
+        )
+        dec_tan = build_tansho_ev_decision(
+            sim=sim,
+            tansho_odds=tansho_odds,
+            params=StrategyConfigParams(ev_threshold=tansho_ev_threshold, min_runners=6),
+        )
+
+        # buy_sokupat_jemi2.py 互換のため action は3連複5頭BOX基準を維持しつつ、
+        # 2本立て総合判定 main_action（ワイド◎軸流し3点 OR 3連複5頭BOX のいずれかがBUYならBUY）を併記
+        action = dec_box.action
+        main_action = "BUY" if (dec_wn3.action == "BUY" or dec_box.action == "BUY") else "SKIP"
+        skip_reason = None if main_action == "BUY" else dec_box.skip_reason
+        rank, confidence = compute_rank_and_confidence(
+            box_ev=dec_box.expected_ev,
+            box_hit_prob=max(dec_box.hit_prob, dec_wn3.hit_prob),
+            best_wide_ev=max(dec_wn3.expected_ev, dec_wide.expected_ev),
+            action=main_action,
+        )
+
+        optimal_bets: list[dict[str, Any]] = []
+        for d in (dec_wide, dec_form, dec_tan):
+            if d.action == "BUY":
+                for t in d.tickets:
+                    optimal_bets.append(t.to_dict())
+
+        # 馬連参考もEV高値があれば追記
+        dec_uma = build_pair_ev_decision(
+            sim=sim,
+            bet_type="umaren",
+            pair_odds=umaren_odds,
+            params=StrategyConfigParams(ev_threshold=1.60, min_runners=6),
+        )
+        if dec_uma.action == "BUY":
+            for t in dec_uma.tickets[:2]:
+                optimal_bets.append(t.to_dict())
+
+        # --- 過去同条件展開照合 ＋ 展開逆転穴馬抽出 ＋ ヒモ・抑え専用 EV 買い目生成 ---
+        course_pattern = course_patterns_map.get(rid) or CoursePacePattern(
+            venue_code=str(meta.get("venue_code") or ""),
+            venue_name=str(meta.get("venue_name") or ""),
+            surface=str(meta.get("surface") or "unknown"),
+            distance=meta.get("distance"),
+            track_condition=meta.get("track_condition"),
+            sample_races=0,
+            pattern_code="BALANCED",
+            pattern_label="標準（過去同条件データなし）",
+            front_top3_rate=0.50,
+            closer_top3_rate=0.50,
+            upset_closer_rate=0.15,
+            attrition_index=0.50,
+            summary_text="過去同条件サンプルなし（標準展開前提）",
+        )
+        upset_cands = extract_upset_candidates(
+            sim=sim,
+            course_pattern=course_pattern,
+            horse_info_map=hinfo_map,
+            tansho_odds=tansho_odds,
+            evidence_by_hnum=evidence_by_race.get(rid, {}),
+            l2_match_by_hnum=l2_match_by_race.get(rid, {}),
+            max_candidates=2,
+        )
+        upset_overlay_bets = build_upset_overlay_bets(
+            sim=sim,
+            upset_candidates=upset_cands,
+            box5_numbers=dec_box.box_numbers,
+            wide_odds=wide_odds,
+            sanrenpuku_odds=sanrenpuku_odds,
+            ev_threshold=upset_ev_threshold,
+        )
+        upset_cand_by_hnum = {c.horse_num: c for c in upset_cands}
+        upset_bets_dicts = [b.to_dict() for b in upset_overlay_bets]
+
+        # optimal_bets にも重複組番を除き穴馬ヒモ・抑え買い目を統合（重複時はバッジ・根拠を付与）
+        opt_index_by_key = {(b["bet_type"], b["combination"]): i for i, b in enumerate(optimal_bets)}
+        for ub in upset_bets_dicts:
+            key = (ub["bet_type"], ub["combination"])
+            if key in opt_index_by_key:
+                existing = optimal_bets[opt_index_by_key[key]]
+                existing["is_upset_bet"] = True
+                existing["role"] = ub["role"]
+                existing["badges"] = ub["badges"]
+                existing["reason"] = ub["reason"]
+            else:
+                optimal_bets.append(dict(ub))
+
+        # 全頭出馬表データ構築
+        horses_json: list[dict[str, Any]] = []
+        for idx in range(len(sim.horse_nums)):
+            hn = int(sim.horse_nums[idx])
+            hi = hinfo_map.get(hn, {})
+            l3_w, l3_p = l3_map.get(hn, (0.0, 0.0))
+            l4_w = float(sim.final_win_probs[idx])
+            l4_p = float(sim.final_place_probs[idx])
+            w_odds = float(tansho_odds.get(str(hn), hi.get("win_odds") or 0.0))
+            u_cand = upset_cand_by_hnum.get(hn)
+            horses_json.append(
+                {
+                    "frame_num": hi.get("frame_num"),
+                    "horse_num": hn,
+                    "horse_id": str(sim.horse_ids[idx]),
+                    "horse_name": str(hi.get("horse_name") or ""),
+                    "sex_age": f"{hi.get('sex') or ''}{hi.get('age') or ''}",
+                    "weight_carried": hi.get("weight_carried"),
+                    "jockey_name": hi.get("jockey_name") or "",
+                    "trainer_name": hi.get("trainer_name") or "",
+                    "horse_weight": hi.get("horse_weight"),
+                    "weight_diff": hi.get("weight_diff"),
+                    "l3_base_win_prob": round(l3_w, 5),
+                    "l3_base_place_prob": round(l3_p, 5),
+                    "l4_final_win_prob": round(l4_w, 5),
+                    "l4_final_place_prob": round(l4_p, 5),
+                    "win_odds": round(w_odds, 1) if w_odds > 0 else 0.0,
+                    "win_ev": round(l4_w * w_odds, 4) if w_odds > 0 else 0.0,
+                    "running_style": sim.running_styles[idx],
+                    "early_speed_index": round(float(sim.early_speed_indices[idx]), 4),
+                    "traffic_risk": round(float(sim.traffic_risks[idx]), 4),
+                    "draw_bias": round(float(sim.draw_biases[idx]), 4),
+                    "in_box5": hn in dec_box.box_numbers,
+                    "upset_flag": u_cand is not None,
+                    "upset_badges": list(u_cand.badges) if u_cand else [],
+                    "upset_reasons": list(u_cand.reasons) if u_cand else [],
+                    "visual_note_decay": vis_map.get(hn, {"active": False, "weight": 0.0, "summary": None}),
+                }
+            )
+        horses_json.sort(key=lambda x: x["horse_num"])
+
+        wide_nagashi3_obj = {
+            "type": "wide_nagashi_3",
+            "label": f"ワイド ◎軸流し3点（{wide_nagashi3_unit_yen}円×3点＝{wide_nagashi3_unit_yen * 3:,}円）",
+            "action": dec_wn3.action,
+            "axis_horse_num": axis_hn,
+            "axis_horse_name": axis_name,
+            "partner_horse_nums": partner_hns,
+            "partner_horse_names": partner_names,
+            "points": len(preview_wn3_tickets),
+            "unit_yen": wide_nagashi3_unit_yen,
+            "cost_yen": wide_nagashi3_unit_yen * len(preview_wn3_tickets),
+            "expected_value": round(dec_wn3.expected_ev or wn3_pev, 4),
+            "hit_prob": round(dec_wn3.hit_prob or wn3_hprob, 5),
+            "ev_threshold": wide_nagashi3_ev_threshold,
+            "skip_reason": dec_wn3.skip_reason,
+            "tickets": [t.to_dict() for t in (dec_wn3.tickets or preview_wn3_tickets)],
+        }
+
+        race_obj = {
+            # --- buy_sokupat_jemi2.py 必須互換キー ---
+            "race_date": str(meta["race_date"]),
+            "race_no": int(meta["race_num"]),
+            "venue": str(meta["venue_name"]),
+            "race_name": str(meta["race_name"]),
+            "start_time": str(meta.get("start_time") or ""),
+            "rank": rank,
+            "confidence": confidence,
+            "action": action,
+            "box_numbers": dec_box.box_numbers,
+            # --- 標準メイン2本立て判定＆ワイド◎軸流し3点（900円） ---
+            "main_action": main_action,
+            "wide_nagashi3_bet": wide_nagashi3_obj,
+            # --- 拡張フィールド ---
+            "race_id": rid,
+            "race_num": int(meta["race_num"]),
+            "venue_code": str(meta.get("venue_code") or ""),
+            "surface": str(meta.get("surface") or "unknown"),
+            "distance": meta.get("distance"),
+            "grade_class": str(meta.get("grade_class") or ""),
+            "track_condition": meta.get("track_condition"),
+            "field_size": int(len(sim.horse_nums)),
+            "is_win5_leg": bool(meta.get("is_win5_leg", 0)),
+            "skip_reason": skip_reason,
+            "baseline_bet": {
+                "type": "sanrenpuku_box_5",
+                "action": dec_box.action,
+                "cost_yen": 1000,
+                "expected_value": round(dec_box.expected_ev, 4),
+                "hit_prob": round(dec_box.hit_prob, 5),
+                "ev_threshold": box_ev_threshold,
+                "skip_reason": dec_box.skip_reason,
+                "tickets": [t.to_dict() for t in dec_box.tickets],
+            },
+            "optimal_bets": optimal_bets,
+            "simulation_summary": sim.pace_summary,
+            "course_pace_history": course_pattern.to_dict(),
+            "upset_candidates": [c.to_dict() for c in upset_cands],
+            "upset_bets": upset_bets_dicts,
+            "horses": horses_json,
+        }
+        races_out.append(race_obj)
+        if race_obj["is_win5_leg"]:
+            win5_by_date.setdefault(race_obj["race_date"], []).append(race_obj)
+
+    available_dates = sorted(set(snapshot.dates))
+    primary_date = available_dates[-1] if available_dates else ""
+    now_iso = utc_now_iso()
+
+    # WIN5 対象開催日（日曜等、5レース揃う日を優先）
+    win5_date = primary_date
+    for d in reversed(available_dates):
+        if len(win5_by_date.get(d, [])) >= 5:
+            win5_date = d
+            break
+    win5_payload = build_win5_payload(
+        target_date=win5_date,
+        win5_race_objects=win5_by_date.get(win5_date, []),
+    )
+
+    predictions_payload = {
+        "schema_version": "3.1",
+        "prediction_mode": "PRODUCTION",
+        "is_production_prediction": True,
+        "race_date": primary_date,
+        "available_dates": available_dates,
+        "generated_at": now_iso,
+        "odds_updated_at": now_iso,
+        "ev_policy": {
+            "main_strategy": "dual_wide_nagashi3_and_box5",
+            "wide_nagashi3_ev_threshold": wide_nagashi3_ev_threshold,
+            "wide_nagashi3_unit_yen": wide_nagashi3_unit_yen,
+            "wide_nagashi3_cost_yen": wide_nagashi3_unit_yen * 3,
+            "sanrenpuku_box5_ev_threshold": box_ev_threshold,
+            "wide_ev_threshold": wide_ev_threshold,
+            "sanrenpuku_formation_ev_threshold": formation_ev_threshold,
+            "tansho_ev_threshold": tansho_ev_threshold,
+            "upset_ev_threshold": upset_ev_threshold,
+        },
+        "win5_summary": {
+            "target_date": win5_payload["target_date"],
+            "is_complete_win5": win5_payload["is_complete_win5"],
+            "default_preset": win5_payload["default_preset"],
+            "preset_order": win5_payload["preset_order"],
+            "presets": win5_payload["presets"],
+        },
+        "races": races_out,
+    }
+
+    return predictions_payload, win5_payload
+
+
+def run_weekend_prediction(
+    settings: Settings,
+    dates: list[str],
+    min_race_num: int = 9,
+    max_race_num: int = 12,
+    fetch_missing: bool = True,
+    refresh_odds: bool = False,
+    box_ev_threshold: float = 1.80,
+    wide_nagashi3_ev_threshold: float = 1.20,
+    wide_nagashi3_unit_yen: int = 300,
+    wide_ev_threshold: float = 1.25,
+    upset_ev_threshold: float = 1.50,
+    wait_until_ready: bool = False,
+    retry_max_minutes: float = 75.0,
+    retry_interval_seconds: float = 600.0,
+    output_dir: Optional[Path] = None,
+    repo: Optional[DatabaseRepository] = None,
+) -> dict[str, Any]:
+    """指定開催日（複数可）の全レースをリークゼロ予測・1,000回MC試走し、互換JSONを出力する。"""
+    db = repo or DatabaseRepository(settings.db_file)
+    guard = FeatureRegistryGuard(settings.feature_registry_file)
+    collector = NetkeibaCollector(settings, repo=db)
+
+    target_dates = sorted(set(dates))
+    if not target_dates:
+        raise ValueError("予測対象の開催日を1日以上指定してください。")
+
+    # 1. 未取得レース・枠順未確定レースがあれば netkeiba から安全収集（wait_until_ready時は断続リトライ）
+    if fetch_missing:
+        for d_str in target_dates:
+            if wait_until_ready:
+                outcome = collector.collect_date_with_retry(
+                    race_date=d_str,
+                    min_race_num=min_race_num,
+                    max_race_num=max_race_num,
+                    include_past5=True,
+                    include_odds=True,
+                    only_finished=False,
+                    require_confirmed_frames=True,
+                    max_wait_minutes=retry_max_minutes,
+                    retry_interval_seconds=retry_interval_seconds,
+                )
+                if not outcome.succeeded:
+                    logger.warning(
+                        "断続リトライ上限到達 (%s, 試行%d回): %s — 取得済みレースで続行を試みます",
+                        d_str,
+                        outcome.attempts,
+                        outcome.last_reason,
+                    )
+            else:
+                existing_ids = db.get_race_ids_by_date(d_str)
+                if not existing_ids:
+                    collector.collect_date(
+                        race_date=d_str,
+                        min_race_num=min_race_num,
+                        max_race_num=max_race_num,
+                        include_past5=True,
+                        include_odds=True,
+                        only_finished=False,
+                    )
+
+    # 2. 対象レース一覧をDBから抽出
+    placeholders_d = ",".join("?" for _ in target_dates)
+    with db.connect() as conn:
+        race_rows = conn.execute(
+            f"""
+            SELECT * FROM races
+            WHERE race_date IN ({placeholders_d})
+              AND race_num >= ? AND race_num <= ?
+              AND surface != 'obstacle'
+            ORDER BY race_date ASC, venue_code ASC, race_num ASC;
+            """,
+            [*target_dates, min_race_num, max_race_num],
+        ).fetchall()
+
+    if not race_rows:
+        raise RuntimeError(f"対象開催日 {target_dates} のレースが見つかりません。")
+
+    target_race_ids = [str(r["race_id"]) for r in race_rows]
+    # start_time が未格納の既存キャッシュレースから発走時刻をネットワーク送信ゼロで補完
+    missing_st = [str(r["race_id"]) for r in race_rows if not r["start_time"]]
+    if missing_st:
+        backfilled = _backfill_start_time_from_http_cache(db, missing_st)
+    else:
+        backfilled = {}
+
+    race_meta: dict[str, dict[str, Any]] = {}
+    for r in race_rows:
+        d = dict(r)
+        if not d.get("start_time") and d["race_id"] in backfilled:
+            d["start_time"] = backfilled[d["race_id"]]
+        race_meta[str(d["race_id"])] = d
+
+    # 3. --refresh-odds 指定時は最新オッズを force_refresh=True で再取得
+    if refresh_odds:
+        for rid in target_race_ids:
+            is_fin = bool(race_meta[rid].get("is_finished", 0))
+            try:
+                collector.collect_race_odds(
+                    race_id=rid,
+                    bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
+                    is_final=is_fin,
+                    force_refresh=True,
+                )
+            except Exception as exc:
+                logger.warning("オッズ再取得スキップ %s: %s", rid, exc)
+
+    # 4. リークゼロ特徴量構築（予測日 <= max(target_dates) まで時系列再生、学習は必ず < min(target_dates) のみ！）
+    min_target_date = min(target_dates)
+    max_target_date = max(target_dates)
+
+    builder = OrthogonalFeatureBuilder(settings, repo=db)
+    all_df, feature_cols = builder.build_dataset(
+        start_date=None,
+        end_date=max_target_date,
+        only_finished=False,  # 開催前出馬表(UPCOMING)も含めて特徴量生成可能
+        exclude_obstacle=True,
+    )
+
+    # 厳格な時系列分離：学習は必ず min_target_date より前の確定レースのみ
+    train_df = all_df[all_df["race_date"] < min_target_date].copy()
+    # 学習期間から未確定行があれば除外
+    with db.connect() as conn:
+        fin_ids = {
+            str(r["race_id"])
+            for r in conn.execute(
+                "SELECT race_id FROM races WHERE is_finished = 1 AND race_date < ?;",
+                (min_target_date,),
+            ).fetchall()
+        }
+    train_df = train_df[train_df["race_id"].isin(fin_ids)].copy()
+    pred_df = all_df[all_df["race_id"].isin(set(target_race_ids))].copy()
+
+    if train_df.empty or pred_df.empty:
+        raise RuntimeError(f"学習データ({len(train_df)}行)または予測対象データ({len(pred_df)}行)が不足しています。")
+
+    # 5. Layer 3 学習（過去確定データのみ）＆ 推論
+    trainer = Layer3Trainer(settings, random_seed=settings.simulation.random_seed)
+    bundle = trainer.fit_temporal(train_df, feature_cols=feature_cols)
+    pred_l3 = bundle.predict_base_probabilities(pred_df, guard=guard)
+
+    # 6. Layer 4 経験バイアス＆MCパラメータ校正（過去確定データのみ）＆ 1,000回MC試走
+    with db.connect() as conn:
+        bias_df = pd.read_sql_query(
+            """
+            SELECT r.venue_code, r.surface, e.frame_num, e.finish_pos
+            FROM race_entries e
+            JOIN races r ON e.race_id = r.race_id
+            WHERE r.is_finished = 1 AND r.race_date < ?;
+            """,
+            conn,
+            params=[min_target_date],
+        )
+    bias_table = EmpiricalTrackBiasTable(prior_strength=80.0).fit(bias_df)
+
+    pos_extractor = Layer4PositionExtractor(db)
+    pos_extractor.load_all()
+
+    cal_s, cal_e = bundle.cal_date_range
+    val_mc_df = train_df[(train_df["race_date"] >= cal_s) & (train_df["race_date"] <= cal_e)].copy()
+    val_l3 = bundle.predict_base_probabilities(val_mc_df, guard=guard)
+    val_l4_in, val_meta, _ = prepare_layer4_input_frame(val_l3, db, pos_extractor)
+
+    base_sim = Layer4MonteCarloSimulator(
+        guard=guard,
+        track_bias_table=bias_table,
+        n_trials=settings.simulation.n_trials,
+        random_seed=settings.simulation.random_seed,
+    )
+    best_mc_params, _ = calibrate_mc_params_on_validation(base_sim, val_l4_in, val_mc_df, val_meta)
+
+    pred_l4_in, pred_meta, _ = prepare_layer4_input_frame(pred_l3, db, pos_extractor)
+
+    # 6.5 過去同条件展開パターン照合・展開逆転証拠・L2映像メモ狙い目条件一致をリークゼロ抽出
+    placeholders_r = ",".join("?" for _ in target_race_ids)
+    horse_info_by_race: dict[str, dict[int, dict[str, Any]]] = {}
+    with db.connect() as conn:
+        for r in conn.execute(
+            f"SELECT * FROM race_entries WHERE race_id IN ({placeholders_r});",
+            target_race_ids,
+        ).fetchall():
+            horse_info_by_race.setdefault(str(r["race_id"]), {})[int(r["horse_num"])] = dict(r)
+
+    visual_store = VisualFeatureStore(settings.visual_features_file, settings.layer2_visual)
+    history_analyzer = CoursePaceHistoryAnalyzer(db)
+    evidence_extractor = HorseReversalEvidenceExtractor(db)
+
+    course_patterns: dict[str, CoursePacePattern] = {}
+    course_attrition_map: dict[str, float] = {}
+    reversal_evidence_by_race: dict[str, dict[int, HorseReversalEvidence]] = {}
+    l2_match_by_race: dict[str, dict[int, dict[str, Any]]] = {}
+
+    # 各レースの先行馬比率から暫定想定ペースヒントを作成（L2狙い目条件タグの展開一致判定に使用）
+    pace_hint_by_race: dict[str, str] = {}
+    for rid, rgrp in pred_l4_in.groupby("race_id", sort=False):
+        rid_str = str(rid)
+        rm = race_meta[rid_str]
+        cp = history_analyzer.analyze_course_pattern(
+            target_race_date=str(rm["race_date"]),
+            venue_code=str(rm.get("venue_code") or ""),
+            venue_name=str(rm.get("venue_name") or ""),
+            surface=str(rm.get("surface") or "unknown"),
+            distance=rm.get("distance"),
+            track_condition=rm.get("track_condition"),
+        )
+        course_patterns[rid_str] = cp
+        course_attrition_map[rid_str] = cp.attrition_index
+
+        early_vals = rgrp["l4_early_speed_index"].astype(float)
+        front_ratio = float((early_vals <= 0.35).mean()) if len(early_vals) else 0.0
+        if front_ratio >= 0.36 or cp.pattern_code == "HIGH_PACE_ATTRITION":
+            pace_hint_by_race[rid_str] = "HIGH"
+        elif front_ratio <= 0.20 or cp.pattern_code == "SLOW_PACE_FRONT":
+            pace_hint_by_race[rid_str] = "SLOW"
+        else:
+            pace_hint_by_race[rid_str] = "AVERAGE"
+
+    fast3f_flags: list[float] = []
+    l2_match_boosts: list[float] = []
+    for row in pred_l4_in[["race_id", "horse_id", "l4_horse_num"]].itertuples(index=False):
+        rid_str = str(row.race_id)
+        hid_str = str(row.horse_id)
+        hn = int(row.l4_horse_num)
+        rm = race_meta[rid_str]
+
+        evid = evidence_extractor.extract_for_horse(
+            horse_id=hid_str,
+            target_race_date=str(rm["race_date"]),
+            venue_name=str(rm.get("venue_name") or ""),
+            surface=str(rm.get("surface") or "unknown"),
+            distance=rm.get("distance"),
+        )
+        reversal_evidence_by_race.setdefault(rid_str, {})[hn] = evid
+
+        l2_match = visual_store.evaluate_condition_match(
+            horse_id=hid_str,
+            target_race_date=str(rm["race_date"]),
+            venue_name=str(rm.get("venue_name") or ""),
+            surface=str(rm.get("surface") or "unknown"),
+            distance=rm.get("distance"),
+            track_condition=rm.get("track_condition"),
+            expected_pace=pace_hint_by_race.get(rid_str),
+        )
+        l2_match_by_race.setdefault(rid_str, {})[hn] = l2_match
+
+        fast3f_flags.append(1.0 if evid.same_cond_fast3f_count >= 1 else 0.0)
+        l2_match_boosts.append(float(l2_match.get("match_boost_score", 0.0)))
+
+    pred_l4_in = pred_l4_in.copy()
+    pred_l4_in["l4_same_cond_fast3f_flag"] = fast3f_flags
+    pred_l4_in["l4_l2_cond_match_boost"] = l2_match_boosts
+
+    final_sim = Layer4MonteCarloSimulator(
+        guard=guard,
+        track_bias_table=bias_table,
+        params=best_mc_params,
+        n_trials=settings.simulation.n_trials,
+        random_seed=settings.simulation.random_seed,
+    )
+    _, sim_results = final_sim.simulate_batch(
+        pred_l4_in,
+        pred_meta,
+        course_attrition_map=course_attrition_map,
+    )
+
+    # 7. L3基礎確率・Layer 2映像メモ要約を馬番キーへ整理してスナップショット化
+    l3_probs_by_race: dict[str, dict[int, tuple[float, float]]] = {}
+    visual_notes_by_race: dict[str, dict[int, dict[str, Any]]] = {}
+
+    hid_to_hnum: dict[tuple[str, str], int] = {
+        (rid, str(info["horse_id"])): hn for rid, hmap in horse_info_by_race.items() for hn, info in hmap.items()
+    }
+    for row in pred_l3[["race_id", "horse_id", "race_date", "l3_base_win_prob", "l3_base_place_prob"]].itertuples(
+        index=False
+    ):
+        rid = str(row.race_id)
+        hid = str(row.horse_id)
+        hn = hid_to_hnum.get((rid, hid))
+        if hn is None:
+            continue
+        l3_probs_by_race.setdefault(rid, {})[hn] = (float(row.l3_base_win_prob), float(row.l3_base_place_prob))
+        visual_notes_by_race.setdefault(rid, {})[hn] = visual_store.get_active_note_summary(hid, str(row.race_date))
+
+    snapshot = SimulationSnapshot(
+        dates=target_dates,
+        created_at=utc_now_iso(),
+        race_meta=race_meta,
+        l3_probs_by_race=l3_probs_by_race,
+        horse_info_by_race=horse_info_by_race,
+        sim_results=sim_results,
+        visual_notes_by_race=visual_notes_by_race,
+        course_patterns=course_patterns,
+        reversal_evidence_by_race=reversal_evidence_by_race,
+        l2_match_by_race=l2_match_by_race,
+    )
+    snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
+    snap_path.parent.mkdir(parents=True, exist_ok=True)
+    with snap_path.open("wb") as f:
+        pickle.dump(snapshot, f)
+
+    # 8. 最新オッズ読込 → 互換JSON出力
+    odds_map = _load_latest_odds_for_races(db, target_race_ids)
+    preds_payload, win5_payload = _compose_outputs_from_snapshot(
+        snapshot=snapshot,
+        odds_map=odds_map,
+        box_ev_threshold=box_ev_threshold,
+        wide_nagashi3_ev_threshold=wide_nagashi3_ev_threshold,
+        wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
+        wide_ev_threshold=wide_ev_threshold,
+        upset_ev_threshold=upset_ev_threshold,
+    )
+
+    out_dir = output_dir or settings.docs_dir_path
+    pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
+    from jemi_yosou.export.performance_exporter import export_performance_history
+
+    export_performance_history(docs_dir=out_dir, repo=db)
+
+    box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
+    wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")
+    main_buy_count = sum(1 for r in preds_payload["races"] if r.get("main_action") == "BUY")
+    upset_cand_count = sum(len(r.get("upset_candidates", [])) for r in preds_payload["races"])
+    upset_bet_count = sum(len(r.get("upset_bets", [])) for r in preds_payload["races"])
+    return {
+        "dates": target_dates,
+        "total_races": len(preds_payload["races"]),
+        "buy_races": main_buy_count,
+        "skip_races": len(preds_payload["races"]) - main_buy_count,
+        "wide_nagashi3_buy_races": wn3_buy_count,
+        "box5_buy_races": box5_buy_count,
+        "upset_candidates_count": upset_cand_count,
+        "upset_bets_count": upset_bet_count,
+        "win5_target_date": win5_payload["target_date"],
+        "win5_legs": len(win5_payload["legs"]),
+        "predictions_path": str(pred_path),
+        "win5_path": str(win5_path),
+        "snapshot_path": str(snap_path),
+    }
+
+
+def refresh_live_odds_and_recompute(
+    settings: Settings,
+    box_ev_threshold: float = 1.80,
+    wide_nagashi3_ev_threshold: float = 1.20,
+    wide_nagashi3_unit_yen: int = 300,
+    wide_ev_threshold: float = 1.25,
+    upset_ev_threshold: float = 1.50,
+    retry_max_minutes: float = 0.0,
+    retry_interval_seconds: float = 300.0,
+    output_dir: Optional[Path] = None,
+    skip_network: bool = False,
+    repo: Optional[DatabaseRepository] = None,
+) -> dict[str, Any]:
+    """発走前の最新オッズのみを再取得し、キャッシュ済みMC試走確率から EV・BUY/SKIP・互換JSONを数秒で最新化する。"""
+    from jemi_yosou.scraper.retry_runner import run_intermittent_retry
+
+    db = repo or DatabaseRepository(settings.db_file)
+    snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
+    if not snap_path.exists():
+        raise FileNotFoundError(
+            f"MC試走スナップショットが見つかりません: {snap_path}\n"
+            "先に `jemi predict --date YYYY-MM-DD` を実行してください。"
+        )
+
+    with snap_path.open("rb") as f:
+        snapshot: SimulationSnapshot = pickle.load(f)
+
+    race_ids = list(snapshot.sim_results.keys())
+    network_reqs = 0
+    if not skip_network:
+        collector = NetkeibaCollector(settings, repo=db)
+        pending_ids = list(race_ids)
+
+        def _fetch_pending(_attempt: int) -> tuple[bool, list[str], str]:
+            nonlocal pending_ids
+            still_failed: list[str] = []
+            for rid in pending_ids:
+                is_fin = bool(snapshot.race_meta[rid].get("is_finished", 0))
+                try:
+                    collector.collect_race_odds(
+                        race_id=rid,
+                        bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
+                        is_final=is_fin,
+                        force_refresh=True,
+                    )
+                except Exception as exc:
+                    logger.warning("最新オッズ再取得スキップ %s: %s", rid, exc)
+                    still_failed.append(rid)
+            pending_ids = still_failed
+            if not still_failed:
+                return True, [], "全レースの最新オッズ取得完了"
+            return False, still_failed, f"未取得オッズ残 {len(still_failed)}R"
+
+        run_intermittent_retry(
+            attempt_fn=_fetch_pending,
+            max_wait_minutes=retry_max_minutes,
+            retry_interval_seconds=retry_interval_seconds,
+            max_attempts=1 if retry_max_minutes <= 0 else None,
+        )
+        network_reqs = collector.client.stats.network_requests
+
+    odds_map = _load_latest_odds_for_races(db, race_ids)
+    preds_payload, win5_payload = _compose_outputs_from_snapshot(
+        snapshot=snapshot,
+        odds_map=odds_map,
+        box_ev_threshold=box_ev_threshold,
+        wide_nagashi3_ev_threshold=wide_nagashi3_ev_threshold,
+        wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
+        wide_ev_threshold=wide_ev_threshold,
+        upset_ev_threshold=upset_ev_threshold,
+    )
+    out_dir = output_dir or settings.docs_dir_path
+    pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
+    from jemi_yosou.export.performance_exporter import export_performance_history
+
+    export_performance_history(docs_dir=out_dir, repo=db)
+
+    box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
+    wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")
+    main_buy_count = sum(1 for r in preds_payload["races"] if r.get("main_action") == "BUY")
+    upset_bet_count = sum(len(r.get("upset_bets", [])) for r in preds_payload["races"])
+    return {
+        "dates": snapshot.dates,
+        "total_races": len(preds_payload["races"]),
+        "buy_races": main_buy_count,
+        "skip_races": len(preds_payload["races"]) - main_buy_count,
+        "wide_nagashi3_buy_races": wn3_buy_count,
+        "box5_buy_races": box5_buy_count,
+        "upset_bets_count": upset_bet_count,
+        "network_requests": network_reqs,
+        "predictions_path": str(pred_path),
+        "win5_path": str(win5_path),
+    }

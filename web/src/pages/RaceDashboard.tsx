@@ -74,6 +74,18 @@ function formatDateLabel(dateStr: string): string {
   return `${dateStr} ${w}`
 }
 
+function isWideMainBuy(r: RacePrediction): boolean {
+  return r.wide_nagashi3_bet?.action === 'BUY'
+}
+
+function isBox5MainBuy(r: RacePrediction): boolean {
+  return r.action === 'BUY' || r.baseline_bet?.action === 'BUY'
+}
+
+function isAnyMainBuy(r: RacePrediction): boolean {
+  return r.main_action === 'BUY' || isWideMainBuy(r) || isBox5MainBuy(r)
+}
+
 export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing, apiAvailable }) => {
   const dates = data?.available_dates?.length ? data.available_dates : data?.race_date ? [data.race_date] : []
   const [selectedDate, setSelectedDate] = useState<string>(dates[dates.length - 1] || '')
@@ -96,7 +108,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
   const filteredRaces = useMemo(() => {
     return dateRaces.filter((r) => {
       if (selectedVenue !== 'ALL' && r.venue !== selectedVenue) return false
-      if (buyOnly && r.action !== 'BUY') return false
+      if (buyOnly && !isAnyMainBuy(r)) return false
       return true
     })
   }, [dateRaces, selectedVenue, buyOnly])
@@ -115,10 +127,11 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
     return computeRaceMarks(selectedRace)
   }, [selectedRace])
 
-  const buyCount = dateRaces.filter((r) => r.action === 'BUY').length
+  const wideBuyCount = dateRaces.filter(isWideMainBuy).length
+  const box5BuyCount = dateRaces.filter(isBox5MainBuy).length
+  const anyBuyCount = dateRaces.filter(isAnyMainBuy).length
   const win5Count = dateRaces.filter((r) => r.is_win5_leg).length
   const upsetBetTotal = dateRaces.reduce((acc, r) => acc + (r.upset_bets?.length || 0), 0)
-  const upsetCandTotal = dateRaces.reduce((acc, r) => acc + (r.upset_candidates?.length || 0), 0)
 
   if (!data) {
     return (
@@ -141,6 +154,10 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           L4最終勝率: Number((h.l4_final_win_prob * 100).toFixed(1)),
         }))
     : []
+
+  const wideEvThreshold = Number(data.ev_policy?.wide_nagashi3_ev_threshold ?? 1.2)
+  const wideUnitYen = Number(data.ev_policy?.wide_nagashi3_unit_yen ?? 300)
+  const box5EvThreshold = Number(data.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.8)
 
   return (
     <div>
@@ -189,7 +206,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             onClick={() => setBuyOnly((b) => !b)}
           >
             <Filter size={14} />
-            BUYのみ ({buyCount}R)
+            BUYのみ ({anyBuyCount}R)
           </button>
           {apiAvailable && (
             <button
@@ -205,31 +222,31 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
         </div>
       </div>
 
-      {/* サマリーKPI */}
+      {/* サマリーKPI（標準メイン2本立て） */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">開催日 / 対象レース</div>
-          <div className="kpi-value mono">{dateRaces.length} R</div>
-          <div className="kpi-sub">{activeDate}（9R〜12R厳選）</div>
+          <div className="kpi-label">開催日 / メインBUY対象</div>
+          <div className="kpi-value mono">{anyBuyCount} / {dateRaces.length} R</div>
+          <div className="kpi-sub">{activeDate}（9R〜12R・2本立て合計 {(wideBuyCount * wideUnitYen * 3 + box5BuyCount * 1000).toLocaleString()}円）</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">科学的 BUY 判定</div>
-          <div className="kpi-value mono positive">{buyCount} R</div>
+          <div className="kpi-label">メイン① ワイド◎軸流し3点</div>
+          <div className="kpi-value mono positive">{wideBuyCount} R BUY</div>
           <div className="kpi-sub">
-            SKIP {dateRaces.length - buyCount}R（EV閾値 {data.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.8}）
+            {wideUnitYen}円×3点＝{(wideUnitYen * 3).toLocaleString()}円（EV≧{wideEvThreshold.toFixed(2)}）
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">展開逆転 穴馬 / ヒモEV</div>
-          <div className="kpi-value mono">{upsetCandTotal} 頭</div>
+          <div className="kpi-label">メイン② 3連複5頭BOX</div>
+          <div className="kpi-value mono positive">{box5BuyCount} R BUY</div>
           <div className="kpi-sub">
-            EV通過ヒモ・抑え {upsetBetTotal}点（EV≧{data.ev_policy?.upset_ev_threshold ?? 1.5}）
+            100円×10点＝1,000円（EV≧{box5EvThreshold.toFixed(2)}）
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">WIN5 / オッズ更新</div>
+          <div className="kpi-label">WIN5 / 展開逆転穴 / 更新</div>
           <div className="kpi-value mono" style={{ fontSize: 15 }}>
-            WIN5 {win5Count}R
+            WIN5 {win5Count}R / 穴 {upsetBetTotal}点
           </div>
           <div className="kpi-sub">
             {new Date(data.odds_updated_at || data.generated_at).toLocaleString('ja-JP')}
@@ -261,12 +278,16 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
               value={selectedRace?.race_id || ''}
               onChange={(e) => setSelectedRaceId(e.target.value)}
             >
-              {filteredRaces.map((r) => (
-                <option key={r.race_id} value={r.race_id}>
-                  {r.venue}
-                  {r.race_no}R {r.race_name} [{r.action} / Rank {r.rank}]
-                </option>
-              ))}
+              {filteredRaces.map((r) => {
+                const tags = [isWideMainBuy(r) ? 'ワイド' : '', isBox5MainBuy(r) ? 'BOX5' : ''].filter(Boolean)
+                const tagStr = tags.length > 0 ? `BUY:${tags.join('+')}` : 'SKIP'
+                return (
+                  <option key={r.race_id} value={r.race_id}>
+                    {r.venue}
+                    {r.race_no}R {r.race_name} [{tagStr} / Rank {r.rank}]
+                  </option>
+                )
+              })}
             </select>
 
             <button
@@ -288,6 +309,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           <div className="mobile-race-chips" role="tablist" aria-label="レース一覧タブ">
             {filteredRaces.map((r) => {
               const isAct = selectedRace?.race_id === r.race_id
+              const wBuy = isWideMainBuy(r)
+              const bBuy = isBox5MainBuy(r)
               return (
                 <button
                   key={r.race_id}
@@ -301,7 +324,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     {r.venue}
                     {r.race_no}R
                   </span>
-                  {r.action === 'BUY' && <span className="mobile-chip-buy">BUY</span>}
+                  {wBuy && <span className="mobile-chip-buy">ワ</span>}
+                  {bBuy && <span className="mobile-chip-buy">3連</span>}
                 </button>
               )
             })}
@@ -315,68 +339,86 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           {filteredRaces.length === 0 ? (
             <div className="panel empty-state">条件に一致するレースがありません。</div>
           ) : (
-            filteredRaces.map((r) => (
-              <button
-                key={r.race_id}
-                id={`race-card-${r.race_id}`}
-                className={`race-card ${selectedRace?.race_id === r.race_id ? 'selected' : ''}`}
-                onClick={() => setSelectedRaceId(r.race_id)}
-              >
-                <div className="race-card-top">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span className="mono" style={{ fontWeight: 700, fontSize: 13 }}>
-                      {r.venue} {r.race_no}R
-                    </span>
-                    {r.start_time && (
-                      <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                        {r.start_time}
+            filteredRaces.map((r) => {
+              const wBuy = isWideMainBuy(r)
+              const bBuy = isBox5MainBuy(r)
+              const wn3 = r.wide_nagashi3_bet
+              return (
+                <button
+                  key={r.race_id}
+                  id={`race-card-${r.race_id}`}
+                  className={`race-card ${selectedRace?.race_id === r.race_id ? 'selected' : ''}`}
+                  onClick={() => setSelectedRaceId(r.race_id)}
+                >
+                  <div className="race-card-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span className="mono" style={{ fontWeight: 700, fontSize: 13 }}>
+                        {r.venue} {r.race_no}R
                       </span>
-                    )}
-                    {r.is_win5_leg && <span className="badge badge-win5">WIN5</span>}
-                    {(r.upset_candidates?.length || 0) > 0 && (
-                      <span className="badge badge-upset">穴{r.upset_candidates?.length}</span>
-                    )}
+                      {r.start_time && (
+                        <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                          {r.start_time}
+                        </span>
+                      )}
+                      {r.is_win5_leg && <span className="badge badge-win5">WIN5</span>}
+                      {(r.upset_candidates?.length || 0) > 0 && (
+                        <span className="badge badge-upset">穴{r.upset_candidates?.length}</span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
+                      {wBuy && <span className="badge badge-wide-buy">ワイドBUY</span>}
+                      {bBuy && <span className="badge badge-box5-buy">BOX5 BUY</span>}
+                      {!wBuy && !bBuy && <span className="badge badge-skip">SKIP</span>}
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
-                    <span className={`badge ${r.action === 'BUY' ? 'badge-buy' : 'badge-skip'}`}>{r.action}</span>
-                  </div>
-                </div>
-                <div className="race-title">{r.race_name}</div>
-                <div className="race-meta" style={{ marginBottom: 8 }}>
-                  <span>
-                    {SURFACE_JP[r.surface] || r.surface} {r.distance}m
-                  </span>
-                  <span>{r.grade_class}</span>
-                  <span>{r.field_size}頭</span>
-                  <span className="mono">
-                    BOX EV <strong>{r.baseline_bet.expected_value.toFixed(2)}</strong>
-                  </span>
-                </div>
-                <div className="box-strip">
-                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>BOX5:</span>
-                  {r.box_numbers.map((n) => (
-                    <span key={n} className="box-num">
-                      {n}
+                  <div className="race-title">{r.race_name}</div>
+                  <div className="race-meta" style={{ marginBottom: 6 }}>
+                    <span>
+                      {SURFACE_JP[r.surface] || r.surface} {r.distance}m
                     </span>
-                  ))}
-                </div>
-              </button>
-            ))
+                    <span>{r.grade_class}</span>
+                    <span>{r.field_size}頭</span>
+                  </div>
+                  <div className="race-meta mono" style={{ marginBottom: 6, fontSize: 11 }}>
+                    <span>
+                      ①ワイドEV <strong className={wBuy ? 'ev-high' : ''}>{(wn3?.expected_value ?? 0).toFixed(2)}</strong>
+                    </span>
+                    <span>
+                      ②BOX5 EV <strong className={bBuy ? 'ev-high' : ''}>{r.baseline_bet.expected_value.toFixed(2)}</strong>
+                    </span>
+                  </div>
+                  <div className="box-strip">
+                    {wn3?.axis_horse_num != null && (
+                      <>
+                        <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>◎軸:</span>
+                        <span className="box-num box-num-axis">{wn3.axis_horse_num}</span>
+                      </>
+                    )}
+                    <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginLeft: 4 }}>BOX5:</span>
+                    {r.box_numbers.map((n) => (
+                      <span key={n} className="box-num">
+                        {n}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              )
+            })
           )}
         </aside>
 
         {/* 右ペイン：選択レース詳細 */}
         {selectedRace && (
           <div>
-            {/* レースヘッダ＆推奨買い目 */}
+            {/* レースヘッダ＆標準メイン2本立て買い目 */}
             <section className="panel">
               <div className="panel-header">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                    <span className={`badge ${selectedRace.action === 'BUY' ? 'badge-buy' : 'badge-skip'}`}>
-                      {selectedRace.action}
-                    </span>
+                    {isWideMainBuy(selectedRace) && <span className="badge badge-wide-buy">メイン① ワイドBUY</span>}
+                    {isBox5MainBuy(selectedRace) && <span className="badge badge-box5-buy">メイン② BOX5 BUY</span>}
+                    {!isAnyMainBuy(selectedRace) && <span className="badge badge-skip">2本立て SKIP</span>}
                     <span className={`badge badge-rank-${selectedRace.rank}`}>Rank {selectedRace.rank}</span>
                     <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       信頼度 {selectedRace.confidence.toFixed(1)} / 100
@@ -392,24 +434,137 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     {selectedRace.grade_class} / 馬場: {selectedRace.track_condition || '-'} / {selectedRace.field_size}頭
                   </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
-                    3連複5頭BOX（1,000円固定）
+                <div className="mono" style={{ textAlign: 'right', fontSize: 12 }}>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>このレースのメイン投資予定</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: isAnyMainBuy(selectedRace) ? 'var(--accent-turf)' : 'var(--text-secondary)' }}>
+                    {(
+                      (isWideMainBuy(selectedRace) ? selectedRace.wide_nagashi3_bet?.cost_yen ?? wideUnitYen * 3 : 0) +
+                      (isBox5MainBuy(selectedRace) ? selectedRace.baseline_bet.cost_yen : 0)
+                    ).toLocaleString()} 円
                   </div>
-                  <div className="box-strip" style={{ justifyContent: 'flex-end' }}>
-                    {selectedRace.box_numbers.map((n) => (
-                      <span key={n} className="box-num">
-                        {n}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mono" style={{ fontSize: 12, marginTop: 4 }}>
-                    期待値 EV:{' '}
-                    <strong className={selectedRace.baseline_bet.expected_value >= 1.8 ? 'ev-high' : ''}>
-                      {selectedRace.baseline_bet.expected_value.toFixed(2)}
-                    </strong>{' '}
-                    / MC的中率 {(selectedRace.baseline_bet.hit_prob * 100).toFixed(1)}%
-                  </div>
+                </div>
+              </div>
+
+              {/* 標準メイン買い目（2本立て：即PAT自動購入対象） */}
+              <div className="dual-main-section" aria-label="標準メイン買い目2本立て">
+                <div className="dual-main-heading">
+                  <span>★ 標準メイン買い目（2本立て・buy_sokupat_jemi3.py 自動購入対象）</span>
+                  <span className="section-sub">安定収益の柱（ワイド900円）＋ 高配当の柱（3連複BOX5 1,000円）</span>
+                </div>
+
+                <div className="dual-main-grid">
+                  {/* メイン①：ワイド ◎軸流し3点（900円） */}
+                  {(() => {
+                    const wn3 = selectedRace.wide_nagashi3_bet
+                    const wBuy = isWideMainBuy(selectedRace)
+                    return (
+                      <div className={`main-pillar-card ${wBuy ? 'is-buy' : ''}`}>
+                        <div className="main-pillar-top">
+                          <div className="main-pillar-title">
+                            <span>① ワイド ◎軸流し3点</span>
+                            <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                              {wn3?.unit_yen ?? wideUnitYen}円×3点＝{(wn3?.cost_yen ?? wideUnitYen * 3).toLocaleString()}円
+                            </span>
+                          </div>
+                          <span className={`badge ${wBuy ? 'badge-buy' : 'badge-skip'}`}>
+                            {wBuy ? 'BUY' : 'SKIP'}
+                          </span>
+                        </div>
+
+                        {wn3 && wn3.axis_horse_num != null ? (
+                          <>
+                            <div className="box-strip">
+                              <span style={{ fontSize: 11, fontWeight: 700, color: '#dc2626' }}>◎軸</span>
+                              <span className="box-num box-num-axis">{wn3.axis_horse_num}</span>
+                              <span style={{ fontSize: 12, fontWeight: 700 }}>{wn3.axis_horse_name || ''}</span>
+                              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>→</span>
+                              {wn3.partner_horse_nums.map((pn) => (
+                                <span key={pn} className="box-num">
+                                  {pn}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="main-pillar-metrics mono">
+                              <span>
+                                3点EV:{' '}
+                                <strong className={wn3.expected_value >= (wn3.ev_threshold ?? wideEvThreshold) ? 'ev-high' : ''}>
+                                  {wn3.expected_value.toFixed(2)}
+                                </strong>{' '}
+                                (基準≧{(wn3.ev_threshold ?? wideEvThreshold).toFixed(2)})
+                              </span>
+                              <span>MC的中率 {(wn3.hit_prob * 100).toFixed(1)}%</span>
+                            </div>
+
+                            {wn3.tickets && wn3.tickets.length > 0 && (
+                              <div className="wide-ticket-chips mono">
+                                {wn3.tickets.map((t) => (
+                                  <span key={t.combination} className="wide-ticket-chip">
+                                    <strong>{t.combination}</strong>
+                                    <span>{t.odds > 0 ? `${t.odds.toFixed(1)}倍` : 'オッズ待ち'}</span>
+                                    <span className={t.ev >= 1.2 ? 'ev-high' : ''}>EV {t.ev.toFixed(2)}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {!wBuy && wn3.skip_reason && (
+                              <div className="section-sub">見送り理由：{wn3.skip_reason}</div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="section-sub">ワイド◎軸流し3点データなし</div>
+                        )}
+                      </div>
+                    )
+                  })()}
+
+                  {/* メイン②：3連複 5頭BOX（1,000円） */}
+                  {(() => {
+                    const bBuy = isBox5MainBuy(selectedRace)
+                    const bThr = selectedRace.baseline_bet.ev_threshold ?? box5EvThreshold
+                    return (
+                      <div className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : ''}`}>
+                        <div className="main-pillar-top">
+                          <div className="main-pillar-title">
+                            <span>② 3連複 5頭BOX</span>
+                            <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                              100円×10点＝{selectedRace.baseline_bet.cost_yen.toLocaleString()}円
+                            </span>
+                          </div>
+                          <span className={`badge ${bBuy ? 'badge-buy' : 'badge-skip'}`}>
+                            {bBuy ? 'BUY' : 'SKIP'}
+                          </span>
+                        </div>
+
+                        <div className="box-strip">
+                          <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>BOX5:</span>
+                          {selectedRace.box_numbers.map((n) => (
+                            <span key={n} className="box-num">
+                              {n}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="main-pillar-metrics mono">
+                          <span>
+                            10点EV:{' '}
+                            <strong className={selectedRace.baseline_bet.expected_value >= bThr ? 'ev-high' : ''}>
+                              {selectedRace.baseline_bet.expected_value.toFixed(2)}
+                            </strong>{' '}
+                            (基準≧{bThr.toFixed(2)})
+                          </span>
+                          <span>MC的中率 {(selectedRace.baseline_bet.hit_prob * 100).toFixed(1)}%</span>
+                        </div>
+
+                        {!bBuy && (selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason) && (
+                          <div className="section-sub">
+                            見送り理由：{selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
                 </div>
               </div>
 
@@ -487,20 +642,6 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
-
-              {selectedRace.skip_reason && (
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    background: 'var(--accent-skip-bg)',
-                    borderRadius: 6,
-                    fontSize: 12,
-                    marginBottom: 12,
-                  }}
-                >
-                  SKIP理由：{selectedRace.skip_reason}
                 </div>
               )}
 

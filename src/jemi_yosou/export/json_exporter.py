@@ -43,6 +43,8 @@ class CompatibleRacePrediction(BaseModel):
     field_size: int = 0
     is_win5_leg: bool = False
     skip_reason: Optional[str] = None
+    main_action: str = "SKIP"
+    wide_nagashi3_bet: dict[str, Any] = Field(default_factory=dict)
     baseline_bet: dict[str, Any] = Field(default_factory=dict)
     optimal_bets: list[dict[str, Any]] = Field(default_factory=list)
     simulation_summary: dict[str, Any] = Field(default_factory=dict)

@@ -89,6 +89,24 @@ export interface UpsetCandidate {
   summary: string
 }
 
+export interface WideNagashi3Bet {
+  type: string
+  label?: string
+  action: 'BUY' | 'SKIP'
+  axis_horse_num: number | null
+  axis_horse_name?: string
+  partner_horse_nums: number[]
+  partner_horse_names?: string[]
+  points: number
+  unit_yen: number
+  cost_yen: number
+  expected_value: number
+  hit_prob: number
+  ev_threshold?: number
+  skip_reason?: string | null
+  tickets?: BetTicket[]
+}
+
 export interface RacePrediction {
   race_id: string
   race_date: string
@@ -107,14 +125,18 @@ export interface RacePrediction {
   rank: 'S' | 'A' | 'B' | 'C'
   confidence: number
   action: 'BUY' | 'SKIP'
+  main_action?: 'BUY' | 'SKIP'
   skip_reason: string | null
   box_numbers: number[]
+  wide_nagashi3_bet?: WideNagashi3Bet
   baseline_bet: {
     type: string
+    action?: 'BUY' | 'SKIP'
     cost_yen: number
     expected_value: number
     hit_prob: number
     ev_threshold?: number
+    skip_reason?: string | null
     tickets?: BetTicket[]
   }
   optimal_bets: BetTicket[]
@@ -137,16 +159,16 @@ export interface RacePrediction {
 }
 
 export interface PredictionsDocument {
-  schema_version: string;
-  prediction_mode: string;
-  is_production_prediction: boolean;
-  warning?: string;
-  race_date: string;
-  available_dates: string[];
-  generated_at: string;
-  odds_updated_at: string;
-  ev_policy?: Record<string, number>;
-  races: RacePrediction[];
+  schema_version: string
+  prediction_mode: string
+  is_production_prediction: boolean
+  warning?: string
+  race_date: string
+  available_dates: string[]
+  generated_at: string
+  odds_updated_at: string
+  ev_policy?: Record<string, number | string>
+  races: RacePrediction[]
 }
 
 export interface Win5Candidate {
@@ -262,11 +284,26 @@ export interface BacktestReport {
     n_folds: number;
     full_date_range?: [string, string];
     total_db_races?: number;
-    oos_date_range: [string, string];
-    oos_races: number;
-    oos_rows: number;
-    odds_coverage: Record<string, number>;
-  };
+    oos_date_range: [string, string]
+    oos_races: number
+    oos_rows: number
+    odds_coverage: Record<string, number>
+    dual_main_strategies?: Record<
+      string,
+      {
+        label: string
+        buy_races: number
+        hit_races: number
+        hit_rate: number
+        total_stake_yen: number
+        total_return_yen: number
+        net_profit_yen: number
+        roi_pct: number
+        max_drawdown_yen: number
+        max_losing_streak: number
+      }
+    >
+  }
   folds: Array<{
     fold: number;
     test_month: string;

@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import zlib
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -153,8 +154,9 @@ class Layer4MonteCarloSimulator:
         n_horses = len(race_l4_df)
         n_trials = self.n_trials
 
-        # レースIDごとに決定論的シードを生成（同一レースは常に100%再現可能）
-        race_seed = (self.random_seed + abs(hash(race_id)) % (2**31 - 1)) % (2**32 - 1)
+        # レースIDごとにプロセス横断で完全決定論的なシードを生成（同一レースは常に100%再現可能）
+        race_hash = zlib.crc32(str(race_id).encode("utf-8")) & 0x7FFFFFFF
+        race_seed = (self.random_seed + race_hash) % (2**32 - 1)
         rng = np.random.default_rng(race_seed)
 
         horse_nums = race_l4_df["l4_horse_num"].to_numpy(dtype=int)

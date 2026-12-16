@@ -38,19 +38,36 @@ export function computeRaceMarks(race: RacePrediction): {
     horseMap.set(h.horse_num, h)
   }
 
-  // 1. 3連複5頭BOX選出馬をL4最終勝率・複勝率スコア降順で整列し、上位5頭へ ◎○▲△△ を付与
+  // 1. ワイド◎軸流し3点（◎→○▲△）および3連複5頭BOX（◎○▲△△）と100%一致する順序で上位5頭へ印を付与
+  const wn3 = race.wide_nagashi3_bet
+  const priorityNums: number[] = []
+  if (wn3?.axis_horse_num != null) {
+    priorityNums.push(wn3.axis_horse_num)
+  }
+  if (Array.isArray(wn3?.partner_horse_nums)) {
+    for (const p of wn3.partner_horse_nums) {
+      if (!priorityNums.includes(p)) priorityNums.push(p)
+    }
+  }
+
   const boxNums = Array.isArray(race.box_numbers) ? race.box_numbers : []
-  const boxHorses = boxNums
+  const priorityHorses = priorityNums
+    .map((n) => horseMap.get(n))
+    .filter((h): h is HorsePrediction => Boolean(h))
+  const prioritySet = new Set(priorityHorses.map((h) => h.horse_num))
+
+  const boxRestHorses = boxNums
+    .filter((n) => !prioritySet.has(n))
     .map((n) => horseMap.get(n))
     .filter((h): h is HorsePrediction => Boolean(h))
     .sort((a, b) => rankScore(b) - rankScore(a) || b.l4_final_win_prob - a.l4_final_win_prob)
 
-  const pickedSet = new Set(boxHorses.map((h) => h.horse_num))
+  const pickedSet = new Set([...priorityHorses, ...boxRestHorses].map((h) => h.horse_num))
   const remainingSorted = [...race.horses]
     .filter((h) => !pickedSet.has(h.horse_num))
     .sort((a, b) => rankScore(b) - rankScore(a) || b.l4_final_win_prob - a.l4_final_win_prob)
 
-  const top5 = [...boxHorses, ...remainingSorted].slice(0, 5)
+  const top5 = [...priorityHorses, ...boxRestHorses, ...remainingSorted].slice(0, 5)
   const summaryList: HorseMarkEntry[] = []
 
   top5.forEach((h, idx) => {

@@ -318,3 +318,151 @@ def build_sanrenpuku_formation_ev_decision(
         expected_ev=exp_ret / max(total_stake, 1),
         hit_prob=float(np.mean(hit_mask)),
     )
+
+
+def select_wide_nagashi3_axis_and_partners(
+    sim: RaceSimulationResult,
+    place_probs_override: Optional[dict[int, float]] = None,
+) -> tuple[Optional[int], list[int]]:
+    """L4最終複勝率（または指定複勝率）上位4頭から、軸◎（1位）と相手○▲△（2〜4位）を返す。"""
+    if place_probs_override is not None:
+        scored = [(int(hn), float(place_probs_override.get(int(hn), 0.0))) for hn in sim.horse_nums]
+    else:
+        scored = [(int(hn), float(p)) for hn, p in zip(sim.horse_nums, sim.final_place_probs)]
+    scored.sort(key=lambda x: (-x[1], x[0]))
+    if len(scored) < 4:
+        return None, []
+    axis = scored[0][0]
+    partners = [hn for hn, _ in scored[1:4]]
+    return axis, partners
+
+
+def evaluate_wide_nagashi3_tickets(
+    sim: RaceSimulationResult,
+    wide_odds: dict[str, float],
+    unit_yen: int = 300,
+    place_probs_override: Optional[dict[int, float]] = None,
+) -> tuple[Optional[int], list[int], list[BetTicket], float, float]:
+    """ワイド ◎軸流し3点（◎→○▲△、各unit_yen円）の全3点チケット・ポートフォリオEV・MC的中率を算出する。"""
+    axis, partners = select_wide_nagashi3_axis_and_partners(sim, place_probs_override=place_probs_override)
+    if axis is None or len(partners) != 3:
+        return None, [], [], 0.0, 0.0
+
+    tickets: list[BetTicket] = []
+    exp_ret = 0.0
+    total_stake = 0
+    for partner in partners:
+        combo = format_combo((axis, partner))
+        prob = sim.estimate_combo_prob("wide", (axis, partner))
+        odds = float(wide_odds.get(combo, 0.0))
+        ev = prob * odds
+        tickets.append(BetTicket("wide", combo, prob, odds, ev, unit_yen))
+        exp_ret += unit_yen * ev
+        total_stake += unit_yen
+
+    portfolio_ev = exp_ret / max(total_stake, 1)
+
+    idx_map = {int(hn): i for i, hn in enumerate(sim.horse_nums)}
+    axis_in3 = sim.ranks_matrix[:, idx_map[axis]] <= 3
+    any_partner_in3 = np.zeros(sim.ranks_matrix.shape[0], dtype=bool)
+    for partner in partners:
+        any_partner_in3 |= sim.ranks_matrix[:, idx_map[partner]] <= 3
+    hit_prob = float(np.mean(axis_in3 & any_partner_in3))
+
+    return axis, partners, tickets, portfolio_ev, hit_prob
+
+
+def build_wide_nagashi3_decision(
+    sim: RaceSimulationResult,
+    wide_odds: dict[str, float],
+    ev_threshold: float = 1.20,
+    unit_yen: int = 300,
+    min_runners: int = 8,
+    place_probs_override: Optional[dict[int, float]] = None,
+    strategy_name: str = "wide_nagashi3_ev",
+) -> RaceBetDecision:
+    """標準メイン買い目①：ワイド ◎軸流し3点（300円×3点＝900円固定・ポートフォリオEV≧1.20）のBUY/SKIP判定。"""
+    box5 = select_box5_numbers(sim, place_probs_override=place_probs_override)
+    if len(sim.horse_nums) < min_runners:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason=f"出走頭数不足({len(sim.horse_nums)}<{min_runners})",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=0.0,
+        )
+
+    axis, partners, tickets, portfolio_ev, hit_prob = evaluate_wide_nagashi3_tickets(
+        sim=sim,
+        wide_odds=wide_odds,
+        unit_yen=unit_yen,
+        place_probs_override=place_probs_override,
+    )
+    if axis is None or len(tickets) != 3:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="ワイド◎軸流し3点の対象馬不足",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=0.0,
+        )
+
+    total_stake = sum(t.stake_yen for t in tickets)
+    if ev_threshold <= 0.0:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="BUY",
+            skip_reason=None,
+            box_numbers=box5,
+            tickets=tickets,
+            total_stake_yen=total_stake,
+            expected_ev=portfolio_ev,
+            hit_prob=hit_prob,
+        )
+
+    if not wide_odds:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="ワイドオッズ未取得",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=hit_prob,
+        )
+
+    if portfolio_ev < ev_threshold:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason=f"ワイド◎軸流し3点 期待値不足(EV={portfolio_ev:.2f} < {ev_threshold:.2f})",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=portfolio_ev,
+            hit_prob=hit_prob,
+        )
+
+    return RaceBetDecision(
+        race_id=sim.race_id,
+        strategy_name=strategy_name,
+        action="BUY",
+        skip_reason=None,
+        box_numbers=box5,
+        tickets=tickets,
+        total_stake_yen=total_stake,
+        expected_ev=portfolio_ev,
+        hit_prob=hit_prob,
+    )

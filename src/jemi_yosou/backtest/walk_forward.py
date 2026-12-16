@@ -38,6 +38,7 @@ from jemi_yosou.strategy.bet_optimizer import (
     build_sanrenpuku_box5_decision,
     build_sanrenpuku_formation_ev_decision,
     build_tansho_ev_decision,
+    build_wide_nagashi3_decision,
 )
 from jemi_yosou.strategy.ev_calculator import RaceBetDecision, settle_tickets_against_payouts
 
@@ -229,7 +230,7 @@ def run_walk_forward_backtest(
     test_start_month: str = "2026-09",
     granularity: Literal["monthly", "daily"] = "monthly",
     test_start_date: Optional[str] = None,
-    ev_thresholds: tuple[float, ...] = (1.00, 1.15, 1.25, 1.40, 1.60, 1.80, 2.00),
+    ev_thresholds: tuple[float, ...] = (1.00, 1.20, 1.25, 1.40, 1.60, 1.80, 2.00),
     repo: Optional[DatabaseRepository] = None,
 ) -> dict[str, Any]:
     """Expanding Window ウォークフォワード検証（月単位 / 開催日単位切替対応）を実行し総合レポートを返す。"""
@@ -446,7 +447,30 @@ def run_walk_forward_backtest(
         for bt in ("tansho", "umaren", "wide", "sanrenpuku")
     }
 
-    # (A) ベースライン比較：フィルタなし全レース 3連複5頭BOX（L4 MC vs L3単体 3着内予測の影響比較）
+    # (A) ベースライン比較：フィルタなし全レース（メイン① ワイド◎軸流し3点 900円 ＆ メイン② 3連複5頭BOX 1,000円）
+    dec_wn3_all_l4 = {
+        rid: build_wide_nagashi3_decision(
+            sim=all_sim_results[rid],
+            wide_odds=odds_map.get(rid, {}).get("wide", {}),
+            ev_threshold=0.0,
+            unit_yen=300,
+            strategy_name="wide_nagashi3_all_l4_mc",
+        )
+        for rid in ordered_race_ids
+        if rid in all_sim_results
+    }
+    dec_wn3_all_l3 = {
+        rid: build_wide_nagashi3_decision(
+            sim=all_sim_results[rid],
+            wide_odds=odds_map.get(rid, {}).get("wide", {}),
+            ev_threshold=0.0,
+            unit_yen=300,
+            place_probs_override=l3_place_by_race.get(rid),
+            strategy_name="wide_nagashi3_all_l3_place",
+        )
+        for rid in ordered_race_ids
+        if rid in all_sim_results
+    }
     dec_box5_all_l4 = {
         rid: build_sanrenpuku_box5_decision(
             sim=all_sim_results[rid],
@@ -470,6 +494,12 @@ def run_walk_forward_backtest(
     }
 
     baseline_comparison = {
+        "wide_nagashi3_all_l4_mc": compute_strategy_ledger_metrics(
+            "wide_nagashi3_all_l4_mc", 0.0, ordered_race_ids, race_date_map, dec_wn3_all_l4, payouts_map
+        ).to_dict(),
+        "wide_nagashi3_all_l3_place": compute_strategy_ledger_metrics(
+            "wide_nagashi3_all_l3_place", 0.0, ordered_race_ids, race_date_map, dec_wn3_all_l3, payouts_map
+        ).to_dict(),
         "sanrenpuku_box5_all_l4_mc": compute_strategy_ledger_metrics(
             "sanrenpuku_box5_all_l4_mc", 0.0, ordered_race_ids, race_date_map, dec_box5_all_l4, payouts_map
         ).to_dict(),
@@ -478,12 +508,31 @@ def run_walk_forward_backtest(
         ).to_dict(),
     }
 
-    # (B) EV閾値感度分析 × 全5券種比較（3連複5頭BOX・単勝・馬連・ワイド・3連複フォーメーション）
+    # (B) EV閾値感度分析 × 全券種比較（メイン① ワイド◎軸流し3点・メイン② 3連複5頭BOX・他券種）
     strategy_matrix: list[dict[str, Any]] = []
+    cached_wn3_120: dict[str, RaceBetDecision] = {}
+    cached_box5_l3_140: dict[str, RaceBetDecision] = {}
+    cached_box5_l3_180: dict[str, RaceBetDecision] = {}
+    cached_box5_l4_140: dict[str, RaceBetDecision] = {}
+    cached_box5_l4_180: dict[str, RaceBetDecision] = {}
+
     for ev_th in ev_thresholds:
         sparams = StrategyConfigParams(ev_threshold=ev_th)
 
-        # 1. 3連複5頭BOX（EV厳選・L4 MC）
+        # 0. 【メイン①（本番仕様）】ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV判定 / 900円）
+        dec_wn3_ev = {
+            rid: build_wide_nagashi3_decision(
+                all_sim_results[rid],
+                odds_map.get(rid, {}).get("wide", {}),
+                ev_threshold=ev_th,
+                unit_yen=300,
+                place_probs_override=l3_place_by_race.get(rid),
+                strategy_name="wide_nagashi3_ev",
+            )
+            for rid in ordered_race_ids
+            if rid in all_sim_results
+        }
+        # 1. 【メイン②】3連複5頭BOX（EV厳選・L4 MC）
         dec_box5_ev = {
             rid: build_sanrenpuku_box5_decision(
                 all_sim_results[rid],
@@ -494,7 +543,7 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 2. 3連複5頭BOX（EV厳選・L3 3着内確率上位5頭との比較）
+        # 2. 【メイン②（本番仕様）】3連複5頭BOX（L3上位5頭×L4 MC EV厳選）
         dec_box5_ev_l3 = {
             rid: build_sanrenpuku_box5_decision(
                 all_sim_results[rid],
@@ -506,6 +555,15 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
+        if abs(ev_th - 1.20) < 1e-6:
+            cached_wn3_120 = dec_wn3_ev
+        if abs(ev_th - 1.40) < 1e-6:
+            cached_box5_l3_140 = dec_box5_ev_l3
+            cached_box5_l4_140 = dec_box5_ev
+        if abs(ev_th - 1.80) < 1e-6:
+            cached_box5_l3_180 = dec_box5_ev_l3
+            cached_box5_l4_180 = dec_box5_ev
+
         # 3. 単勝 EV厳選
         dec_tansho = {
             rid: build_tansho_ev_decision(
@@ -550,6 +608,7 @@ def run_walk_forward_backtest(
         }
 
         for sname, dec_map in (
+            ("wide_nagashi3_ev", dec_wn3_ev),
             ("sanrenpuku_box5_ev", dec_box5_ev),
             ("sanrenpuku_box5_ev_l3_place", dec_box5_ev_l3),
             ("tansho_ev", dec_tansho),
@@ -563,6 +622,48 @@ def run_walk_forward_backtest(
                 ).to_dict()
             )
 
+    # (C) メイン2本立て合算シミュレーション（ワイド◎軸流し3点 EV>=1.20 [900円] + 3連複5頭BOX [1,000円]）
+    def _combine_dual(
+        name: str,
+        dec_a: dict[str, RaceBetDecision],
+        dec_b: dict[str, RaceBetDecision],
+    ) -> dict[str, RaceBetDecision]:
+        combined: dict[str, RaceBetDecision] = {}
+        for rid in ordered_race_ids:
+            da = dec_a.get(rid)
+            db_dec = dec_b.get(rid)
+            tix = []
+            if da and da.action == "BUY":
+                tix.extend(da.tickets)
+            if db_dec and db_dec.action == "BUY":
+                tix.extend(db_dec.tickets)
+            if not tix:
+                combined[rid] = RaceBetDecision(rid, name, "SKIP", "both_skip", [], [], 0, 0.0, 0.0)
+            else:
+                stk = sum(t.stake_yen for t in tix)
+                ev_w = sum(t.stake_yen * t.ev for t in tix) / max(stk, 1)
+                combined[rid] = RaceBetDecision(rid, name, "BUY", None, [], tix, stk, ev_w, 0.0)
+        return combined
+
+    if cached_wn3_120 and cached_box5_l3_180:
+        for d_name, d_thr, d_box in (
+            ("dual_main_wide120_box180", 1.80, cached_box5_l3_180),
+            ("dual_main_wide120_box140", 1.40, cached_box5_l3_140),
+            ("dual_main_wide120_box180_l4", 1.80, cached_box5_l4_180),
+            ("dual_main_wide120_box140_l4", 1.40, cached_box5_l4_140),
+        ):
+            if d_box:
+                strategy_matrix.append(
+                    compute_strategy_ledger_metrics(
+                        d_name,
+                        d_thr,
+                        ordered_race_ids,
+                        race_date_map,
+                        _combine_dual(d_name, cached_wn3_120, d_box),
+                        payouts_map,
+                    ).to_dict()
+                )
+
     # 4. SHAP特徴量寄与度分析（最終フォールド学習済みWin/Placeモデル）
     shap_report: dict[str, Any] = {"win": [], "place": []}
     if latest_bundle is not None and latest_train_df is not None:
@@ -570,7 +671,7 @@ def run_walk_forward_backtest(
         shap_report["place"] = compute_global_shap_summary(latest_bundle.place_model, latest_train_df, feature_cols)
 
     return {
-        "schema_version": "3.0",
+        "schema_version": "3.1",
         "walk_forward_summary": {
             "granularity": granularity,
             "test_start_month": test_start_month,
@@ -582,6 +683,24 @@ def run_walk_forward_backtest(
             "oos_races": len(ordered_race_ids),
             "oos_rows": int(len(oos_df)),
             "odds_coverage": odds_coverage,
+            "dual_main_strategies": [
+                {
+                    "strategy": "wide_nagashi3_ev",
+                    "ev_threshold": 1.20,
+                    "label": "ワイド ◎軸流し3点（300円×3点＝900円・EV≧1.20）",
+                    "unit_yen": 300,
+                    "points": 3,
+                    "stake_per_race_yen": 900,
+                },
+                {
+                    "strategy": "sanrenpuku_box5_ev_l3_place",
+                    "ev_threshold": 1.80,
+                    "label": "3連複 5頭BOX（100円×10点＝1,000円・EV≧1.80）",
+                    "unit_yen": 100,
+                    "points": 10,
+                    "stake_per_race_yen": 1000,
+                },
+            ],
         },
         "folds": fold_summaries,
         "probability_evaluation": prob_eval,

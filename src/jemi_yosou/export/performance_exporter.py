@@ -24,10 +24,16 @@ from jemi_yosou.db.repository import DatabaseRepository
 
 CATEGORY_SPECS: tuple[dict[str, str], ...] = (
     {
+        "key": "wide_nagashi3",
+        "label": "【メイン①】ワイド ◎軸流し3点（900円・EV≧1.20）",
+        "group": "メイン2本立て",
+        "description": "安定収益の柱：L4最終複勝1位◎ → 2〜4位○▲△ の3点（300円×3点＝900円固定・EV≧1.20）",
+    },
+    {
         "key": "sanrenpuku_box5",
-        "label": "3連複5頭BOX（EV≧1.80）",
-        "group": "メインBOX",
-        "description": "L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80（1,000円固定）",
+        "label": "【メイン②】3連複5頭BOX（1,000円・EV≧1.80）",
+        "group": "メイン2本立て",
+        "description": "高配当狙いの柱：上位5頭BOX × L4 MC 同時EV≧1.80（100円×10点＝1,000円固定）",
     },
     {
         "key": "quant_wide",
@@ -79,7 +85,7 @@ def _settle_predictions_all_categories(
     repo: DatabaseRepository,
     predictions_data: dict[str, Any],
 ) -> dict[tuple[str, str], dict[str, Any]]:
-    """predictions.json 内の確定済みレースを SQLite 実払戻金と厳密照合し、4区分を日別集計する。"""
+    """predictions.json 内の確定済みレースを SQLite 実払戻金と厳密照合し、メイン2本立て＋各区分を日別集計する。"""
     races = predictions_data.get("races", [])
     if not races:
         return {}
@@ -113,7 +119,6 @@ def _settle_predictions_all_categories(
     if not finished_ids:
         return {}
 
-    # 確定レースがある開催日を収集（その日にBUYが0件だった区分も明示できるよう準備）
     daily: dict[tuple[str, str], dict[str, int]] = {}
 
     def _add(date_str: str, cat_key: str, stake: int, ret: int) -> None:
@@ -133,7 +138,23 @@ def _settle_predictions_all_categories(
             continue
         r_date = str(r["race_date"])
 
-        # 1. 3連複5頭BOX（action == "BUY" のみ 1,000円固定・10通り精算）
+        # 0. 【メイン①】ワイド ◎軸流し3点（300円×3点＝900円固定・wide_nagashi3_bet.action == "BUY"）
+        wn3 = r.get("wide_nagashi3_bet") or {}
+        if wn3.get("type") == "wide_nagashi_3" and wn3.get("action") == "BUY":
+            wn3_tickets = wn3.get("tickets") or []
+            m_stake = 0
+            m_ret = 0
+            for t in wn3_tickets:
+                st = int(t.get("stake_yen") or wn3.get("unit_yen") or 300)
+                combo = _normalize_combo(str(t.get("combination") or ""))
+                m_stake += st
+                pay100 = payout_map.get((rid, "wide", combo), 0)
+                if pay100 > 0 and st > 0:
+                    m_ret += int(pay100 * (st // 100))
+            if m_stake > 0:
+                _add(r_date, "wide_nagashi3", m_stake, m_ret)
+
+        # 1. 【メイン②】3連複5頭BOX（action == "BUY" のみ 1,000円固定・10通り精算）
         box_nums = [int(x) for x in (r.get("box_numbers") or [])]
         if r.get("action") == "BUY" and len(box_nums) == 5:
             sorted_box = sorted(box_nums)
@@ -295,6 +316,7 @@ def export_performance_history(
         try:
             bt_data = json.loads(bt_path.read_text(encoding="utf-8"))
             curve_mapping = (
+                ("wide_nagashi3", "wide_nagashi3_ev", 1.20),
                 ("sanrenpuku_box5", "sanrenpuku_box5_ev_l3_place", 1.80),
                 ("quant_wide", "wide_ev", 1.25),
                 ("quant_formation", "sanrenpuku_formation_ev", 1.60),

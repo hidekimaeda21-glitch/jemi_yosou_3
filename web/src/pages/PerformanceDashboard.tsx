@@ -26,12 +26,20 @@ interface Props {
 
 const STORAGE_KEY_START_DATE = 'jemi3_performance_start_date'
 
+const MAIN_DUAL_KEYS = new Set(['wide_nagashi3', 'sanrenpuku_box5'])
+
 const FALLBACK_CATEGORIES: PerformanceCategorySpec[] = [
   {
+    key: 'wide_nagashi3',
+    label: '【メイン①】ワイド◎軸流し3点（900円・EV≧1.20）',
+    group: 'メイン2本立て',
+    description: 'L4最終複勝率1位軸→2〜4位の3点流し（300円×3点＝900円固定・EV≧1.20）',
+  },
+  {
     key: 'sanrenpuku_box5',
-    label: '3連複5頭BOX（EV≧1.80）',
-    group: 'メインBOX',
-    description: 'L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80（1,000円固定）',
+    label: '【メイン②】3連複5頭BOX（1,000円・EV≧1.80）',
+    group: 'メイン2本立て',
+    description: 'L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80（100円×10点＝1,000円固定）',
   },
   {
     key: 'quant_wide',
@@ -89,6 +97,7 @@ function saveStartDate(val: string): void {
 function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): PerformanceDailyRecord[] {
   if (!backtest?.strategy_matrix?.length) return []
   const mapping: Array<[string, string, number]> = [
+    ['wide_nagashi3', 'wide_nagashi3_ev', 1.2],
     ['sanrenpuku_box5', 'sanrenpuku_box5_ev_l3_place', 1.8],
     ['quant_wide', 'wide_ev', 1.25],
     ['quant_formation', 'sanrenpuku_formation_ev', 1.6],
@@ -116,7 +125,7 @@ function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): Perf
 
 export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => {
   const [startDate, setStartDate] = useState<string>(() => readSavedStartDate())
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL')
+  const [selectedCategory, setSelectedCategory] = useState<string>('MAIN_DUAL')
   const [statusNotice, setStatusNotice] = useState<string>('')
 
   const categories = useMemo<PerformanceCategorySpec[]>(() => {
@@ -166,9 +175,12 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
     })
   }, [categories, dateFilteredRecords])
 
-  // 選択中区分（ALL または個別区分）で全体KPIと日別推移を集計
+  // 選択中区分（MAIN_DUAL / ALL / 個別区分）で全体KPIと日別推移を集計
   const activeRecords = useMemo(() => {
     if (selectedCategory === 'ALL') return dateFilteredRecords
+    if (selectedCategory === 'MAIN_DUAL') {
+      return dateFilteredRecords.filter((r) => MAIN_DUAL_KEYS.has(r.category))
+    }
     return dateFilteredRecords.filter((r) => r.category === selectedCategory)
   }, [dateFilteredRecords, selectedCategory])
 
@@ -262,9 +274,11 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
   }
 
   const activeCategoryLabel =
-    selectedCategory === 'ALL'
-      ? '全買い目区分 合計'
-      : categories.find((c) => c.key === selectedCategory)?.label || selectedCategory
+    selectedCategory === 'MAIN_DUAL'
+      ? '★メイン2本立て合算（ワイド900円＋3連複BOX5 1,000円）'
+      : selectedCategory === 'ALL'
+        ? '全買い目区分 合計'
+        : categories.find((c) => c.key === selectedCategory)?.label || selectedCategory
 
   return (
     <div>
@@ -333,10 +347,10 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
         <div className="pill-group" role="tablist" aria-label="買い目区分フィルタ">
           <button
             type="button"
-            className={`pill-btn ${selectedCategory === 'ALL' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('ALL')}
+            className={`pill-btn ${selectedCategory === 'MAIN_DUAL' ? 'active' : ''}`}
+            onClick={() => setSelectedCategory('MAIN_DUAL')}
           >
-            全区分合計
+            ★メイン2本立て合算
           </button>
           {categories.map((cat) => (
             <button
@@ -348,6 +362,13 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
               {cat.label}
             </button>
           ))}
+          <button
+            type="button"
+            className={`pill-btn ${selectedCategory === 'ALL' ? 'active' : ''}`}
+            onClick={() => setSelectedCategory('ALL')}
+          >
+            全区分合計
+          </button>
         </div>
       </section>
 
@@ -424,9 +445,13 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
               {categoryBreakdown.map((row) => (
                 <tr
                   key={row.key}
-                  className={selectedCategory === row.key ? 'row-box5' : ''}
+                  className={
+                    selectedCategory === row.key || (selectedCategory === 'MAIN_DUAL' && MAIN_DUAL_KEYS.has(row.key))
+                      ? 'row-box5'
+                      : ''
+                  }
                   style={{ cursor: 'pointer' }}
-                  onClick={() => setSelectedCategory((cur) => (cur === row.key ? 'ALL' : row.key))}
+                  onClick={() => setSelectedCategory((cur) => (cur === row.key ? 'MAIN_DUAL' : row.key))}
                 >
                   <td>
                     <div style={{ fontWeight: 700 }}>{row.label}</div>

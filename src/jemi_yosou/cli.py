@@ -699,8 +699,14 @@ def predict(
     ),
     retry_max_minutes: float = typer.Option(75.0, "--retry-max-minutes", help="断続リトライの最大待機時間（分）"),
     retry_interval_sec: float = typer.Option(600.0, "--retry-interval-sec", help="断続リトライの間隔（秒）"),
-    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="3連複5頭BOXのBUY判定EV閾値"),
-    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="ワイド推奨買い目のEV閾値"),
+    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
+    wide_nagashi_ev_threshold: float = typer.Option(
+        1.20, "--wide-nagashi-ev-threshold", help="メイン① ワイド◎軸流し3点のBUY判定EV閾値"
+    ),
+    wide_nagashi_unit_yen: int = typer.Option(
+        300, "--wide-nagashi-unit-yen", help="メイン① ワイド◎軸流し3点の1点金額（デフォルト300円×3点＝900円）"
+    ),
+    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="補助ワイドEV厳選のEV閾値"),
     upset_ev_threshold: float = typer.Option(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
@@ -724,6 +730,8 @@ def predict(
         fetch_missing=fetch_missing,
         refresh_odds=refresh_odds,
         box_ev_threshold=ev_threshold,
+        wide_nagashi3_ev_threshold=wide_nagashi_ev_threshold,
+        wide_nagashi3_unit_yen=wide_nagashi_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
         wait_until_ready=wait_until_ready,
@@ -736,7 +744,15 @@ def predict(
     tbl.add_column("項目", style="cyan")
     tbl.add_column("結果", style="green")
     tbl.add_row("対象レース数", str(res["total_races"]))
-    tbl.add_row("BUY / SKIP", f"BUY {res['buy_races']}R / SKIP {res['skip_races']}R")
+    tbl.add_row(
+        "メイン① ワイド◎軸流し3点 (900円)",
+        f"BUY {res.get('wide_nagashi3_buy_races', 0)}R (EV>={wide_nagashi_ev_threshold:.2f})",
+    )
+    tbl.add_row(
+        "メイン② 3連複5頭BOX (1,000円)",
+        f"BUY {res.get('box5_buy_races', 0)}R (EV>={ev_threshold:.2f})",
+    )
+    tbl.add_row("メイン2本立て 総合 BUY / SKIP", f"BUY {res['buy_races']}R / SKIP {res['skip_races']}R")
     tbl.add_row(
         "展開逆転穴馬 / EV通過買い目",
         f"{res.get('upset_candidates_count', 0)}頭 / {res.get('upset_bets_count', 0)}点 (EV>={upset_ev_threshold:.2f})",
@@ -749,8 +765,14 @@ def predict(
 
 @app.command("refresh-odds")
 def refresh_odds_cmd(
-    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="3連複5頭BOXのBUY判定EV閾値"),
-    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="ワイド推奨買い目のEV閾値"),
+    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
+    wide_nagashi_ev_threshold: float = typer.Option(
+        1.20, "--wide-nagashi-ev-threshold", help="メイン① ワイド◎軸流し3点のBUY判定EV閾値"
+    ),
+    wide_nagashi_unit_yen: int = typer.Option(
+        300, "--wide-nagashi-unit-yen", help="メイン① ワイド◎軸流し3点の1点金額（デフォルト300円×3点＝900円）"
+    ),
+    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="補助ワイドEV厳選のEV閾値"),
     upset_ev_threshold: float = typer.Option(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
@@ -775,6 +797,8 @@ def refresh_odds_cmd(
     res = refresh_live_odds_and_recompute(
         settings=settings,
         box_ev_threshold=ev_threshold,
+        wide_nagashi3_ev_threshold=wide_nagashi_ev_threshold,
+        wide_nagashi3_unit_yen=wide_nagashi_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
         retry_max_minutes=retry_max_minutes,
