@@ -1,19 +1,15 @@
-name: Jemi Yosou 3 - Weekend Predict & Odds Refresh
+name: Jemi Yosou 3 - Daily JRA Predict, Odds Refresh & Auto Settle
 
 on:
   schedule:
-    # 金曜 21:00 JST (UTC 12:00) : 土日枠順確定後の初回予想＆互換JSON出力
-    - cron: '0 12 * * 5'
-    # 土曜 08:30 JST (UTC 金曜 23:30) : 土曜朝の当日最新オッズ再取得＆EV最新化
-    - cron: '30 23 * * 5'
-    # 土曜 13:00 JST (UTC 土曜 04:00) : 土曜午後（9R〜12R発走前）オッズ最新化
-    - cron: '0 4 * * 6'
-    # 日曜 08:30 JST (UTC 土曜 23:30) : 日曜朝（WIN5・重賞）最新オッズ再取得＆EV最新化
-    - cron: '30 23 * * 6'
-    # 日曜 13:00 JST (UTC 日曜 04:00) : 日曜午後（WIN5・メイン発走前）オッズ最新化
-    - cron: '0 4 * * 0'
-    # 月曜 07:00 JST (UTC 日曜 22:00) : 土日確定結果・払戻金の自動DB蓄積 ＆ 全5区分実績精算（docs/performance_history.json自動更新）
-    - cron: '0 22 * * 0'
+    # 毎日 07:00 JST (UTC 22:00) : 前日にJRA開催があれば確定結果・払戻金収集 ＆ 全5区分自動精算（平日・祝日開催対応）
+    - cron: '0 22 * * *'
+    # 毎日 08:30 JST (UTC 23:30) : 当日にJRA開催があれば朝の最新オッズ再取得＆EV最新化
+    - cron: '30 23 * * *'
+    # 毎日 12:00 JST (UTC 03:00) : 翌日にJRA開催があれば枠順確定後に自動収集（遅延・混雑時は断続リトライ）＆AI再学習＆予想更新
+    - cron: '0 3 * * *'
+    # 毎日 13:00 JST (UTC 04:00) : 当日にJRA開催があれば午後（9R〜12R・WIN5発走前）オッズ最新化
+    - cron: '0 4 * * *'
 
   workflow_dispatch:
     inputs:
@@ -29,13 +25,21 @@ on:
           - settle-performance
           - backtest
       dates:
-        description: '対象開催日（スペース区切り YYYY-MM-DD、空欄ならJST基準で今週末土日を自動判定）'
+        description: '対象開催日（スペース区切り YYYY-MM-DD、空欄ならJRA公式カレンダーから自動判定）'
         required: false
         default: ''
       ev_threshold:
         description: '3連複5頭BOX BUY判定のEV閾値'
         required: false
         default: '1.80'
+      retry_max_minutes:
+        description: '枠順遅延・混雑時の断続リトライ最大待機時間（分、デフォルト 75）'
+        required: false
+        default: '75'
+      retry_interval_sec:
+        description: '断続リトライ間隔（秒、サーバー負荷配慮のためデフォルト 600秒=10分）'
+        required: false
+        default: '600'
       rebuild_ui:
         description: 'React Webダッシュボード（docs/index.html）も再ビルドするか'
         required: false
@@ -52,7 +56,8 @@ concurrency:
 jobs:
   run-jemi-pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 最大75分の断続リトライ＋再学習・MC試走を余裕をもって収容
+    timeout-minutes: 120
 
     steps:
       - name: Checkout repository
@@ -82,35 +87,52 @@ jobs:
           restore-keys: |
             jemi-sqlite-v3-
 
-      - name: Determine execution mode and target dates (JST)
+      - name: Determine execution mode and check JRA kaisai calendar (JST)
         id: plan
         run: |
+          jemi init-db
+
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             MODE="${{ github.event.inputs.mode }}"
             EV_TH="${{ github.event.inputs.ev_threshold }}"
             DATES="${{ github.event.inputs.dates }}"
+            RETRY_MAX_MIN="${{ github.event.inputs.retry_max_minutes }}"
+            RETRY_INT_SEC="${{ github.event.inputs.retry_interval_sec }}"
           else
             EV_TH="1.80"
             DATES=""
+            RETRY_MAX_MIN="75"
+            RETRY_INT_SEC="600"
             case "${{ github.event.schedule }}" in
-              "0 12 * * 5")  MODE="predict" ;;
-              "0 22 * * 0")  MODE="collect-results" ;;
+              "0 3 * * *")   MODE="predict" ;;
+              "0 22 * * *")  MODE="collect-results" ;;
               *)             MODE="refresh-odds" ;;
             esac
           fi
 
-          if [ -z "$DATES" ] && [ "$MODE" != "settle-performance" ] && [ "$MODE" != "backtest" ]; then
-            DATES=$(python scripts/resolve_weekend_dates.py --mode "$MODE")
+          SHOULD_RUN="true"
+          if [ "$MODE" = "settle-performance" ] || [ "$MODE" = "backtest" ]; then
+            SHOULD_RUN="true"
+          elif [ -z "$DATES" ]; then
+            # 平日・祝日・代替開催を含めて netkeiba のJRA公式開催カレンダーで対象日の有無を厳密判定
+            DATES=$(python scripts/resolve_weekend_dates.py --mode "$MODE" --check-jra-calendar)
+            if [ -z "$DATES" ]; then
+              SHOULD_RUN="false"
+              echo "No JRA kaisai matched for mode=$MODE today (JST). Skipping cleanly without push."
+            fi
           fi
 
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "ev_threshold=$EV_TH" >> "$GITHUB_OUTPUT"
           echo "dates=$DATES" >> "$GITHUB_OUTPUT"
-          echo "Resolved mode=$MODE, dates=$DATES, ev_threshold=$EV_TH"
+          echo "retry_max_min=$RETRY_MAX_MIN" >> "$GITHUB_OUTPUT"
+          echo "retry_int_sec=$RETRY_INT_SEC" >> "$GITHUB_OUTPUT"
+          echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
+          echo "Resolved should_run=$SHOULD_RUN, mode=$MODE, dates='$DATES', ev_threshold=$EV_TH"
 
       - name: Bootstrap minimal history if SQLite DB is empty
+        if: ${{ steps.plan.outputs.should_run == 'true' }}
         run: |
-          jemi init-db
           RACE_CNT=$(python -c "import sqlite3; c=sqlite3.connect('data/jemi_yosou.db'); print(c.execute('SELECT COUNT(*) FROM races WHERE is_finished=1').fetchone()[0])")
           echo "Existing finished races in SQLite cache: $RACE_CNT"
           if [ "$RACE_CNT" -lt 60 ]; then
@@ -120,11 +142,14 @@ jobs:
             jemi collect-range --start-date "$START_BOOT" --end-date "$END_BOOT" --min-race-num 9 --max-race-num 12 --past5 --no-odds --max-dates 24
           fi
 
-      - name: Run Jemi Yosou 3 pipeline
+      - name: Run Jemi Yosou 3 pipeline (with intermittent retry)
+        if: ${{ steps.plan.outputs.should_run == 'true' }}
         run: |
           MODE="${{ steps.plan.outputs.mode }}"
           EV_TH="${{ steps.plan.outputs.ev_threshold }}"
           DATES="${{ steps.plan.outputs.dates }}"
+          RETRY_MAX_MIN="${{ steps.plan.outputs.retry_max_min }}"
+          RETRY_INT_SEC="${{ steps.plan.outputs.retry_int_sec }}"
 
           DATE_ARGS=""
           for d in $DATES; do
@@ -132,19 +157,40 @@ jobs:
           done
 
           if [ "$MODE" = "predict" ]; then
-            jemi predict $DATE_ARGS --min-race-num 9 --max-race-num 12 --ev-threshold "$EV_TH" --refresh-odds
+            # 枠順発表遅延やnetkeiba混雑時は 10分間隔・最大75分 断続リトライして全レース揃ってから再学習＆出力
+            jemi predict $DATE_ARGS \
+              --min-race-num 9 --max-race-num 12 \
+              --ev-threshold "$EV_TH" \
+              --refresh-odds \
+              --wait-until-ready \
+              --retry-max-minutes "$RETRY_MAX_MIN" \
+              --retry-interval-sec "$RETRY_INT_SEC"
           elif [ "$MODE" = "refresh-odds" ]; then
             if [ -f "data/models/latest_sim_snapshot.pkl" ]; then
-              jemi refresh-odds --ev-threshold "$EV_TH"
+              jemi refresh-odds \
+                --ev-threshold "$EV_TH" \
+                --retry-max-minutes 20 \
+                --retry-interval-sec 300
             else
-              echo "Snapshot not found; falling back to full predict with --refresh-odds"
-              jemi predict $DATE_ARGS --min-race-num 9 --max-race-num 12 --ev-threshold "$EV_TH" --refresh-odds
+              echo "Snapshot not found; falling back to full predict with intermittent retry"
+              jemi predict $DATE_ARGS \
+                --min-race-num 9 --max-race-num 12 \
+                --ev-threshold "$EV_TH" \
+                --refresh-odds \
+                --wait-until-ready \
+                --retry-max-minutes 45 \
+                --retry-interval-sec 300
             fi
           elif [ "$MODE" = "collect-results" ]; then
             for d in $DATES; do
-              jemi collect-date "$d" --min-race-num 9 --max-race-num 12 --past5 --odds --only-finished
+              jemi collect-date "$d" \
+                --min-race-num 9 --max-race-num 12 \
+                --past5 --odds --only-finished \
+                --wait-until-ready \
+                --retry-max-minutes 30 \
+                --retry-interval-sec 300
             done
-            # 前週末の docs/predictions.json & docs/win5.json 全5区分を確定払戻金で厳密精算し、的中率・回収率へ自動反映
+            # 確定払戻金と predictions.json / win5.json 全5区分を照合し、的中率・回収率へ自動反映
             jemi settle-performance
           elif [ "$MODE" = "settle-performance" ]; then
             jemi settle-performance
@@ -160,6 +206,7 @@ jobs:
           npm --prefix web run build
 
       - name: Commit and push updated docs/ for GitHub Pages
+        if: ${{ steps.plan.outputs.should_run == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

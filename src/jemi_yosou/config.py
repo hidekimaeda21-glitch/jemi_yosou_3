@@ -43,7 +43,7 @@ class ScraperConfig(BaseModel):
     min_sleep_sec: float = Field(default=0.8, ge=0.5)
     max_sleep_sec: float = Field(default=1.5, ge=0.5)
     timeout_sec: float = 20.0
-    max_retries: int = 4
+    max_retries: int = 5
     backoff_base_sec: float = 2.0
     cooldown_429_sec: float = 30.0
     user_agent: str = (

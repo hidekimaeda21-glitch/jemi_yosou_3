@@ -29,6 +29,20 @@ class FetchStats:
     retries: int = 0
 
 
+RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+
+
+def _parse_retry_after_seconds(header_val: Optional[str]) -> Optional[float]:
+    if not header_val:
+        return None
+    val = header_val.strip()
+    try:
+        secs = float(val)
+        return max(secs, 0.0)
+    except ValueError:
+        return None
+
+
 class NetkeibaClient:
     """netkeiba（race.netkeiba.com）専用のレート制御＆永続キャッシュHTTPクライアント。"""
 
@@ -69,6 +83,17 @@ class NetkeibaClient:
             # 初回は即実行しつつ時刻を記録
             pass
 
+    def _compute_backoff_wait(self, attempt: int, status_code: Optional[int], retry_after: Optional[str]) -> float:
+        base_wait = self.config.backoff_base_sec * (2 ** (attempt - 1))
+        jitter = random.uniform(0.0, max(0.5, self.config.backoff_base_sec * 0.5))
+        wait = base_wait + jitter
+        if status_code == 429:
+            wait = max(wait, self.config.cooldown_429_sec)
+        ra_sec = _parse_retry_after_seconds(retry_after)
+        if ra_sec is not None:
+            wait = max(wait, ra_sec)
+        return float(min(wait, 180.0))
+
     def get(
         self,
         url: str,
@@ -101,12 +126,15 @@ class NetkeibaClient:
                         encoding=resp.encoding,
                     )
 
-                if resp.status_code in (429, 503):
+                if resp.status_code in RETRYABLE_STATUS_CODES:
                     self.stats.retries += 1
-                    wait = (
-                        self.config.cooldown_429_sec
-                        if resp.status_code == 429
-                        else (self.config.backoff_base_sec * (2 ** (attempt - 1)))
+                    last_exc = requests.HTTPError(f"HTTP {resp.status_code} for {url}", response=resp)
+                    if attempt >= self.config.max_retries:
+                        break
+                    wait = self._compute_backoff_wait(
+                        attempt=attempt,
+                        status_code=resp.status_code,
+                        retry_after=resp.headers.get("Retry-After"),
                     )
                     logger.warning(
                         "netkeiba HTTP %s (%s). %.1f秒クールダウン後にリトライ (%d/%d)",
@@ -125,7 +153,7 @@ class NetkeibaClient:
                 self.stats.retries += 1
                 if attempt >= self.config.max_retries:
                     break
-                wait = self.config.backoff_base_sec * (2 ** (attempt - 1))
+                wait = self._compute_backoff_wait(attempt=attempt, status_code=None, retry_after=None)
                 logger.warning(
                     "HTTP通信エラー (%s): %s -> %.1f秒後リトライ (%d/%d)",
                     url,

@@ -69,29 +69,55 @@ def collect_date(
     include_past5: bool = typer.Option(True, "--past5/--no-past5", help="出走馬の過去5走も同時収集"),
     include_odds: bool = typer.Option(False, "--odds/--no-odds", help="全券種オッズも同時収集"),
     only_finished: bool = typer.Option(True, "--only-finished/--include-upcoming", help="確定済みレースのみ"),
+    wait_until_ready: bool = typer.Option(
+        False, "--wait-until-ready", help="混雑や枠順/結果未反映時に断続リトライして全レース完了まで待機"
+    ),
+    retry_max_minutes: float = typer.Option(60.0, "--retry-max-minutes", help="断続リトライの最大待機時間（分）"),
+    retry_interval_sec: float = typer.Option(600.0, "--retry-interval-sec", help="断続リトライの間隔（秒）"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
     """指定開催日のJRAレースデータをnetkeibaから安全収集・キャッシュ蓄積する。"""
     _configure_logging(verbose)
     settings = load_settings()
     collector = NetkeibaCollector(settings)
-    summary = collector.collect_date(
-        race_date=race_date,
-        min_race_num=min_race_num,
-        max_race_num=max_race_num,
-        include_past5=include_past5,
-        include_odds=include_odds,
-        only_finished=only_finished,
-    )
+    if wait_until_ready:
+        outcome = collector.collect_date_with_retry(
+            race_date=race_date,
+            min_race_num=min_race_num,
+            max_race_num=max_race_num,
+            include_past5=include_past5,
+            include_odds=include_odds,
+            only_finished=only_finished,
+            max_wait_minutes=retry_max_minutes,
+            retry_interval_seconds=retry_interval_sec,
+        )
+        summary = outcome.value
+        if summary is None:
+            console.print(f"[bold red]収集失敗 ({race_date}): {outcome.last_reason}[/bold red]")
+            raise typer.Exit(code=1)
+        console.print(
+            f"[cyan]断続リトライ結果:[/cyan] succeeded={outcome.succeeded} / "
+            f"試行={outcome.attempts}回 / {outcome.last_reason}"
+        )
+    else:
+        summary = collector.collect_date(
+            race_date=race_date,
+            min_race_num=min_race_num,
+            max_race_num=max_race_num,
+            include_past5=include_past5,
+            include_odds=include_odds,
+            only_finished=only_finished,
+        )
 
     table = Table(title=f"収集完了レポート ({race_date})")
     table.add_column("項目", style="cyan")
     table.add_column("件数", justify="right", style="green")
-    table.add_row("保存レース数", str(summary.races_saved))
+    table.add_row("対象レース数 / 保存", f"{summary.expected_races} / {summary.races_saved}")
     table.add_row("保存出走レコード数", str(summary.entries_saved))
     table.add_row("保存払戻金レコード数", str(summary.payouts_saved))
     table.add_row("保存過去走レコード数", str(summary.past_runs_saved))
     table.add_row("保存オッズレコード数", str(summary.odds_saved))
+    table.add_row("未確定 / スキップ", f"{len(summary.incomplete_race_ids)} / {len(summary.skipped_race_ids)}")
     table.add_row("HTTPキャッシュヒット", str(summary.cache_hits))
     table.add_row("実ネットワーク送信数", str(summary.network_requests))
     console.print(table)
@@ -540,6 +566,11 @@ def predict(
     max_race_num: int = typer.Option(12, "--max-race-num", help="予測終了レース番号"),
     refresh_odds: bool = typer.Option(False, "--refresh-odds", help="発走前の最新オッズをnetkeibaから強制再取得"),
     fetch_missing: bool = typer.Option(True, "--fetch-missing/--no-fetch-missing", help="DB未登録の開催日を自動取得"),
+    wait_until_ready: bool = typer.Option(
+        False, "--wait-until-ready", help="枠順発表遅延・混雑時に断続リトライして全レース揃うまで待機"
+    ),
+    retry_max_minutes: float = typer.Option(75.0, "--retry-max-minutes", help="断続リトライの最大待機時間（分）"),
+    retry_interval_sec: float = typer.Option(600.0, "--retry-interval-sec", help="断続リトライの間隔（秒）"),
     ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="3連複5頭BOXのBUY判定EV閾値"),
     wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="ワイド推奨買い目のEV閾値"),
     upset_ev_threshold: float = typer.Option(
@@ -548,7 +579,7 @@ def predict(
     output_dir: Optional[str] = typer.Option(None, "--out-dir", help="JSON出力先（デフォルト: docs/）"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
-    """【週末ワンコマンド運用】土日開催日のリークゼロ予測・1,000回MC試走・EV判定・互換JSON出力を一括実行する。"""
+    """【開催前日・週末ワンコマンド運用】リークゼロ予測・1,000回MC試走・EV判定・互換JSON出力を一括実行する。"""
     from pathlib import Path
 
     from jemi_yosou.export.weekend_pipeline import run_weekend_prediction
@@ -567,6 +598,9 @@ def predict(
         box_ev_threshold=ev_threshold,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
+        wait_until_ready=wait_until_ready,
+        retry_max_minutes=retry_max_minutes,
+        retry_interval_seconds=retry_interval_sec,
         output_dir=out,
     )
 
@@ -592,6 +626,10 @@ def refresh_odds_cmd(
     upset_ev_threshold: float = typer.Option(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
+    retry_max_minutes: float = typer.Option(
+        0.0, "--retry-max-minutes", help="オッズ取得失敗時の断続リトライ最大待機時間（分）"
+    ),
+    retry_interval_sec: float = typer.Option(300.0, "--retry-interval-sec", help="オッズ断続リトライの間隔（秒）"),
     skip_network: bool = typer.Option(
         False, "--skip-network", help="ネットワーク再取得を省略し閾値変更のみで即時再計算"
     ),
@@ -611,6 +649,8 @@ def refresh_odds_cmd(
         box_ev_threshold=ev_threshold,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
+        retry_max_minutes=retry_max_minutes,
+        retry_interval_seconds=retry_interval_sec,
         output_dir=out,
         skip_network=skip_network,
     )

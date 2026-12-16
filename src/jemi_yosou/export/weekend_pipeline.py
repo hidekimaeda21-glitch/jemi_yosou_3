@@ -431,6 +431,9 @@ def run_weekend_prediction(
     box_ev_threshold: float = 1.80,
     wide_ev_threshold: float = 1.25,
     upset_ev_threshold: float = 1.50,
+    wait_until_ready: bool = False,
+    retry_max_minutes: float = 75.0,
+    retry_interval_seconds: float = 600.0,
     output_dir: Optional[Path] = None,
     repo: Optional[DatabaseRepository] = None,
 ) -> dict[str, Any]:
@@ -443,19 +446,39 @@ def run_weekend_prediction(
     if not target_dates:
         raise ValueError("予測対象の開催日を1日以上指定してください。")
 
-    # 1. 未取得レースがあれば netkeiba から安全収集（開催前出馬表・過去5走・オッズ対応）
+    # 1. 未取得レース・枠順未確定レースがあれば netkeiba から安全収集（wait_until_ready時は断続リトライ）
     if fetch_missing:
         for d_str in target_dates:
-            existing_ids = db.get_race_ids_by_date(d_str)
-            if not existing_ids:
-                collector.collect_date(
+            if wait_until_ready:
+                outcome = collector.collect_date_with_retry(
                     race_date=d_str,
                     min_race_num=min_race_num,
                     max_race_num=max_race_num,
                     include_past5=True,
                     include_odds=True,
                     only_finished=False,
+                    require_confirmed_frames=True,
+                    max_wait_minutes=retry_max_minutes,
+                    retry_interval_seconds=retry_interval_seconds,
                 )
+                if not outcome.succeeded:
+                    logger.warning(
+                        "断続リトライ上限到達 (%s, 試行%d回): %s — 取得済みレースで続行を試みます",
+                        d_str,
+                        outcome.attempts,
+                        outcome.last_reason,
+                    )
+            else:
+                existing_ids = db.get_race_ids_by_date(d_str)
+                if not existing_ids:
+                    collector.collect_date(
+                        race_date=d_str,
+                        min_race_num=min_race_num,
+                        max_race_num=max_race_num,
+                        include_past5=True,
+                        include_odds=True,
+                        only_finished=False,
+                    )
 
     # 2. 対象レース一覧をDBから抽出
     placeholders_d = ",".join("?" for _ in target_dates)
@@ -735,11 +758,15 @@ def refresh_live_odds_and_recompute(
     box_ev_threshold: float = 1.80,
     wide_ev_threshold: float = 1.25,
     upset_ev_threshold: float = 1.50,
+    retry_max_minutes: float = 0.0,
+    retry_interval_seconds: float = 300.0,
     output_dir: Optional[Path] = None,
     skip_network: bool = False,
     repo: Optional[DatabaseRepository] = None,
 ) -> dict[str, Any]:
     """発走前の最新オッズのみを再取得し、キャッシュ済みMC試走確率から EV・BUY/SKIP・互換JSONを数秒で最新化する。"""
+    from jemi_yosou.scraper.retry_runner import run_intermittent_retry
+
     db = repo or DatabaseRepository(settings.db_file)
     snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
     if not snap_path.exists():
@@ -755,17 +782,34 @@ def refresh_live_odds_and_recompute(
     network_reqs = 0
     if not skip_network:
         collector = NetkeibaCollector(settings, repo=db)
-        for rid in race_ids:
-            is_fin = bool(snapshot.race_meta[rid].get("is_finished", 0))
-            try:
-                collector.collect_race_odds(
-                    race_id=rid,
-                    bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
-                    is_final=is_fin,
-                    force_refresh=True,
-                )
-            except Exception as exc:
-                logger.warning("最新オッズ再取得スキップ %s: %s", rid, exc)
+        pending_ids = list(race_ids)
+
+        def _fetch_pending(_attempt: int) -> tuple[bool, list[str], str]:
+            nonlocal pending_ids
+            still_failed: list[str] = []
+            for rid in pending_ids:
+                is_fin = bool(snapshot.race_meta[rid].get("is_finished", 0))
+                try:
+                    collector.collect_race_odds(
+                        race_id=rid,
+                        bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
+                        is_final=is_fin,
+                        force_refresh=True,
+                    )
+                except Exception as exc:
+                    logger.warning("最新オッズ再取得スキップ %s: %s", rid, exc)
+                    still_failed.append(rid)
+            pending_ids = still_failed
+            if not still_failed:
+                return True, [], "全レースの最新オッズ取得完了"
+            return False, still_failed, f"未取得オッズ残 {len(still_failed)}R"
+
+        run_intermittent_retry(
+            attempt_fn=_fetch_pending,
+            max_wait_minutes=retry_max_minutes,
+            retry_interval_seconds=retry_interval_seconds,
+            max_attempts=1 if retry_max_minutes <= 0 else None,
+        )
         network_reqs = collector.client.stats.network_requests
 
     odds_map = _load_latest_odds_for_races(db, race_ids)
