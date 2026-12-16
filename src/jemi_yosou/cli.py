@@ -622,6 +622,57 @@ def refresh_odds_cmd(
     )
 
 
+@app.command("settle-performance")
+def settle_performance(
+    docs_dir: Optional[str] = typer.Option(None, "--docs-dir", help="JSON格納ディレクトリ（デフォルト: docs/）"),
+) -> None:
+    """【月曜結果精算】確定払戻金と predictions/win5 全5区分を照合し、performance_history.json を更新する。"""
+    from pathlib import Path
+
+    from jemi_yosou.export.performance_exporter import CATEGORY_SPECS, export_performance_history
+
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    target_dir = Path(docs_dir) if docs_dir else settings.docs_dir_path
+
+    res = export_performance_history(docs_dir=target_dir, repo=repo)
+
+    tbl = Table(title="的中率・回収率 実績精算サマリー（全5区分）")
+    tbl.add_column("買い目区分", style="cyan")
+    tbl.add_column("購入R", justify="right")
+    tbl.add_column("的中", justify="right")
+    tbl.add_column("的中率", justify="right")
+    tbl.add_column("総投資", justify="right")
+    tbl.add_column("総払戻", justify="right")
+    tbl.add_column("回収率", justify="right", style="bold")
+
+    label_map = {c["key"]: c["label"] for c in CATEGORY_SPECS}
+    for cat_spec in CATEGORY_SPECS:
+        k = cat_spec["key"]
+        s = res["category_summary"].get(k, {"buy_races": 0, "hit_races": 0, "stake_yen": 0, "return_yen": 0})
+        buy = s["buy_races"]
+        hit = s["hit_races"]
+        stake = s["stake_yen"]
+        ret = s["return_yen"]
+        hr = (hit / buy * 100.0) if buy > 0 else 0.0
+        roi = (ret / stake * 100.0) if stake > 0 else 0.0
+        tbl.add_row(
+            label_map[k],
+            str(buy),
+            str(hit),
+            f"{hr:.1f}%",
+            f"{stake:,}円",
+            f"{ret:,}円",
+            f"{roi:.1f}%",
+        )
+    console.print(tbl)
+    console.print(
+        f"[bold green]精算＆追記完了:[/bold green] "
+        f"期間={res['date_range']} / 本番精算更新={res['settled_live_count']}区分 "
+        f"({', '.join(res['settled_live_dates']) or '未確定'}) -> {res['output_path']}"
+    )
+
+
 @app.command("serve")
 def serve(
     host: str = typer.Option("127.0.0.1", "--host"),

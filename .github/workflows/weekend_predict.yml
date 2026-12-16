@@ -12,13 +12,13 @@ on:
     - cron: '30 23 * * 6'
     # 日曜 13:00 JST (UTC 日曜 04:00) : 日曜午後（WIN5・メイン発走前）オッズ最新化
     - cron: '0 4 * * 0'
-    # 月曜 07:00 JST (UTC 日曜 22:00) : 土日確定結果・払戻金の自動DB蓄積
+    # 月曜 07:00 JST (UTC 日曜 22:00) : 土日確定結果・払戻金の自動DB蓄積 ＆ 全5区分実績精算（docs/performance_history.json自動更新）
     - cron: '0 22 * * 0'
 
   workflow_dispatch:
     inputs:
       mode:
-        description: '実行モード (predict / refresh-odds / collect-results / backtest)'
+        description: '実行モード (predict / refresh-odds / collect-results / settle-performance / backtest)'
         required: true
         default: 'predict'
         type: choice
@@ -26,6 +26,7 @@ on:
           - predict
           - refresh-odds
           - collect-results
+          - settle-performance
           - backtest
       dates:
         description: '対象開催日（スペース区切り YYYY-MM-DD、空欄ならJST基準で今週末土日を自動判定）'
@@ -98,7 +99,7 @@ jobs:
             esac
           fi
 
-          if [ -z "$DATES" ]; then
+          if [ -z "$DATES" ] && [ "$MODE" != "settle-performance" ] && [ "$MODE" != "backtest" ]; then
             DATES=$(python scripts/resolve_weekend_dates.py --mode "$MODE")
           fi
 
@@ -143,8 +144,13 @@ jobs:
             for d in $DATES; do
               jemi collect-date "$d" --min-race-num 9 --max-race-num 12 --past5 --odds --only-finished
             done
+            # 前週末の docs/predictions.json & docs/win5.json 全5区分を確定払戻金で厳密精算し、的中率・回収率へ自動反映
+            jemi settle-performance
+          elif [ "$MODE" = "settle-performance" ]; then
+            jemi settle-performance
           elif [ "$MODE" = "backtest" ]; then
             jemi backtest --save-report docs/backtest_report.json
+            jemi settle-performance
           fi
 
       - name: Optional rebuild of Web Dashboard into docs/

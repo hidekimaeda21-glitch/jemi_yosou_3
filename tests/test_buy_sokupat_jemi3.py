@@ -144,6 +144,9 @@ def test_github_workflows_are_valid_yaml() -> None:
     for wf in ("weekend_predict.yml", "deploy_pages.yml"):
         p = ROOT / ".github" / "workflows" / wf
         assert p.exists()
-        parsed = yaml.safe_load(p.read_text(encoding="utf-8"))
+        raw = p.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
         assert isinstance(parsed, dict)
         assert "jobs" in parsed
+        if wf == "weekend_predict.yml":
+            assert "jemi settle-performance" in raw

@@ -1,14 +1,22 @@
-"""「的中率・回収率」ダッシュボード用の日別・買い目区分別実績 JSON 生成モジュール。
+"""「的中率・回収率」ダッシュボード用の日別・買い目区分別実績 JSON 生成・自動精算モジュール。
 
-- `docs/backtest_report.json` のウォークフォワード検証実績（3連複5頭BOX・ワイドEV・3連複F EV）
-- `docs/predictions.json` / `docs/win5.json` の確定済みレース実績（展開逆転穴馬ヒモ・抑え / WIN5 ミドル32点）
-を統合し、`docs/performance_history.json` として出力する。
+月曜 07:00 JST の `collect-results` 完了直後に `jemi settle-performance` から実行され、
+前週末の `docs/predictions.json` および `docs/win5.json` に記載された全5区分：
+  1. `sanrenpuku_box5` : 3連複5頭BOX（EV≧1.80、BUY判定レース 1,000円固定）
+  2. `quant_wide`      : 通常定量EV厳選（ワイド）
+  3. `quant_formation` : 通常定量EV厳選（3連複フォーメーション）
+  4. `upset_overlay`   : 展開逆転穴（ヒモ3連複・抑えワイド）
+  5. `win5_middle`     : WIN5（ミドル最大32点基準）
+を SQLite の確定結果・実払戻金（`payouts` / `race_entries`）と1円単位で厳密照合し、
+過去の蓄積実績（`docs/performance_history.json` / `docs/backtest_report.json`）と
+非破壊マージして `docs/performance_history.json` を最新化する。
 """
 
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from itertools import combinations
 from pathlib import Path
 from typing import Any, Optional
 
@@ -59,11 +67,19 @@ def _find_strategy_curve(
     return []
 
 
-def _settle_upset_bets_from_db(
+def _normalize_combo(combo: str) -> str:
+    """組番文字列（例 '3-1-12' や '12-3'）を数値昇順のハイフン区切りへ正規化する。"""
+    parts = [p.strip() for p in combo.replace("=", "-").split("-") if p.strip().isdigit()]
+    if not parts:
+        return combo.strip()
+    return "-".join(str(x) for x in sorted(int(p) for p in parts))
+
+
+def _settle_predictions_all_categories(
     repo: DatabaseRepository,
     predictions_data: dict[str, Any],
-) -> dict[str, dict[str, int]]:
-    """predictions.json 内の確定済みレースについて upset_bets を SQLite payouts で厳密精算する。"""
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """predictions.json 内の確定済みレースを SQLite 実払戻金と厳密照合し、4区分を日別集計する。"""
     races = predictions_data.get("races", [])
     if not races:
         return {}
@@ -74,6 +90,7 @@ def _settle_upset_bets_from_db(
 
     placeholders = ",".join("?" for _ in race_ids)
     finished_ids: set[str] = set()
+    # 同着複数払戻にも対応するため合算辞書で保持
     payout_map: dict[tuple[str, str, str], int] = {}
 
     with repo.connect() as conn:
@@ -90,44 +107,105 @@ def _settle_upset_bets_from_db(
                 f"SELECT race_id, bet_type, combination, payout_yen FROM payouts WHERE race_id IN ({ph_f});",
                 fin_list,
             ).fetchall():
-                payout_map[(str(row["race_id"]), str(row["bet_type"]), str(row["combination"]))] = int(
-                    row["payout_yen"]
-                )
+                k = (str(row["race_id"]), str(row["bet_type"]), _normalize_combo(str(row["combination"])))
+                payout_map[k] = payout_map.get(k, 0) + int(row["payout_yen"])
 
-    daily: dict[str, dict[str, int]] = {}
+    if not finished_ids:
+        return {}
+
+    # 確定レースがある開催日を収集（その日にBUYが0件だった区分も明示できるよう準備）
+    daily: dict[tuple[str, str], dict[str, int]] = {}
+
+    def _add(date_str: str, cat_key: str, stake: int, ret: int) -> None:
+        rec = daily.setdefault(
+            (date_str, cat_key),
+            {"buy_races": 0, "hit_races": 0, "stake_yen": 0, "return_yen": 0},
+        )
+        rec["buy_races"] += 1
+        rec["stake_yen"] += stake
+        rec["return_yen"] += ret
+        if ret > 0:
+            rec["hit_races"] += 1
+
     for r in races:
         rid = str(r.get("race_id") or "")
         if rid not in finished_ids:
             continue
-        upset_bets = r.get("upset_bets") or []
-        if not upset_bets:
-            continue
-
         r_date = str(r["race_date"])
-        rec = daily.setdefault(r_date, {"buy_races": 0, "hit_races": 0, "stake_yen": 0, "return_yen": 0})
-        rec["buy_races"] += 1
-        race_return = 0
-        for ub in upset_bets:
-            bt = str(ub.get("bet_type") or "")
-            combo = str(ub.get("combination") or "")
-            stake = int(ub.get("stake_yen") or 0)
-            rec["stake_yen"] += stake
-            pay_per_100 = payout_map.get((rid, bt, combo), 0)
-            if pay_per_100 > 0 and stake > 0:
-                race_return += int(pay_per_100 * (stake // 100))
-        rec["return_yen"] += race_return
-        if race_return > 0:
-            rec["hit_races"] += 1
 
-    return daily
+        # 1. 3連複5頭BOX（action == "BUY" のみ 1,000円固定・10通り精算）
+        box_nums = [int(x) for x in (r.get("box_numbers") or [])]
+        if r.get("action") == "BUY" and len(box_nums) == 5:
+            sorted_box = sorted(box_nums)
+            box_ret = 0
+            for a, b, c in combinations(sorted_box, 3):
+                combo = f"{a}-{b}-{c}"
+                box_ret += payout_map.get((rid, "sanrenpuku", combo), 0)
+            _add(r_date, "sanrenpuku_box5", 1000, box_ret)
+
+        # 2. 通常定量EV厳選（ワイド）＆ 3. 通常定量EV厳選（3連複F）
+        opt_bets = r.get("optimal_bets") or []
+        wide_tickets = [t for t in opt_bets if t.get("bet_type") == "wide" and not t.get("is_upset_bet")]
+        if wide_tickets:
+            w_stake = 0
+            w_ret = 0
+            for t in wide_tickets:
+                st = int(t.get("stake_yen") or 0)
+                combo = _normalize_combo(str(t.get("combination") or ""))
+                w_stake += st
+                pay100 = payout_map.get((rid, "wide", combo), 0)
+                if pay100 > 0 and st > 0:
+                    w_ret += int(pay100 * (st // 100))
+            if w_stake > 0:
+                _add(r_date, "quant_wide", w_stake, w_ret)
+
+        form_tickets = [t for t in opt_bets if t.get("bet_type") == "sanrenpuku" and not t.get("is_upset_bet")]
+        if form_tickets:
+            f_stake = 0
+            f_ret = 0
+            for t in form_tickets:
+                st = int(t.get("stake_yen") or 0)
+                combo = _normalize_combo(str(t.get("combination") or ""))
+                f_stake += st
+                pay100 = payout_map.get((rid, "sanrenpuku", combo), 0)
+                if pay100 > 0 and st > 0:
+                    f_ret += int(pay100 * (st // 100))
+            if f_stake > 0:
+                _add(r_date, "quant_formation", f_stake, f_ret)
+
+        # 4. 展開逆転穴（ヒモ3連複・抑えワイド）
+        upset_bets = r.get("upset_bets") or []
+        if upset_bets:
+            u_stake = 0
+            u_ret = 0
+            for ub in upset_bets:
+                bt = str(ub.get("bet_type") or "")
+                combo = _normalize_combo(str(ub.get("combination") or ""))
+                st = int(ub.get("stake_yen") or 0)
+                u_stake += st
+                pay100 = payout_map.get((rid, bt, combo), 0)
+                if pay100 > 0 and st > 0:
+                    u_ret += int(pay100 * (st // 100))
+            if u_stake > 0:
+                _add(r_date, "upset_overlay", u_stake, u_ret)
+
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for (d_str, cat_key), vals in daily.items():
+        out[(d_str, cat_key)] = {
+            "date": d_str,
+            "category": cat_key,
+            **vals,
+            "source": "settled_live_prediction",
+        }
+    return out
 
 
 def _settle_win5_from_db(
     repo: DatabaseRepository,
     win5_data: dict[str, Any],
     preset_key: str = "middle",
-) -> dict[str, dict[str, int]]:
-    """win5.json の確定済み対象日について指定プリセット（デフォルト middle）の的中・投資額を照合する。"""
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """win5.json の確定済み対象日について指定プリセット（デフォルト middle）の的中・投資額を厳密照合する。"""
     legs = win5_data.get("legs") or []
     presets = win5_data.get("presets") or {}
     if len(legs) != 5:
@@ -137,11 +215,13 @@ def _settle_win5_from_db(
         return {}
 
     target_date = str(win5_data.get("target_date") or win5_data.get("race_date") or "")
+    if not target_date:
+        return {}
+
     leg_ids = [str(leg["race_id"]) for leg in legs]
     placeholders = ",".join("?" for _ in leg_ids)
 
     winners_by_race: dict[str, set[int]] = {}
-    finished_count = 0
     with repo.connect() as conn:
         finished_count = int(
             conn.execute(
@@ -157,6 +237,13 @@ def _settle_win5_from_db(
         ).fetchall():
             winners_by_race.setdefault(str(row["race_id"]), set()).add(int(row["horse_num"]))
 
+        # 将来 payouts に bet_type='win5' が格納された場合は払戻金も自動取得
+        w5_pay_row = conn.execute(
+            f"SELECT MAX(payout_yen) FROM payouts WHERE race_id IN ({placeholders}) AND bet_type = 'win5';",
+            leg_ids,
+        ).fetchone()
+        win5_payout = int(w5_pay_row[0]) if (w5_pay_row and w5_pay_row[0] is not None) else 0
+
     selections = preset.get("selections") or []
     if len(selections) != 5:
         return {}
@@ -169,13 +256,15 @@ def _settle_win5_from_db(
             break
 
     stake = int(preset.get("budget_yen") or 0)
-    # WIN5公式払戻はnetkeibaの個別レースpayoutsテーブル外のため、的中時は参考値0（手元入力可）とし的中フラグを正確に計上
     return {
-        target_date: {
+        (target_date, "win5_middle"): {
+            "date": target_date,
+            "category": "win5_middle",
             "buy_races": 1,
             "hit_races": 1 if all_hit else 0,
             "stake_yen": stake,
-            "return_yen": 0,
+            "return_yen": win5_payout if all_hit else 0,
+            "source": "settled_live_prediction",
         }
     }
 
@@ -183,12 +272,12 @@ def _settle_win5_from_db(
 def export_performance_history(
     docs_dir: Path,
     repo: Optional[DatabaseRepository] = None,
-) -> Path:
-    """日別・区分別の実績JSON（docs/performance_history.json）を生成・更新する。"""
+) -> dict[str, Any]:
+    """全5区分の日別実績を非破壊マージして `docs/performance_history.json` へ保存し、サマリーを返す。"""
     docs_dir.mkdir(parents=True, exist_ok=True)
     out_path = docs_dir / "performance_history.json"
 
-    # 既存履歴があれば読み込んで過去日付を保持する
+    # 1. 既存の蓄積実績を読み込み（過去開催日を永続保持）
     merged_records: dict[tuple[str, str], dict[str, Any]] = {}
     if out_path.exists():
         try:
@@ -199,7 +288,8 @@ def export_performance_history(
         except Exception:
             pass
 
-    # 1. backtest_report.json のウォークフォワード検証実績を取り込み
+    # 2. backtest_report.json のウォークフォワード検証実績を補完
+    #    ※ 既に本番確定精算済み（settled_live_prediction）の同日・同区分は上書きしない
     bt_path = docs_dir / "backtest_report.json"
     if bt_path.exists():
         try:
@@ -212,7 +302,11 @@ def export_performance_history(
             for cat_key, strat_name, ev_thr in curve_mapping:
                 for pt in _find_strategy_curve(bt_data, strat_name, ev_thr):
                     d_str = str(pt["date"])
-                    merged_records[(d_str, cat_key)] = {
+                    key = (d_str, cat_key)
+                    existing = merged_records.get(key)
+                    if existing and existing.get("source") == "settled_live_prediction":
+                        continue
+                    merged_records[key] = {
                         "date": d_str,
                         "category": cat_key,
                         "buy_races": int(pt.get("buy_races", 0)),
@@ -224,20 +318,18 @@ def export_performance_history(
         except Exception:
             pass
 
-    # 2. predictions.json / win5.json の確定済みレースを SQLite 実払戻金と照合して反映
+    # 3. predictions.json / win5.json の確定済み全5区分を SQLite 実払戻金と厳密照合して反映
+    settled_live_keys: list[tuple[str, str]] = []
     if repo is not None:
         pred_path = docs_dir / "predictions.json"
         if pred_path.exists():
             try:
                 pred_data = json.loads(pred_path.read_text(encoding="utf-8"))
                 if pred_data.get("is_production_prediction", True):
-                    for d_str, vals in _settle_upset_bets_from_db(repo, pred_data).items():
-                        merged_records[(d_str, "upset_overlay")] = {
-                            "date": d_str,
-                            "category": "upset_overlay",
-                            **vals,
-                            "source": "settled_live_prediction",
-                        }
+                    live_recs = _settle_predictions_all_categories(repo, pred_data)
+                    for key, rec in live_recs.items():
+                        merged_records[key] = rec
+                        settled_live_keys.append(key)
             except Exception:
                 pass
 
@@ -246,13 +338,10 @@ def export_performance_history(
             try:
                 w5_data = json.loads(win5_path.read_text(encoding="utf-8"))
                 if w5_data.get("is_production_prediction", True):
-                    for d_str, vals in _settle_win5_from_db(repo, w5_data, preset_key="middle").items():
-                        merged_records[(d_str, "win5_middle")] = {
-                            "date": d_str,
-                            "category": "win5_middle",
-                            **vals,
-                            "source": "settled_live_prediction",
-                        }
+                    w5_recs = _settle_win5_from_db(repo, w5_data, preset_key="middle")
+                    for key, rec in w5_recs.items():
+                        merged_records[key] = rec
+                        settled_live_keys.append(key)
             except Exception:
                 pass
 
@@ -267,4 +356,24 @@ def export_performance_history(
         "daily_records": ordered_records,
     }
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return out_path
+
+    # 区分別累計サマリーを計算して呼び出し元（CLI表示等）へ返却
+    cat_summary: dict[str, dict[str, int]] = {}
+    for rec in ordered_records:
+        c = cat_summary.setdefault(
+            str(rec["category"]),
+            {"buy_races": 0, "hit_races": 0, "stake_yen": 0, "return_yen": 0},
+        )
+        c["buy_races"] += int(rec["buy_races"])
+        c["hit_races"] += int(rec["hit_races"])
+        c["stake_yen"] += int(rec["stake_yen"])
+        c["return_yen"] += int(rec["return_yen"])
+
+    return {
+        "output_path": str(out_path),
+        "date_range": payload["date_range"],
+        "total_records": len(ordered_records),
+        "settled_live_count": len(settled_live_keys),
+        "settled_live_dates": sorted({d for d, _ in settled_live_keys}),
+        "category_summary": cat_summary,
+    }

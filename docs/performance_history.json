@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0",
-  "generated_at": "2026-12-16T00:07:11.107061+00:00",
+  "generated_at": "2026-12-16T00:45:10.349631+00:00",
   "date_range": [
     "2026-09-05",
     "2026-12-13"
@@ -896,20 +896,20 @@
     {
       "date": "2026-12-12",
       "category": "quant_formation",
-      "buy_races": 9,
+      "buy_races": 6,
       "hit_races": 0,
-      "stake_yen": 2100,
+      "stake_yen": 1400,
       "return_yen": 0,
-      "source": "walk_forward_backtest"
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-12",
       "category": "quant_wide",
       "buy_races": 7,
-      "hit_races": 1,
-      "stake_yen": 6700,
-      "return_yen": 8850,
-      "source": "walk_forward_backtest"
+      "hit_races": 0,
+      "stake_yen": 6000,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-12",
@@ -918,7 +918,7 @@
       "hit_races": 0,
       "stake_yen": 1000,
       "return_yen": 0,
-      "source": "walk_forward_backtest"
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-12",
@@ -932,29 +932,29 @@
     {
       "date": "2026-12-13",
       "category": "quant_formation",
-      "buy_races": 7,
-      "hit_races": 1,
-      "stake_yen": 2100,
-      "return_yen": 8750,
-      "source": "walk_forward_backtest"
+      "buy_races": 5,
+      "hit_races": 0,
+      "stake_yen": 1600,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-13",
       "category": "quant_wide",
       "buy_races": 7,
       "hit_races": 2,
-      "stake_yen": 6500,
-      "return_yen": 10920,
-      "source": "walk_forward_backtest"
+      "stake_yen": 6400,
+      "return_yen": 13640,
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-13",
       "category": "sanrenpuku_box5",
       "buy_races": 3,
-      "hit_races": 1,
+      "hit_races": 0,
       "stake_yen": 3000,
-      "return_yen": 1720,
-      "source": "walk_forward_backtest"
+      "return_yen": 0,
+      "source": "settled_live_prediction"
     },
     {
       "date": "2026-12-13",
