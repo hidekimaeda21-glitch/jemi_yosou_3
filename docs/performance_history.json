@@ -1,9 +1,9 @@
 {
   "schema_version": "3.0",
-  "generated_at": "2026-12-19T02:26:44.719209+00:00",
+  "generated_at": "2026-12-19T08:48:56.248169+00:00",
   "date_range": [
     "2026-09-05",
-    "2026-12-13"
+    "2026-12-19"
   ],
   "categories": [
     {
@@ -1301,6 +1301,51 @@
       "buy_races": 1,
       "hit_races": 0,
       "stake_yen": 3200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "quant_formation",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 2600,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "quant_wide",
+      "buy_races": 12,
+      "hit_races": 1,
+      "stake_yen": 10600,
+      "return_yen": 21300,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "sanrenpuku_box5",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 2000,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "upset_overlay",
+      "buy_races": 9,
+      "hit_races": 0,
+      "stake_yen": 1900,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "wide_nagashi3",
+      "buy_races": 3,
+      "hit_races": 0,
+      "stake_yen": 2700,
       "return_yen": 0,
       "source": "settled_live_prediction"
     }
