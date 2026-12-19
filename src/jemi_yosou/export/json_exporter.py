@@ -44,6 +44,10 @@ class CompatibleRacePrediction(BaseModel):
     is_win5_leg: bool = False
     skip_reason: Optional[str] = None
     main_action: str = "SKIP"
+    odds_status: str = "AVAILABLE"
+    is_locked_after_post: bool = False
+    locked_reason: Optional[str] = None
+    race_odds_updated_at: Optional[str] = None
     wide_nagashi3_bet: dict[str, Any] = Field(default_factory=dict)
     baseline_bet: dict[str, Any] = Field(default_factory=dict)
     optimal_bets: list[dict[str, Any]] = Field(default_factory=list)

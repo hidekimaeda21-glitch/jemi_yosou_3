@@ -78,9 +78,13 @@ def resolve_jra_schedule_dates(
         return dates
 
     if mode == "refresh-odds":
-        if not _is_kaisai_day(today):
-            return []
-        return [today.isoformat()]
+        dates: list[str] = []
+        if _is_kaisai_day(today):
+            dates.append(today.isoformat())
+        # 前売り開始後（19:00 JST〜）は翌日開催分の最新オッズ反映にも対応（例: 金曜21:00→土曜、土曜21:00→日曜）
+        if now.hour >= 19 and _is_kaisai_day(tomorrow):
+            dates.append(tomorrow.isoformat())
+        return dates
 
     if mode == "collect-results":
         if not _is_kaisai_day(yesterday):

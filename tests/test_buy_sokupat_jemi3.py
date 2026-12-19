@@ -30,13 +30,14 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
     assert mod.BOX5_UNIT_YEN == 100
 
     preds = mod.load_json_source(ROOT / "docs" / "predictions.json")
+    live_date = str(preds["race_date"])
     rdate, orders, skipped = mod.build_race_orders(
         preds,
-        target_date="2026-12-13",
+        target_date=live_date,
         check_post_time=False,
         history_dir=tmp_path,
     )
-    assert rdate == "2026-12-13"
+    assert rdate == live_date
     assert len(orders) >= 1
     for o in orders:
         assert o.action == "BUY"
@@ -58,18 +59,19 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
 
     # --bet-filter=wide / box5 の絞り込み検証
     _, wide_only, _ = mod.build_race_orders(
-        preds, target_date="2026-12-13", bet_filter="wide", check_post_time=False, history_dir=tmp_path
+        preds, target_date=live_date, bet_filter="wide", check_post_time=False, history_dir=tmp_path
     )
     assert all(o.bet_type == "wide_nagashi_3" for o in wide_only)
     _, box5_only, _ = mod.build_race_orders(
-        preds, target_date="2026-12-13", bet_filter="box5", check_post_time=False, history_dir=tmp_path
+        preds, target_date=live_date, bet_filter="box5", check_post_time=False, history_dir=tmp_path
     )
     assert all(o.bet_type == "sanrenpuku_box_5" for o in box5_only)
     assert len(wide_only) + len(box5_only) == len(orders)
 
     w5 = mod.load_json_source(ROOT / "docs" / "win5.json")
+    live_w5_date = str(w5["target_date"])
     w5_date, w5_order, _ = mod.build_win5_order(w5, preset_key="standard", history_dir=tmp_path)
-    assert w5_date == "2026-12-13"
+    assert w5_date == live_w5_date
     assert w5_order is not None
     assert w5_order.points == 48
     assert w5_order.budget_yen == 4800

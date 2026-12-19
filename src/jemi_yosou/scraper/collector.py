@@ -29,7 +29,10 @@ RACE_LIST_SUB_URL = "https://race.netkeiba.com/top/race_list_sub.html?kaisai_dat
 RESULT_URL = "https://race.netkeiba.com/race/result.html?race_id={race_id}"
 SHUTUBA_URL = "https://race.netkeiba.com/race/shutuba.html?race_id={race_id}"
 SHUTUBA_PAST_URL = "https://race.netkeiba.com/race/shutuba_past.html?race_id={race_id}"
-ODDS_API_URL = "https://race.netkeiba.com/api/api_get_jra_odds.html?race_id={race_id}&type={api_type}"
+# NOTE: netkeiba の api_get_jra_odds.html は発走前・前売り発売中（status=middle）において
+# `&action=init` を付けないと空レスポンス（reason="result odds empty"）を返す仕様。
+# 確定後（status=result）も `&action=init` 付きで同一の確定オッズが返るため常時付与する。
+ODDS_API_URL = "https://race.netkeiba.com/api/api_get_jra_odds.html?race_id={race_id}&type={api_type}&action=init"
 
 
 class FrameNotReadyError(RuntimeError):

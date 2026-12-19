@@ -12,8 +12,10 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
   Filter,
   History,
+  Lock,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -86,6 +88,26 @@ function isAnyMainBuy(r: RacePrediction): boolean {
   return r.main_action === 'BUY' || isWideMainBuy(r) || isBox5MainBuy(r)
 }
 
+function isWidePendingOdds(r: RacePrediction): boolean {
+  if (r.is_locked_after_post) return false
+  if (r.odds_status === 'PENDING_ODDS') return true
+  const wn = r.wide_nagashi3_bet
+  if (!wn) return false
+  return Boolean(wn.skip_reason && wn.skip_reason.includes('オッズ未取得'))
+}
+
+function isBox5PendingOdds(r: RacePrediction): boolean {
+  if (r.is_locked_after_post) return false
+  if (r.odds_status === 'PENDING_ODDS') return true
+  const sr = r.baseline_bet?.skip_reason || r.skip_reason || ''
+  return sr.includes('オッズ未取得')
+}
+
+function isPendingOddsRace(r: RacePrediction): boolean {
+  if (r.is_locked_after_post) return false
+  return r.odds_status === 'PENDING_ODDS' || (isWidePendingOdds(r) && isBox5PendingOdds(r))
+}
+
 export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing, apiAvailable }) => {
   const dates = data?.available_dates?.length ? data.available_dates : data?.race_date ? [data.race_date] : []
   const [selectedDate, setSelectedDate] = useState<string>(dates[dates.length - 1] || '')
@@ -130,6 +152,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
   const wideBuyCount = dateRaces.filter(isWideMainBuy).length
   const box5BuyCount = dateRaces.filter(isBox5MainBuy).length
   const anyBuyCount = dateRaces.filter(isAnyMainBuy).length
+  const pendingOddsCount = dateRaces.filter(isPendingOddsRace).length
+  const lockedCount = dateRaces.filter((r) => Boolean(r.is_locked_after_post)).length
   const win5Count = dateRaces.filter((r) => r.is_win5_leg).length
   const upsetBetTotal = dateRaces.reduce((acc, r) => acc + (r.upset_bets?.length || 0), 0)
 
@@ -254,6 +278,31 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
         </div>
       </div>
 
+      {/* オッズ未取得・前売り段階の分かりやすい案内バナー */}
+      {pendingOddsCount > 0 && (
+        <div className="pending-odds-banner" role="status">
+          <Clock size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong>
+              実オッズ未取得／発売待ちのレースが {pendingOddsCount} / {dateRaces.length} R あります
+            </strong>
+            <div>
+              前売り開始前などでワイド・3連複の実オッズが未反映のため、EVは暫定未計算（オッズ待ち）表示になっています。
+              前日 21:00・開催当日 08:30 / 11:00 / 12:30 / 13:20 / 14:05（JST）に自動で最新オッズを取得し、BUY/SKIP判定へ切り替わります。
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lockedCount > 0 && pendingOddsCount === 0 && (
+        <div className="locked-post-banner" role="status">
+          <Lock size={15} style={{ flexShrink: 0 }} />
+          <span>
+            発走済み／確定済みレース {lockedCount} R は発走前時点の予想・オッズ・BUY判定で凍結ロックされています（レース後の後出し上書き禁止）。
+          </span>
+        </div>
+      )}
+
       {/* スマホ専用：画面上部Stickyレース選択ナビ（ドロップダウン＋前へ/次へ＋横スクロールタブ） */}
       {filteredRaces.length > 0 && (
         <div className="mobile-race-switcher" aria-label="モバイル用レース切替">
@@ -280,7 +329,15 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             >
               {filteredRaces.map((r) => {
                 const tags = [isWideMainBuy(r) ? 'ワイド' : '', isBox5MainBuy(r) ? 'BOX5' : ''].filter(Boolean)
-                const tagStr = tags.length > 0 ? `BUY:${tags.join('+')}` : 'SKIP'
+                const pending = isPendingOddsRace(r)
+                const tagStr =
+                  tags.length > 0
+                    ? `BUY:${tags.join('+')}`
+                    : pending
+                      ? 'オッズ待ち'
+                      : r.is_locked_after_post
+                        ? '発走済'
+                        : 'SKIP'
                 return (
                   <option key={r.race_id} value={r.race_id}>
                     {r.venue}
@@ -311,6 +368,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
               const isAct = selectedRace?.race_id === r.race_id
               const wBuy = isWideMainBuy(r)
               const bBuy = isBox5MainBuy(r)
+              const pending = isPendingOddsRace(r)
               return (
                 <button
                   key={r.race_id}
@@ -326,6 +384,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   </span>
                   {wBuy && <span className="mobile-chip-buy">ワ</span>}
                   {bBuy && <span className="mobile-chip-buy">3連</span>}
+                  {!wBuy && !bBuy && pending && <span className="mobile-chip-buy">待</span>}
                 </button>
               )
             })}
@@ -342,6 +401,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             filteredRaces.map((r) => {
               const wBuy = isWideMainBuy(r)
               const bBuy = isBox5MainBuy(r)
+              const pending = isPendingOddsRace(r)
               const wn3 = r.wide_nagashi3_bet
               return (
                 <button
@@ -361,6 +421,11 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                         </span>
                       )}
                       {r.is_win5_leg && <span className="badge badge-win5">WIN5</span>}
+                      {r.is_locked_after_post && (
+                        <span className="badge badge-locked" title={r.locked_reason || '発走済みロック'}>
+                          <Lock size={10} /> 発走済
+                        </span>
+                      )}
                       {(r.upset_candidates?.length || 0) > 0 && (
                         <span className="badge badge-upset">穴{r.upset_candidates?.length}</span>
                       )}
@@ -369,7 +434,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                       <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
                       {wBuy && <span className="badge badge-wide-buy">ワイドBUY</span>}
                       {bBuy && <span className="badge badge-box5-buy">BOX5 BUY</span>}
-                      {!wBuy && !bBuy && <span className="badge badge-skip">SKIP</span>}
+                      {!wBuy && !bBuy && pending && <span className="badge badge-pending-odds">オッズ待ち</span>}
+                      {!wBuy && !bBuy && !pending && <span className="badge badge-skip">SKIP</span>}
                     </div>
                   </div>
                   <div className="race-title">{r.race_name}</div>
@@ -381,12 +447,20 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     <span>{r.field_size}頭</span>
                   </div>
                   <div className="race-meta mono" style={{ marginBottom: 6, fontSize: 11 }}>
-                    <span>
-                      ①ワイドEV <strong className={wBuy ? 'ev-high' : ''}>{(wn3?.expected_value ?? 0).toFixed(2)}</strong>
-                    </span>
-                    <span>
-                      ②BOX5 EV <strong className={bBuy ? 'ev-high' : ''}>{r.baseline_bet.expected_value.toFixed(2)}</strong>
-                    </span>
+                    {pending ? (
+                      <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 600 }}>
+                        実オッズ未取得／当日更新待ち（EV未計算）
+                      </span>
+                    ) : (
+                      <>
+                        <span>
+                          ①ワイドEV <strong className={wBuy ? 'ev-high' : ''}>{(wn3?.expected_value ?? 0).toFixed(2)}</strong>
+                        </span>
+                        <span>
+                          ②BOX5 EV <strong className={bBuy ? 'ev-high' : ''}>{r.baseline_bet.expected_value.toFixed(2)}</strong>
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="box-strip">
                     {wn3?.axis_horse_num != null && (
@@ -418,7 +492,17 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                     {isWideMainBuy(selectedRace) && <span className="badge badge-wide-buy">メイン① ワイドBUY</span>}
                     {isBox5MainBuy(selectedRace) && <span className="badge badge-box5-buy">メイン② BOX5 BUY</span>}
-                    {!isAnyMainBuy(selectedRace) && <span className="badge badge-skip">2本立て SKIP</span>}
+                    {!isAnyMainBuy(selectedRace) && isPendingOddsRace(selectedRace) && (
+                      <span className="badge badge-pending-odds">オッズ未取得・更新待ち</span>
+                    )}
+                    {!isAnyMainBuy(selectedRace) && !isPendingOddsRace(selectedRace) && (
+                      <span className="badge badge-skip">2本立て SKIP</span>
+                    )}
+                    {selectedRace.is_locked_after_post && (
+                      <span className="badge badge-locked" title={selectedRace.locked_reason || '発走済みロック'}>
+                        <Lock size={11} /> 発走済ロック
+                      </span>
+                    )}
                     <span className={`badge badge-rank-${selectedRace.rank}`}>Rank {selectedRace.rank}</span>
                     <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       信頼度 {selectedRace.confidence.toFixed(1)} / 100
@@ -445,6 +529,15 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                 </div>
               </div>
 
+              {selectedRace.is_locked_after_post && (
+                <div className="locked-post-banner">
+                  <Lock size={14} style={{ flexShrink: 0 }} />
+                  <span>
+                    {selectedRace.locked_reason || '発走時刻経過済みのため予想ロック'}（発走後の確定オッズによる後出しBUY・上書きを防止しています）
+                  </span>
+                </div>
+              )}
+
               {/* 標準メイン買い目（2本立て：即PAT自動購入対象） */}
               <div className="dual-main-section" aria-label="標準メイン買い目2本立て">
                 <div className="dual-main-heading">
@@ -457,8 +550,9 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   {(() => {
                     const wn3 = selectedRace.wide_nagashi3_bet
                     const wBuy = isWideMainBuy(selectedRace)
+                    const wPending = !wBuy && isWidePendingOdds(selectedRace)
                     return (
-                      <div className={`main-pillar-card ${wBuy ? 'is-buy' : ''}`}>
+                      <div className={`main-pillar-card ${wBuy ? 'is-buy' : wPending ? 'is-pending' : ''}`}>
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
                             <span>① ワイド ◎軸流し3点</span>
@@ -466,8 +560,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                               {wn3?.unit_yen ?? wideUnitYen}円×3点＝{(wn3?.cost_yen ?? wideUnitYen * 3).toLocaleString()}円
                             </span>
                           </div>
-                          <span className={`badge ${wBuy ? 'badge-buy' : 'badge-skip'}`}>
-                            {wBuy ? 'BUY' : 'SKIP'}
+                          <span className={`badge ${wBuy ? 'badge-buy' : wPending ? 'badge-pending-odds' : 'badge-skip'}`}>
+                            {wBuy ? 'BUY' : wPending ? 'オッズ待ち' : 'SKIP'}
                           </span>
                         </div>
 
@@ -486,13 +580,19 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                             </div>
 
                             <div className="main-pillar-metrics mono">
-                              <span>
-                                3点EV:{' '}
-                                <strong className={wn3.expected_value >= (wn3.ev_threshold ?? wideEvThreshold) ? 'ev-high' : ''}>
-                                  {wn3.expected_value.toFixed(2)}
-                                </strong>{' '}
-                                (基準≧{(wn3.ev_threshold ?? wideEvThreshold).toFixed(2)})
-                              </span>
+                              {wPending ? (
+                                <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
+                                  3点EV: 未計算（ワイドオッズ未発売／更新待ち）
+                                </span>
+                              ) : (
+                                <span>
+                                  3点EV:{' '}
+                                  <strong className={wn3.expected_value >= (wn3.ev_threshold ?? wideEvThreshold) ? 'ev-high' : ''}>
+                                    {wn3.expected_value.toFixed(2)}
+                                  </strong>{' '}
+                                  (基準≧{(wn3.ev_threshold ?? wideEvThreshold).toFixed(2)})
+                                </span>
+                              )}
                               <span>MC的中率 {(wn3.hit_prob * 100).toFixed(1)}%</span>
                             </div>
 
@@ -502,14 +602,19 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                                   <span key={t.combination} className="wide-ticket-chip">
                                     <strong>{t.combination}</strong>
                                     <span>{t.odds > 0 ? `${t.odds.toFixed(1)}倍` : 'オッズ待ち'}</span>
-                                    <span className={t.ev >= 1.2 ? 'ev-high' : ''}>EV {t.ev.toFixed(2)}</span>
+                                    <span className={t.ev >= 1.2 ? 'ev-high' : ''}>
+                                      {t.odds > 0 ? `EV ${t.ev.toFixed(2)}` : 'EV -'}
+                                    </span>
                                   </span>
                                 ))}
                               </div>
                             )}
 
                             {!wBuy && wn3.skip_reason && (
-                              <div className="section-sub">見送り理由：{wn3.skip_reason}</div>
+                              <div className="section-sub">
+                                {wPending ? '状態：' : '見送り理由：'}
+                                {wn3.skip_reason}
+                              </div>
                             )}
                           </>
                         ) : (
@@ -522,9 +627,10 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   {/* メイン②：3連複 5頭BOX（1,000円） */}
                   {(() => {
                     const bBuy = isBox5MainBuy(selectedRace)
+                    const bPending = !bBuy && isBox5PendingOdds(selectedRace)
                     const bThr = selectedRace.baseline_bet.ev_threshold ?? box5EvThreshold
                     return (
-                      <div className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : ''}`}>
+                      <div className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : bPending ? 'is-pending' : ''}`}>
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
                             <span>② 3連複 5頭BOX</span>
@@ -532,8 +638,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                               100円×10点＝{selectedRace.baseline_bet.cost_yen.toLocaleString()}円
                             </span>
                           </div>
-                          <span className={`badge ${bBuy ? 'badge-buy' : 'badge-skip'}`}>
-                            {bBuy ? 'BUY' : 'SKIP'}
+                          <span className={`badge ${bBuy ? 'badge-buy' : bPending ? 'badge-pending-odds' : 'badge-skip'}`}>
+                            {bBuy ? 'BUY' : bPending ? 'オッズ待ち' : 'SKIP'}
                           </span>
                         </div>
 
@@ -547,19 +653,26 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                         </div>
 
                         <div className="main-pillar-metrics mono">
-                          <span>
-                            10点EV:{' '}
-                            <strong className={selectedRace.baseline_bet.expected_value >= bThr ? 'ev-high' : ''}>
-                              {selectedRace.baseline_bet.expected_value.toFixed(2)}
-                            </strong>{' '}
-                            (基準≧{bThr.toFixed(2)})
-                          </span>
+                          {bPending ? (
+                            <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
+                              10点EV: 未計算（3連複オッズ未発売／更新待ち）
+                            </span>
+                          ) : (
+                            <span>
+                              10点EV:{' '}
+                              <strong className={selectedRace.baseline_bet.expected_value >= bThr ? 'ev-high' : ''}>
+                                {selectedRace.baseline_bet.expected_value.toFixed(2)}
+                              </strong>{' '}
+                              (基準≧{bThr.toFixed(2)})
+                            </span>
+                          )}
                           <span>MC的中率 {(selectedRace.baseline_bet.hit_prob * 100).toFixed(1)}%</span>
                         </div>
 
                         {!bBuy && (selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason) && (
                           <div className="section-sub">
-                            見送り理由：{selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason}
+                            {bPending ? '状態：' : '見送り理由：'}
+                            {selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason}
                           </div>
                         )}
                       </div>

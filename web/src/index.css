@@ -1408,6 +1408,56 @@ body {
   font-size: 11px;
 }
 
+/* オッズ未取得・前売り待ち ＆ 発走済ロック表示 */
+.badge-pending-odds {
+  background: hsl(204, 92%, 93%);
+  color: hsl(206, 78%, 32%);
+  border: 1px solid hsl(204, 66%, 76%);
+}
+
+.badge-locked {
+  background: hsl(220, 16%, 90%);
+  color: hsl(220, 22%, 30%);
+  border: 1px solid hsl(220, 14%, 74%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pending-odds-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: hsl(204, 88%, 95%);
+  border: 1px solid hsl(204, 65%, 78%);
+  color: hsl(206, 72%, 26%);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.locked-post-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: hsl(220, 18%, 94%);
+  border: 1px solid hsl(220, 14%, 80%);
+  color: hsl(220, 20%, 30%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.main-pillar-card.is-pending {
+  border-color: hsl(204, 64%, 74%);
+  background: hsl(204, 72%, 97%);
+}
+
+
 
 
 

@@ -711,6 +711,11 @@ def predict(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
     output_dir: Optional[str] = typer.Option(None, "--out-dir", help="JSON出力先（デフォルト: docs/）"),
+    allow_past_replay: bool = typer.Option(
+        False,
+        "--allow-past-replay",
+        help="【開発検証専用】発走済み・過去レースの上書きロックを解除（本番では使用禁止）",
+    ),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
     """【開催前日・週末ワンコマンド運用】リークゼロ予測・1,000回MC試走・EV判定・互換JSON出力を一括実行する。"""
@@ -738,6 +743,7 @@ def predict(
         retry_max_minutes=retry_max_minutes,
         retry_interval_seconds=retry_interval_sec,
         output_dir=out,
+        allow_post_race_overwrite=allow_past_replay,
     )
 
     tbl = Table(title=f"ジェミ予想3 週末予測出力サマリー ({', '.join(res['dates'])})")
@@ -753,6 +759,10 @@ def predict(
         f"BUY {res.get('box5_buy_races', 0)}R (EV>={ev_threshold:.2f})",
     )
     tbl.add_row("メイン2本立て 総合 BUY / SKIP", f"BUY {res['buy_races']}R / SKIP {res['skip_races']}R")
+    tbl.add_row(
+        "発走済ロック / オッズ待ち",
+        f"ロック {res.get('locked_races', 0)}R / オッズ待ち {res.get('pending_odds_races', 0)}R",
+    )
     tbl.add_row(
         "展開逆転穴馬 / EV通過買い目",
         f"{res.get('upset_candidates_count', 0)}頭 / {res.get('upset_bets_count', 0)}点 (EV>={upset_ev_threshold:.2f})",
@@ -786,7 +796,7 @@ def refresh_odds_cmd(
     output_dir: Optional[str] = typer.Option(None, "--out-dir", help="JSON出力先（デフォルト: docs/）"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
-    """【発走直前リフレッシュ】最新オッズのみを再取得し、EV・BUY/SKIP判定・互換JSONを数秒で最新化する。"""
+    """【発走直前リフレッシュ】未発走レースの最新オッズのみを再取得し、EV・BUY/SKIP判定・互換JSONを最新化する。"""
     from pathlib import Path
 
     from jemi_yosou.export.weekend_pipeline import refresh_live_odds_and_recompute
@@ -809,7 +819,8 @@ def refresh_odds_cmd(
     console.print(
         f"[bold green]最新オッズ＆EV更新完了:[/bold green] "
         f"{', '.join(res['dates'])} | BUY {res['buy_races']}R / SKIP {res['skip_races']}R "
-        f"| 穴馬買い目 {res.get('upset_bets_count', 0)}点 "
+        f"| 更新対象 {res.get('refreshed_races', 0)}R / 発走済ロック {res.get('locked_races', 0)}R "
+        f"/ オッズ待ち {res.get('pending_odds_races', 0)}R "
         f"(実通信: {res['network_requests']}回) -> {res['predictions_path']}"
     )
 

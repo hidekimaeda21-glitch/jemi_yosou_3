@@ -438,7 +438,10 @@ class TestDailyWorkflowConfig:
         assert "0 3 * * *" in crons  # 毎日 12:00 JST（翌日開催の前日予測）
         assert "0 22 * * *" in crons  # 毎日 07:00 JST（前日開催の結果収集＆自動精算）
         assert "30 23 * * *" in crons  # 毎日 08:30 JST（当日開催の朝オッズ更新）
-        assert "0 4 * * *" in crons  # 毎日 13:00 JST（当日開催の午後オッズ更新）
+        assert "30 3 * * *" in crons  # 毎日 12:30 JST（当日開催の昼オッズ更新）
+        assert "20 4 * * *" in crons  # 毎日 13:20 JST（9R・WIN5締切直前オッズ更新）
+        assert "5 5 * * *" in crons  # 毎日 14:05 JST（メイン11R発走前オッズ更新）
+        assert "0 12 * * *" in crons  # 毎日 21:00 JST（翌日開催の前売りオッズ反映）
 
         assert "--check-jra-calendar" in raw
         assert "steps.plan.outputs.should_run == 'true'" in raw

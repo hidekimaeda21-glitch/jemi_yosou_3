@@ -2,14 +2,22 @@ name: Jemi Yosou 3 - Daily JRA Predict, Odds Refresh & Auto Settle
 
 on:
   schedule:
-    # 毎日 07:00 JST (UTC 22:00) : 前日にJRA開催があれば確定結果・払戻金収集 ＆ 全5区分自動精算 ＆ DB軽量化
+    # 毎日 07:00 JST (UTC 22:00) : 前日にJRA開催があれば確定結果・払戻金収集 ＆ 全区分自動精算 ＆ DB軽量化
     - cron: '0 22 * * *'
     # 毎日 08:30 JST (UTC 23:30) : 当日にJRA開催があれば朝の最新オッズ再取得＆EV最新化
     - cron: '30 23 * * *'
-    # 毎日 12:00 JST (UTC 03:00) : 翌日にJRA開催があれば枠順確定後に自動収集（遅延・混雑時は断続リトライ）＆18ヶ月全確定データ再学習＆予想更新
+    # 毎日 11:00 JST (UTC 02:00) : 当日にJRA開催があれば午前オッズ最新化（cron遅延・午前購入向け）
+    - cron: '0 2 * * *'
+    # 毎日 12:00 JST (UTC 03:00) : 翌日にJRA開催があれば枠順確定後に自動収集＆18ヶ月再学習＆予想更新（当日発走済みレースはロック保持）
     - cron: '0 3 * * *'
-    # 毎日 13:00 JST (UTC 04:00) : 当日にJRA開催があれば午後（9R〜12R・WIN5発走前）オッズ最新化
-    - cron: '0 4 * * *'
+    # 毎日 12:30 JST (UTC 03:30) : 当日にJRA開催があれば昼オッズ最新化（未発走レースのみ更新）
+    - cron: '30 3 * * *'
+    # 毎日 13:20 JST (UTC 04:20) : 当日にJRA開催があれば9R（14:00発走）・WIN5締切直前オッズ最新化
+    - cron: '20 4 * * *'
+    # 毎日 14:05 JST (UTC 05:05) : 当日にJRA開催があれば10R〜12R（メイン11R発走前）オッズ最新化（発走済9Rは自動ロック）
+    - cron: '5 5 * * *'
+    # 毎日 21:00 JST (UTC 12:00) : 翌日にJRA開催があれば前売り発売後の夜間オッズ反映（未発売→実オッズへ即時切替）
+    - cron: '0 12 * * *'
 
   workflow_dispatch:
     inputs:
@@ -134,6 +142,11 @@ jobs:
             esac
           fi
 
+          # 手動入力された YYYYMMDD 等を安全に YYYY-MM-DD へ正規化
+          if [ -n "$DATES" ]; then
+            DATES=$(python -c "from jemi_yosou.export.weekend_pipeline import normalize_race_date; import sys; print(' '.join(normalize_race_date(x) for x in sys.argv[1].split()))" "$DATES")
+          fi
+
           SHOULD_RUN="true"
           if [ "$MODE" = "settle-performance" ] || [ "$MODE" = "backtest" ] || [ "$MODE" = "backfill-history" ] || [ "$MODE" = "db-compact" ]; then
             SHOULD_RUN="true"
@@ -193,7 +206,7 @@ jobs:
             jemi collect-range --start-date "$START_BOOT" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 36
           fi
 
-      - name: Run Jemi Yosou 3 pipeline (with intermittent retry)
+      - name: Run Jemi Yosou 3 pipeline (with intermittent retry & post-time lock)
         if: ${{ steps.plan.outputs.should_run == 'true' }}
         run: |
           MODE="${{ steps.plan.outputs.mode }}"
@@ -211,7 +224,8 @@ jobs:
           done
 
           if [ "$MODE" = "predict" ]; then
-            # 枠順発表遅延やnetkeiba混雑時は 10分間隔・最大75分 断続リトライして全レース揃ってから18ヶ月全データで再学習＆出力
+            # 枠順発表遅延やnetkeiba混雑時は 10分間隔・最大75分 断続リトライして全レース揃ってから再学習＆出力
+            # （※すでに発走済みのレースは自動的に発走前予想のままロック保護）
             jemi predict $DATE_ARGS \
               --min-race-num 9 --max-race-num 12 \
               --ev-threshold "$EV_TH" \
@@ -220,19 +234,21 @@ jobs:
               --retry-max-minutes "$RETRY_MAX_MIN" \
               --retry-interval-sec "$RETRY_INT_SEC"
           elif [ "$MODE" = "refresh-odds" ]; then
-            if [ -f "data/models/latest_sim_snapshot.pkl" ]; then
+            # スナップショットが存在し、かつ対象開催日をすべてカバーしている場合のみ高速 refresh-odds を実行
+            SNAP_OK=$(python -c "import pickle, sys; from pathlib import Path; from jemi_yosou.export.weekend_pipeline import normalize_race_date; p=Path('data/models/latest_sim_snapshot.pkl'); req={normalize_race_date(d) for d in sys.argv[1].split() if d.strip()}; ok=(p.exists() and (not req or req.issubset({normalize_race_date(d) for d in pickle.load(p.open('rb')).dates}))); print('yes' if ok else 'no')" "$DATES" 2>/dev/null || echo "no")
+            if [ "$SNAP_OK" = "yes" ]; then
               jemi refresh-odds \
                 --ev-threshold "$EV_TH" \
-                --retry-max-minutes 20 \
-                --retry-interval-sec 300
+                --retry-max-minutes 15 \
+                --retry-interval-sec 180
             else
-              echo "Snapshot not found; falling back to full predict with intermittent retry"
+              echo "Snapshot missing or outdated for dates='$DATES'; running full predict with post-time lock"
               jemi predict $DATE_ARGS \
                 --min-race-num 9 --max-race-num 12 \
                 --ev-threshold "$EV_TH" \
                 --refresh-odds \
                 --wait-until-ready \
-                --retry-max-minutes 45 \
+                --retry-max-minutes 30 \
                 --retry-interval-sec 300
             fi
           elif [ "$MODE" = "collect-results" ]; then

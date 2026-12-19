@@ -94,12 +94,12 @@ def build_sanrenpuku_box5_decision(
             hit_prob=hit_prob,
         )
 
-    if not sanrenpuku_odds:
+    if not sanrenpuku_odds or all(t.odds <= 0.0 for t in tickets):
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
             action="SKIP",
-            skip_reason="3連複オッズ未取得",
+            skip_reason="3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
             box_numbers=box5,
             tickets=[],
             total_stake_yen=0,
@@ -429,12 +429,12 @@ def build_wide_nagashi3_decision(
             hit_prob=hit_prob,
         )
 
-    if not wide_odds:
+    if not wide_odds or all(t.odds <= 0.0 for t in tickets):
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
             action="SKIP",
-            skip_reason="ワイドオッズ未取得",
+            skip_reason="ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
             box_numbers=box5,
             tickets=[],
             total_stake_yen=0,

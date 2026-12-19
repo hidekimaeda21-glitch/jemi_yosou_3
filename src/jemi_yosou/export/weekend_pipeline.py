@@ -16,10 +16,14 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import logging
 import pickle
 import re
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from itertools import combinations
 from pathlib import Path
 from typing import Any, Optional
 
@@ -68,6 +72,112 @@ from jemi_yosou.strategy.upset_strategy import (
 from jemi_yosou.strategy.win5_engine import build_win5_payload
 
 logger = logging.getLogger(__name__)
+JST = timezone(timedelta(hours=9))
+
+
+def normalize_race_date(raw_date: str) -> str:
+    """開催日文字列を 'YYYY-MM-DD' 形式へ厳密正規化する（'YYYYMMDD' や '/' 区切りにも対応）。"""
+    s = str(raw_date or "").strip()
+    if re.fullmatch(r"\d{8}", s):
+        s = f"{s[:4]}-{s[4:6]}-{s[6:8]}"
+    else:
+        s = s.replace("/", "-")
+    # ISO日付として実在することを検証
+    date.fromisoformat(s)
+    return s
+
+
+def is_race_started_or_finished(
+    race_date: str,
+    start_time: Optional[str],
+    is_finished: bool = False,
+    now_jst: Optional[datetime] = None,
+) -> tuple[bool, Optional[str]]:
+    """対象レースが既に発走時刻を過ぎている（または確定済み・過去日）か判定する。
+
+    True の場合、レース後の確定オッズによる「後出しBUY」や予想改ざんを防止するため、
+    予想・オッズ・BUY判定の再計算および上書きを完全に禁止する。
+    """
+    if is_finished:
+        return True, "確定済みレースのため予想ロック"
+
+    now = (now_jst or datetime.now(JST)).astimezone(JST)
+    norm_date = normalize_race_date(race_date)
+    today_iso = now.date().isoformat()
+
+    if norm_date < today_iso:
+        return True, f"開催終了日({norm_date})のため予想ロック"
+
+    if norm_date == today_iso:
+        st = str(start_time or "").strip()
+        m = re.match(r"^(\d{1,2}):(\d{2})$", st)
+        if m:
+            hh, mm = int(m.group(1)), int(m.group(2))
+            y, mo, d = (int(x) for x in norm_date.split("-"))
+            post_dt = datetime(y, mo, d, hh, mm, tzinfo=JST)
+            if now >= post_dt:
+                return True, f"発走時刻({hh:02d}:{mm:02d})経過済みのため予想ロック"
+        elif (now.hour, now.minute) >= (16, 30):
+            return True, "開催日全レース終了後のため予想ロック"
+
+    return False, None
+
+
+def _load_existing_output_docs(out_dir: Path) -> tuple[dict[str, dict[str, Any]], Optional[dict[str, Any]]]:
+    """既存の docs/predictions.json / docs/win5.json を読み込み、発走済みレース凍結保護用に返す。"""
+    existing_races: dict[str, dict[str, Any]] = {}
+    existing_win5: Optional[dict[str, Any]] = None
+
+    pred_path = out_dir / "predictions.json"
+    if pred_path.exists():
+        try:
+            payload = json.loads(pred_path.read_text(encoding="utf-8"))
+            if payload.get("is_production_prediction", True) is not False:
+                for r in payload.get("races", []):
+                    rid = str(r.get("race_id") or "")
+                    if rid:
+                        existing_races[rid] = r
+        except Exception as exc:
+            logger.warning("既存 predictions.json の読み込みに失敗しました（スキップ）: %s", exc)
+
+    win5_path = out_dir / "win5.json"
+    if win5_path.exists():
+        try:
+            w5 = json.loads(win5_path.read_text(encoding="utf-8"))
+            if w5.get("is_production_prediction", True) is not False:
+                existing_win5 = w5
+        except Exception as exc:
+            logger.warning("既存 win5.json の読み込みに失敗しました（スキップ）: %s", exc)
+
+    return existing_races, existing_win5
+
+
+def _freeze_new_post_race_as_skip(race_obj: dict[str, Any], lock_reason: str) -> dict[str, Any]:
+    """既存予想が存在しない発走済みレースが新規入力された場合、後出しBUYを100%禁止してSKIP固定する。"""
+    locked = copy.deepcopy(race_obj)
+    reason_msg = f"{lock_reason}（発走後の後出しBUY防止）"
+    locked["action"] = "SKIP"
+    locked["main_action"] = "SKIP"
+    locked["skip_reason"] = reason_msg
+    locked["odds_status"] = "LOCKED_POST_RACE"
+    locked["is_locked_after_post"] = True
+    locked["locked_reason"] = lock_reason
+    locked["optimal_bets"] = []
+    locked["upset_bets"] = []
+
+    wn3 = dict(locked.get("wide_nagashi3_bet") or {})
+    wn3["action"] = "SKIP"
+    wn3["skip_reason"] = reason_msg
+    wn3["expected_value"] = 0.0
+    locked["wide_nagashi3_bet"] = wn3
+
+    bl = dict(locked.get("baseline_bet") or {})
+    bl["action"] = "SKIP"
+    bl["skip_reason"] = reason_msg
+    bl["expected_value"] = 0.0
+    bl["tickets"] = []
+    locked["baseline_bet"] = bl
+    return locked
 
 
 @dataclass
@@ -161,10 +271,17 @@ def _compose_outputs_from_snapshot(
     formation_ev_threshold: float = 1.60,
     tansho_ev_threshold: float = 1.30,
     upset_ev_threshold: float = 1.50,
+    existing_races_by_id: Optional[dict[str, dict[str, Any]]] = None,
+    existing_win5_doc: Optional[dict[str, Any]] = None,
+    now_jst: Optional[datetime] = None,
+    allow_post_race_overwrite: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """MC試走スナップショットと最新オッズから互換 predictions.json / win5.json ペイロードを組み立てる。"""
     races_out: list[dict[str, Any]] = []
     win5_by_date: dict[str, list[dict[str, Any]]] = {}
+    existing_map = existing_races_by_id or {}
+    now_ref = (now_jst or datetime.now(JST)).astimezone(JST)
+    now_iso = utc_now_iso()
 
     course_patterns_map: dict[str, CoursePacePattern] = getattr(snapshot, "course_patterns", {}) or {}
     evidence_by_race: dict[str, dict[int, HorseReversalEvidence]] = (
@@ -183,6 +300,31 @@ def _compose_outputs_from_snapshot(
 
     for rid in ordered_rids:
         meta = snapshot.race_meta[rid]
+        r_date_norm = normalize_race_date(str(meta["race_date"]))
+        r_start_time = str(meta.get("start_time") or "")
+        is_fin_meta = bool(meta.get("is_finished", 0))
+
+        locked, lock_reason = is_race_started_or_finished(
+            race_date=r_date_norm,
+            start_time=r_start_time,
+            is_finished=is_fin_meta,
+            now_jst=now_ref,
+        )
+
+        # 【最重要ロック】すでに発走時刻を過ぎたレース／確定済みレースは、
+        # 既存の predictions.json に発走前予想が存在すれば1項目も再計算せずそのまま凍結保持する。
+        if locked and not allow_post_race_overwrite and rid in existing_map:
+            frozen = copy.deepcopy(existing_map[rid])
+            frozen["race_date"] = normalize_race_date(str(frozen.get("race_date") or r_date_norm))
+            frozen["is_locked_after_post"] = True
+            frozen["locked_reason"] = frozen.get("locked_reason") or lock_reason
+            if not frozen.get("odds_status"):
+                frozen["odds_status"] = "LOCKED_POST_RACE"
+            races_out.append(frozen)
+            if frozen.get("is_win5_leg"):
+                win5_by_date.setdefault(str(frozen["race_date"]), []).append(frozen)
+            continue
+
         sim = snapshot.sim_results[rid]
         l3_map = snapshot.l3_probs_by_race.get(rid, {})
         hinfo_map = snapshot.horse_info_by_race.get(rid, {})
@@ -382,19 +524,39 @@ def _compose_outputs_from_snapshot(
             "tickets": [t.to_dict() for t in (dec_wn3.tickets or preview_wn3_tickets)],
         }
 
+        # 実オッズ取得状況を明示分類（AVAILABLE / PARTIAL / PENDING_ODDS）
+        has_wide_odds = any(t.odds > 0.0 for t in preview_wn3_tickets)
+        box5_combos = (
+            {f"{a}-{b}-{c}" for a, b, c in combinations(sorted(dec_box.box_numbers), 3)}
+            if len(dec_box.box_numbers) >= 3
+            else set()
+        )
+        has_box5_odds = any(float(sanrenpuku_odds.get(c, 0.0)) > 0.0 for c in box5_combos)
+        has_tansho_odds = any(float(v) > 0.0 for v in tansho_odds.values())
+        if has_wide_odds and has_box5_odds:
+            odds_status = "AVAILABLE"
+        elif has_wide_odds or has_box5_odds or has_tansho_odds:
+            odds_status = "PARTIAL"
+        else:
+            odds_status = "PENDING_ODDS"
+
         race_obj = {
             # --- buy_sokupat_jemi2.py 必須互換キー ---
-            "race_date": str(meta["race_date"]),
+            "race_date": r_date_norm,
             "race_no": int(meta["race_num"]),
             "venue": str(meta["venue_name"]),
             "race_name": str(meta["race_name"]),
-            "start_time": str(meta.get("start_time") or ""),
+            "start_time": r_start_time,
             "rank": rank,
             "confidence": confidence,
             "action": action,
             "box_numbers": dec_box.box_numbers,
             # --- 標準メイン2本立て判定＆ワイド◎軸流し3点（900円） ---
             "main_action": main_action,
+            "odds_status": odds_status,
+            "is_locked_after_post": False,
+            "locked_reason": None,
+            "race_odds_updated_at": now_iso if odds_status != "PENDING_ODDS" else None,
             "wide_nagashi3_bet": wide_nagashi3_obj,
             # --- 拡張フィールド ---
             "race_id": rid,
@@ -424,13 +586,49 @@ def _compose_outputs_from_snapshot(
             "upset_bets": upset_bets_dicts,
             "horses": horses_json,
         }
+        # 既存予想が存在しない発走済みレースが新規に入った場合も、後出しBUYを構造的に完全禁止する
+        if locked and not allow_post_race_overwrite:
+            race_obj = _freeze_new_post_race_as_skip(race_obj, lock_reason or "発走済みのため予想ロック")
+
         races_out.append(race_obj)
         if race_obj["is_win5_leg"]:
             win5_by_date.setdefault(race_obj["race_date"], []).append(race_obj)
 
-    available_dates = sorted(set(snapshot.dates))
+    # 既存 predictions.json に含まれる直近連続開催日（例：日曜分だけ手動実行されたときの当日土曜分）は
+    # 勝手に削除せず凍結保持する（2日以上前の過去週レースは自動除外）
+    norm_snap_dates = sorted({normalize_race_date(d) for d in snapshot.dates})
+    emitted_rids = {str(r["race_id"]) for r in races_out}
+    if norm_snap_dates and existing_map and not allow_post_race_overwrite:
+        min_d = date.fromisoformat(norm_snap_dates[0])
+        max_d = date.fromisoformat(norm_snap_dates[-1])
+        keep_from = (min_d - timedelta(days=1)).isoformat()
+        keep_to = (max_d + timedelta(days=1)).isoformat()
+        for ex_rid, ex_r in existing_map.items():
+            if ex_rid in emitted_rids:
+                continue
+            try:
+                ex_date = normalize_race_date(str(ex_r.get("race_date") or ""))
+            except ValueError:
+                continue
+            if keep_from <= ex_date <= keep_to:
+                preserved = copy.deepcopy(ex_r)
+                preserved["race_date"] = ex_date
+                ex_locked, ex_reason = is_race_started_or_finished(
+                    race_date=ex_date,
+                    start_time=str(preserved.get("start_time") or ""),
+                    is_finished=False,
+                    now_jst=now_ref,
+                )
+                if ex_locked:
+                    preserved["is_locked_after_post"] = True
+                    preserved["locked_reason"] = preserved.get("locked_reason") or ex_reason
+                races_out.append(preserved)
+                if preserved.get("is_win5_leg"):
+                    win5_by_date.setdefault(ex_date, []).append(preserved)
+
+    races_out.sort(key=lambda r: (str(r["race_date"]), str(r.get("venue_code") or ""), int(r["race_no"])))
+    available_dates = sorted({str(r["race_date"]) for r in races_out} | set(norm_snap_dates))
     primary_date = available_dates[-1] if available_dates else ""
-    now_iso = utc_now_iso()
 
     # WIN5 対象開催日（日曜等、5レース揃う日を優先）
     win5_date = primary_date
@@ -438,10 +636,32 @@ def _compose_outputs_from_snapshot(
         if len(win5_by_date.get(d, [])) >= 5:
             win5_date = d
             break
-    win5_payload = build_win5_payload(
-        target_date=win5_date,
-        win5_race_objects=win5_by_date.get(win5_date, []),
+
+    # WIN5 発走済みロック：対象日の第1レース発走時刻を既に過ぎている場合、既存 win5.json を凍結維持
+    win5_races = win5_by_date.get(win5_date, [])
+    win5_leg1_time = min((str(r.get("start_time") or "") for r in win5_races if r.get("start_time")), default="")
+    win5_locked, _ = (
+        is_race_started_or_finished(
+            race_date=win5_date,
+            start_time=win5_leg1_time,
+            is_finished=False,
+            now_jst=now_ref,
+        )
+        if win5_date
+        else (False, None)
     )
+    if (
+        win5_locked
+        and not allow_post_race_overwrite
+        and existing_win5_doc is not None
+        and normalize_race_date(str(existing_win5_doc.get("target_date") or "")) == win5_date
+    ):
+        win5_payload = copy.deepcopy(existing_win5_doc)
+    else:
+        win5_payload = build_win5_payload(
+            target_date=win5_date,
+            win5_race_objects=win5_races,
+        )
 
     predictions_payload = {
         "schema_version": "3.1",
@@ -492,15 +712,21 @@ def run_weekend_prediction(
     retry_interval_seconds: float = 600.0,
     output_dir: Optional[Path] = None,
     repo: Optional[DatabaseRepository] = None,
+    now_jst: Optional[datetime] = None,
+    allow_post_race_overwrite: bool = False,
 ) -> dict[str, Any]:
     """指定開催日（複数可）の全レースをリークゼロ予測・1,000回MC試走し、互換JSONを出力する。"""
     db = repo or DatabaseRepository(settings.db_file)
     guard = FeatureRegistryGuard(settings.feature_registry_file)
     collector = NetkeibaCollector(settings, repo=db)
+    now_ref = (now_jst or datetime.now(JST)).astimezone(JST)
 
-    target_dates = sorted(set(dates))
+    target_dates = sorted({normalize_race_date(d) for d in dates if str(d).strip()})
     if not target_dates:
         raise ValueError("予測対象の開催日を1日以上指定してください。")
+
+    out_dir = output_dir or settings.docs_dir_path
+    existing_races_by_id, existing_win5_doc = _load_existing_output_docs(out_dir)
 
     # 1. 未取得レース・枠順未確定レースがあれば netkeiba から安全収集（wait_until_ready時は断続リトライ）
     if fetch_missing:
@@ -568,15 +794,25 @@ def run_weekend_prediction(
             d["start_time"] = backfilled[d["race_id"]]
         race_meta[str(d["race_id"])] = d
 
-    # 3. --refresh-odds 指定時は最新オッズを force_refresh=True で再取得
+    # 3. --refresh-odds 指定時は「未発走レースのみ」最新オッズを force_refresh=True で再取得
+    #    （発走済み・確定済みレースの確定オッズ上書きによる後出しBUYを構造的に完全禁止）
     if refresh_odds:
         for rid in target_race_ids:
-            is_fin = bool(race_meta[rid].get("is_finished", 0))
+            rm = race_meta[rid]
+            locked, lock_reason = is_race_started_or_finished(
+                race_date=str(rm["race_date"]),
+                start_time=str(rm.get("start_time") or ""),
+                is_finished=bool(rm.get("is_finished", 0)),
+                now_jst=now_ref,
+            )
+            if locked and not allow_post_race_overwrite:
+                logger.info("発走済みロックによりオッズ再取得スキップ %s: %s", rid, lock_reason)
+                continue
             try:
                 collector.collect_race_odds(
                     race_id=rid,
                     bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
-                    is_final=is_fin,
+                    is_final=False,
                     force_refresh=True,
                 )
             except Exception as exc:
@@ -775,7 +1011,7 @@ def run_weekend_prediction(
     with snap_path.open("wb") as f:
         pickle.dump(snapshot, f)
 
-    # 8. 最新オッズ読込 → 互換JSON出力
+    # 8. 最新オッズ読込 → 互換JSON出力（発走済みレースは既存凍結／後出しBUY完全禁止）
     odds_map = _load_latest_odds_for_races(db, target_race_ids)
     preds_payload, win5_payload = _compose_outputs_from_snapshot(
         snapshot=snapshot,
@@ -785,9 +1021,12 @@ def run_weekend_prediction(
         wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
+        existing_races_by_id=existing_races_by_id,
+        existing_win5_doc=existing_win5_doc,
+        now_jst=now_ref,
+        allow_post_race_overwrite=allow_post_race_overwrite,
     )
 
-    out_dir = output_dir or settings.docs_dir_path
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
     from jemi_yosou.export.performance_exporter import export_performance_history
 
@@ -796,15 +1035,19 @@ def run_weekend_prediction(
     box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")
     main_buy_count = sum(1 for r in preds_payload["races"] if r.get("main_action") == "BUY")
+    locked_count = sum(1 for r in preds_payload["races"] if r.get("is_locked_after_post"))
+    pending_odds_count = sum(1 for r in preds_payload["races"] if r.get("odds_status") == "PENDING_ODDS")
     upset_cand_count = sum(len(r.get("upset_candidates", [])) for r in preds_payload["races"])
     upset_bet_count = sum(len(r.get("upset_bets", [])) for r in preds_payload["races"])
     return {
-        "dates": target_dates,
+        "dates": preds_payload["available_dates"],
         "total_races": len(preds_payload["races"]),
         "buy_races": main_buy_count,
         "skip_races": len(preds_payload["races"]) - main_buy_count,
         "wide_nagashi3_buy_races": wn3_buy_count,
         "box5_buy_races": box5_buy_count,
+        "locked_races": locked_count,
+        "pending_odds_races": pending_odds_count,
         "upset_candidates_count": upset_cand_count,
         "upset_bets_count": upset_bet_count,
         "win5_target_date": win5_payload["target_date"],
@@ -827,11 +1070,21 @@ def refresh_live_odds_and_recompute(
     output_dir: Optional[Path] = None,
     skip_network: bool = False,
     repo: Optional[DatabaseRepository] = None,
+    now_jst: Optional[datetime] = None,
+    allow_post_race_overwrite: bool = False,
 ) -> dict[str, Any]:
-    """発走前の最新オッズのみを再取得し、キャッシュ済みMC試走確率から EV・BUY/SKIP・互換JSONを数秒で最新化する。"""
+    """発走前の未発走レースのみ最新オッズを再取得し、EV・BUY/SKIP・互換JSONを数秒で最新化する。
+
+    すでに発走時刻を過ぎたレース／確定済みレースはオッズ取得・再計算・上書きを完全にスキップし、
+    既存の predictions.json の発走前予想をそのまま凍結維持する。
+    """
     from jemi_yosou.scraper.retry_runner import run_intermittent_retry
 
     db = repo or DatabaseRepository(settings.db_file)
+    now_ref = (now_jst or datetime.now(JST)).astimezone(JST)
+    out_dir = output_dir or settings.docs_dir_path
+    existing_races_by_id, existing_win5_doc = _load_existing_output_docs(out_dir)
+
     snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
     if not snap_path.exists():
         raise FileNotFoundError(
@@ -843,21 +1096,51 @@ def refresh_live_odds_and_recompute(
         snapshot: SimulationSnapshot = pickle.load(f)
 
     race_ids = list(snapshot.sim_results.keys())
+
+    # SQLite上の最新 is_finished / start_time も確認して発走済みロック対象を厳密判定
+    if race_ids:
+        ph = ",".join("?" for _ in race_ids)
+        with db.connect() as conn:
+            for row in conn.execute(
+                f"SELECT race_id, is_finished, start_time FROM races WHERE race_id IN ({ph});",
+                race_ids,
+            ).fetchall():
+                rid_db = str(row["race_id"])
+                if rid_db in snapshot.race_meta:
+                    snapshot.race_meta[rid_db]["is_finished"] = int(row["is_finished"] or 0)
+                    if row["start_time"]:
+                        snapshot.race_meta[rid_db]["start_time"] = str(row["start_time"])
+
+    mutable_race_ids: list[str] = []
+    locked_race_ids: list[str] = []
+    for rid in race_ids:
+        rm = snapshot.race_meta[rid]
+        locked, lock_reason = is_race_started_or_finished(
+            race_date=str(rm["race_date"]),
+            start_time=str(rm.get("start_time") or ""),
+            is_finished=bool(rm.get("is_finished", 0)),
+            now_jst=now_ref,
+        )
+        if locked and not allow_post_race_overwrite:
+            locked_race_ids.append(rid)
+            logger.info("発走済みロックにより refresh-odds 対象外: %s (%s)", rid, lock_reason)
+        else:
+            mutable_race_ids.append(rid)
+
     network_reqs = 0
-    if not skip_network:
+    if not skip_network and mutable_race_ids:
         collector = NetkeibaCollector(settings, repo=db)
-        pending_ids = list(race_ids)
+        pending_ids = list(mutable_race_ids)
 
         def _fetch_pending(_attempt: int) -> tuple[bool, list[str], str]:
             nonlocal pending_ids
             still_failed: list[str] = []
             for rid in pending_ids:
-                is_fin = bool(snapshot.race_meta[rid].get("is_finished", 0))
                 try:
                     collector.collect_race_odds(
                         race_id=rid,
                         bet_types=("tansho", "fukusho", "umaren", "wide", "sanrenpuku"),
-                        is_final=is_fin,
+                        is_final=False,
                         force_refresh=True,
                     )
                 except Exception as exc:
@@ -865,7 +1148,7 @@ def refresh_live_odds_and_recompute(
                     still_failed.append(rid)
             pending_ids = still_failed
             if not still_failed:
-                return True, [], "全レースの最新オッズ取得完了"
+                return True, [], "全未発走レースの最新オッズ取得完了"
             return False, still_failed, f"未取得オッズ残 {len(still_failed)}R"
 
         run_intermittent_retry(
@@ -885,8 +1168,11 @@ def refresh_live_odds_and_recompute(
         wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
         upset_ev_threshold=upset_ev_threshold,
+        existing_races_by_id=existing_races_by_id,
+        existing_win5_doc=existing_win5_doc,
+        now_jst=now_ref,
+        allow_post_race_overwrite=allow_post_race_overwrite,
     )
-    out_dir = output_dir or settings.docs_dir_path
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
     from jemi_yosou.export.performance_exporter import export_performance_history
 
@@ -895,14 +1181,19 @@ def refresh_live_odds_and_recompute(
     box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")
     main_buy_count = sum(1 for r in preds_payload["races"] if r.get("main_action") == "BUY")
+    locked_count = sum(1 for r in preds_payload["races"] if r.get("is_locked_after_post"))
+    pending_odds_count = sum(1 for r in preds_payload["races"] if r.get("odds_status") == "PENDING_ODDS")
     upset_bet_count = sum(len(r.get("upset_bets", [])) for r in preds_payload["races"])
     return {
-        "dates": snapshot.dates,
+        "dates": preds_payload["available_dates"],
         "total_races": len(preds_payload["races"]),
         "buy_races": main_buy_count,
         "skip_races": len(preds_payload["races"]) - main_buy_count,
         "wide_nagashi3_buy_races": wn3_buy_count,
         "box5_buy_races": box5_buy_count,
+        "locked_races": locked_count,
+        "refreshed_races": len(mutable_race_ids),
+        "pending_odds_races": pending_odds_count,
         "upset_bets_count": upset_bet_count,
         "network_requests": network_reqs,
         "predictions_path": str(pred_path),

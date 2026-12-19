@@ -126,6 +126,10 @@ export interface RacePrediction {
   confidence: number
   action: 'BUY' | 'SKIP'
   main_action?: 'BUY' | 'SKIP'
+  odds_status?: 'AVAILABLE' | 'PARTIAL' | 'PENDING_ODDS' | 'LOCKED_POST_RACE' | string
+  is_locked_after_post?: boolean
+  locked_reason?: string | null
+  race_odds_updated_at?: string | null
   skip_reason: string | null
   box_numbers: number[]
   wide_nagashi3_bet?: WideNagashi3Bet
