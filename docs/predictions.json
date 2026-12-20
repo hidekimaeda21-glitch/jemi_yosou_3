@@ -6,8 +6,8 @@
   "available_dates": [
     "2026-12-20"
   ],
-  "generated_at": "2026-12-20T02:06:02.347893+00:00",
-  "odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
+  "generated_at": "2026-12-20T07:52:10.008982+00:00",
+  "odds_updated_at": "2026-12-20T07:52:10.008982+00:00",
   "ev_policy": {
     "main_strategy": "dual_wide_nagashi3_and_box5",
     "wide_nagashi3_ev_threshold": 1.2,
@@ -342,8 +342,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(14:10)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -1394,8 +1394,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(14:45)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -2032,8 +2032,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(15:20)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -2967,8 +2967,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(16:15)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -3929,8 +3929,8 @@
       "skip_reason": "期待値不足(EV=0.66 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(14:00)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -4610,8 +4610,8 @@
       "skip_reason": "期待値不足(EV=0.58 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(14:35)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -5266,8 +5266,8 @@
       "skip_reason": "期待値不足(EV=1.42 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(15:10)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -6019,8 +6019,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(16:00)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -6908,8 +6908,8 @@
       "skip_reason": "期待値不足(EV=0.73 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(14:20)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -7457,8 +7457,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(15:00)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -8413,8 +8413,8 @@
       "skip_reason": "期待値不足(EV=1.01 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(15:40)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
@@ -9208,8 +9208,8 @@
       "skip_reason": "期待値不足(EV=0.89 < 1.80)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": false,
-      "locked_reason": null,
+      "is_locked_after_post": true,
+      "locked_reason": "発走時刻(16:25)経過済みのため予想ロック",
       "race_odds_updated_at": "2026-12-20T02:06:02.347893+00:00",
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
