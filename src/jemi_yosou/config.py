@@ -41,14 +41,15 @@ class ScraperTTLConfig(BaseModel):
 
 class ScraperConfig(BaseModel):
     min_sleep_sec: float = Field(default=0.8, ge=0.5)
-    max_sleep_sec: float = Field(default=1.5, ge=0.5)
+    max_sleep_sec: float = Field(default=1.6, ge=0.5)
     timeout_sec: float = 20.0
     max_retries: int = 5
     backoff_base_sec: float = 2.0
     cooldown_429_sec: float = 30.0
+    cooldown_403_sec: float = 8.0
     user_agent: str = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     )
     ttl_seconds: ScraperTTLConfig = Field(default_factory=ScraperTTLConfig)
 

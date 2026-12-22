@@ -192,18 +192,23 @@ jobs:
           fi
 
           # 2. シード復元後またはキャッシュ復元後、DB最新日〜前日までの空白期間があれば自動で差分補充
+          #    （※403等の一時的な通信エラー時は警告ログのみで既存DBのまま次のメイン処理へ安全継続する）
           YESTERDAY=$(python -c "from datetime import datetime, timedelta, timezone; print((datetime.now(timezone(timedelta(hours=9))).date()-timedelta(days=1)).isoformat())")
           if [ "$RACE_CNT" -ge 100 ]; then
             NEXT_GAP=$(python -c "import sqlite3; from datetime import date, timedelta; c=sqlite3.connect('data/jemi_yosou.db'); mx=c.execute('SELECT MAX(race_date) FROM races WHERE is_finished=1').fetchone()[0]; print((date.fromisoformat(mx)+timedelta(days=1)).isoformat()) if mx else print('')")
             if [ -n "$NEXT_GAP" ] && [ "$NEXT_GAP" \< "$YESTERDAY" -o "$NEXT_GAP" = "$YESTERDAY" ]; then
               echo "Filling missing gap history ($NEXT_GAP to $YESTERDAY)..."
-              jemi collect-range --start-date "$NEXT_GAP" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 30
+              if ! jemi collect-range --start-date "$NEXT_GAP" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 30; then
+                echo "::warning::履歴ギャップ補完 ($NEXT_GAP 〜 $YESTERDAY) で通信エラー(403等)が発生したためスキップしました。既存DB (${RACE_CNT}件) のままメイン処理へ継続します。"
+              fi
             fi
           elif [ "${{ steps.plan.outputs.mode }}" != "backfill-history" ]; then
             # 3. キャッシュもシードも無い初回フォールバック（最小限の学習履歴を安全収集）
             START_BOOT=$(python -c "from datetime import date, timedelta; print((date.today()-timedelta(days=180)).isoformat())")
             echo "Bootstrapping initial JRA history ($START_BOOT to $YESTERDAY). For full 18 months, upload db-seed release or run mode=backfill-history."
-            jemi collect-range --start-date "$START_BOOT" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 36
+            if ! jemi collect-range --start-date "$START_BOOT" --end-date "$YESTERDAY" --min-race-num 9 --max-race-num 12 --past5 --no-odds --skip-existing --max-dates 36; then
+              echo "::warning::初回履歴ブートストラップ中に通信エラーが発生しました。取得済みデータ (${RACE_CNT}件) で後続処理へ継続します。"
+            fi
           fi
 
       - name: Run Jemi Yosou 3 pipeline (with intermittent retry & post-time lock)

@@ -149,21 +149,7 @@ def collect_range(
     if d_start > d_end:
         raise typer.BadParameter("start-date は end-date 以下を指定してください。")
 
-    # 対象年月リストを生成
-    ym_list: list[tuple[int, int]] = []
-    cur_y, cur_m = d_start.year, d_start.month
-    while (cur_y, cur_m) <= (d_end.year, d_end.month):
-        ym_list.append((cur_y, cur_m))
-        cur_m += 1
-        if cur_m > 12:
-            cur_m = 1
-            cur_y += 1
-
-    target_dates: list[str] = []
-    for y, m in ym_list:
-        for d_str in collector.fetch_kaisai_dates(y, m):
-            if start_date <= d_str <= end_date:
-                target_dates.append(d_str)
+    target_dates = collector.discover_kaisai_dates_in_range(start_date=start_date, end_date=end_date)
 
     skipped_dates = 0
     if skip_existing:
@@ -195,24 +181,35 @@ def collect_range(
         + (f" [dim](既存スキップ: {skipped_dates}日)[/dim]" if skipped_dates else "")
     )
     total_races = 0
+    failed_dates: list[str] = []
     for idx, d_str in enumerate(target_dates, start=1):
-        res = collector.collect_date(
-            race_date=d_str,
-            min_race_num=min_race_num,
-            max_race_num=max_race_num,
-            include_past5=include_past5,
-            include_odds=include_odds,
-            only_finished=True,
-            skip_already_ready=skip_existing,
-        )
-        total_races += res.races_saved
-        console.print(
-            f"  [{idx}/{len(target_dates)}] {d_str}: "
-            f"races={res.races_saved}, entries={res.entries_saved}, "
-            f"payouts={res.payouts_saved}, past={res.past_runs_saved}, "
-            f"net_req={res.network_requests}, cache={res.cache_hits}"
-        )
+        try:
+            res = collector.collect_date(
+                race_date=d_str,
+                min_race_num=min_race_num,
+                max_race_num=max_race_num,
+                include_past5=include_past5,
+                include_odds=include_odds,
+                only_finished=True,
+                skip_already_ready=skip_existing,
+            )
+            total_races += res.races_saved
+            console.print(
+                f"  [{idx}/{len(target_dates)}] {d_str}: "
+                f"races={res.races_saved}, entries={res.entries_saved}, "
+                f"payouts={res.payouts_saved}, past={res.past_runs_saved}, "
+                f"net_req={res.network_requests}, cache={res.cache_hits}"
+            )
+        except Exception as exc:
+            failed_dates.append(d_str)
+            logging.getLogger(__name__).warning("期間収集スキップ (%s): %s", d_str, exc)
+            console.print(f"  [yellow][{idx}/{len(target_dates)}] {d_str}: 一時エラーのためスキップ ({exc})[/yellow]")
 
+    if failed_dates:
+        joined = ", ".join(failed_dates)
+        console.print(
+            f"[yellow]警告: 一部開催日({len(failed_dates)}日: {joined})は通信エラー等でスキップしました。[/yellow]"
+        )
     console.print(f"[bold green]期間収集完了：合計 {total_races} レースを蓄積しました。[/bold green]")
 
 

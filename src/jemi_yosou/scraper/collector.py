@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Callable, Optional
 
 from jemi_yosou.config import Settings
@@ -115,6 +115,92 @@ class NetkeibaCollector:
             force_refresh=force_refresh,
         )
         return parse_race_list_sub(resp.decode_text(), race_date=race_date)
+
+    def _probe_kaisai_dates_directly(
+        self,
+        d_start: date,
+        d_end: date,
+        force_refresh: bool = False,
+    ) -> list[str]:
+        """calendar.html に依存せず race_list_sub.html?kaisai_date=YYYYMMDD で直接開催日を特定する。"""
+        span_days = (d_end - d_start).days + 1
+        candidate_dates: list[date] = []
+        cur = d_start
+        while cur <= d_end:
+            # 14日以内は全日確認（平日・祝日開催も完全捕捉）。長期間は土日＋祝日の多い月曜を優先プローブ
+            if span_days <= 14 or cur.weekday() in (5, 6, 0):
+                candidate_dates.append(cur)
+            cur += timedelta(days=1)
+
+        found: list[str] = []
+        for d in candidate_dates:
+            ds = d.isoformat()
+            try:
+                items = self.fetch_race_list_for_date(ds, force_refresh=force_refresh)
+                if items:
+                    found.append(ds)
+            except Exception as exc:
+                logger.warning("代替ルート(race_list_sub)での開催確認失敗 (%s): %s", ds, exc)
+        return found
+
+    def discover_kaisai_dates_in_range(
+        self,
+        start_date: str,
+        end_date: str,
+        force_refresh: bool = False,
+        direct_probe_threshold_days: int = 3,
+    ) -> list[str]:
+        """指定期間 [start_date, end_date] の JRA 開催日一覧を取得する（403時フォールバック付き）。
+
+        - 短期間（デフォルト3日以内、例: 1日のギャップ補完）は calendar.html に依存せず
+          race_list_sub.html?kaisai_date=YYYYMMDD で直接開催有無とレース一覧を同時取得する。
+        - 4日以上の期間は calendar.html を優先し、403 Forbidden 等で拒否された月のみ
+          race_list_sub.html による直接プローブへ自動フォールバックする。
+        """
+        d_start = date.fromisoformat(start_date)
+        d_end = date.fromisoformat(end_date)
+        if d_start > d_end:
+            return []
+
+        span_days = (d_end - d_start).days + 1
+        if span_days <= direct_probe_threshold_days:
+            logger.info(
+                "短期間(%d日)のため calendar.html を経由せず race_list_sub.html で直接開催確認します (%s 〜 %s)",
+                span_days,
+                start_date,
+                end_date,
+            )
+            return self._probe_kaisai_dates_directly(d_start, d_end, force_refresh=force_refresh)
+
+        ym_list: list[tuple[int, int]] = []
+        cur_y, cur_m = d_start.year, d_start.month
+        while (cur_y, cur_m) <= (d_end.year, d_end.month):
+            ym_list.append((cur_y, cur_m))
+            cur_m += 1
+            if cur_m > 12:
+                cur_m = 1
+                cur_y += 1
+
+        target_dates: list[str] = []
+        for y, m in ym_list:
+            try:
+                month_dates = self.fetch_kaisai_dates(y, m, force_refresh=force_refresh)
+                for d_str in month_dates:
+                    if start_date <= d_str <= end_date:
+                        target_dates.append(d_str)
+            except Exception as exc:
+                logger.warning(
+                    "calendar.html (%04d-%02d) 取得失敗 (%s)。race_list_sub.html 代替ルートへフォールバックします。",
+                    y,
+                    m,
+                    exc,
+                )
+                m_start = max(d_start, date(y, m, 1))
+                next_m_first = date(y + 1, 1, 1) if m == 12 else date(y, m + 1, 1)
+                m_end = min(d_end, next_m_first - timedelta(days=1))
+                target_dates.extend(self._probe_kaisai_dates_directly(m_start, m_end, force_refresh=force_refresh))
+
+        return sorted(set(target_dates))
 
     def _is_race_ready_in_db(self, race_id: str, only_finished: bool) -> bool:
         """対象レースが既にDBに必要条件（確定結果または枠順完備）付きで保存済みか確認する。"""

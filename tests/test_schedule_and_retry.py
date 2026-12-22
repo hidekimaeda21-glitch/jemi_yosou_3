@@ -447,3 +447,139 @@ class TestDailyWorkflowConfig:
         assert "steps.plan.outputs.should_run == 'true'" in raw
         assert "--wait-until-ready" in raw
         assert "jemi settle-performance" in raw
+
+    def test_weekend_predict_workflow_has_non_fatal_gap_fill_guard(self) -> None:
+        """履歴ギャップ補完(collect-range)の403等一時失敗でワークフロー全体が停止しないことを検証。"""
+        wf_path = PROJECT_ROOT / ".github" / "workflows" / "weekend_predict.yml"
+        raw = wf_path.read_text(encoding="utf-8")
+        # YAML構文が正常にパース可能であること
+        doc = yaml.safe_load(raw)
+        assert isinstance(doc, dict)
+        assert "if ! jemi collect-range --start-date \"$NEXT_GAP\"" in raw
+        assert "::warning::履歴ギャップ補完" in raw
+
+
+class TestForbidden403AndCalendarFallback:
+    """403 Forbidden 回避リトライおよび calendar.html 非依存の代替取得ルート検証。"""
+
+    def test_client_403_rotates_browser_profile_and_recovers_to_200(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert 403 in RETRYABLE_STATUS_CODES
+        repo = DatabaseRepository(tmp_path / "test_403.db")
+        cache = HttpCacheStore(repo)
+        cfg = ScraperConfig(
+            min_sleep_sec=0.5,
+            max_sleep_sec=0.5,
+            max_retries=4,
+            backoff_base_sec=1.0,
+            cooldown_403_sec=8.0,
+        )
+
+        sleep_calls: list[float] = []
+        monkeypatch.setattr("jemi_yosou.scraper.client.time.sleep", lambda s: sleep_calls.append(float(s)))
+
+        resp_403 = MagicMock(status_code=403, headers={}, content=b"Forbidden", encoding="utf-8")
+        resp_200 = MagicMock(
+            status_code=200,
+            headers={"Content-Type": "text/html; charset=utf-8"},
+            content=b"<html>recovered</html>",
+            encoding="utf-8",
+        )
+
+        session = MagicMock(spec=requests.Session)
+        session.headers = {}
+        seen_uas: list[str] = []
+
+        def _fake_get(url: str, timeout: float = 20.0, headers: dict[str, str] | None = None) -> MagicMock:
+            seen_uas.append(str(session.headers.get("User-Agent", "")))
+            assert "Accept-Language" in session.headers
+            assert "Sec-Fetch-Mode" in session.headers
+            assert headers is not None and "Referer" in headers
+            return resp_403 if len(seen_uas) == 1 else resp_200
+
+        session.get.side_effect = _fake_get
+
+        client = NetkeibaClient(cache_store=cache, config=cfg, session=session)
+        result = client.get(
+            "https://race.netkeiba.com/top/calendar.html?year=2026&month=12",
+            cache_type="calendar",
+        )
+        assert result.status_code == 200
+        assert result.decode_text() == "<html>recovered</html>"
+        assert client.stats.network_requests == 2
+        assert client.stats.retries == 1
+        # 403 後に別ブラウザプロファイルへ切り替わり、クールダウン待機(>=8秒)が入ったこと
+        assert len(seen_uas) == 2
+        assert seen_uas[0] != seen_uas[1]
+        assert any(s >= 8.0 for s in sleep_calls)
+
+    def test_discover_kaisai_dates_short_span_bypasses_calendar_html(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """1〜3日間の短期間ギャップ補充は calendar.html を呼ばず race_list_sub.html で直接判定すること。"""
+        repo = DatabaseRepository(tmp_path / "short_span.db")
+        collector = NetkeibaCollector(settings=Settings(), repo=repo)
+
+        def _forbid_calendar(_y: int, _m: int, **_kw: Any) -> list[str]:
+            raise AssertionError("短期間では calendar.html を呼んではいけない")
+
+        dummy_item = RaceListItem(
+            race_id="202606050611",
+            race_date="2026-12-20",
+            venue_code="06",
+            venue_name="中山",
+            race_num=11,
+            race_name="ディセンバーS",
+            surface="turf",
+            distance=1800,
+            field_size=16,
+            grade_class="OP",
+            class_level=7,
+            is_win5_leg=True,
+            is_finished=True,
+        )
+        monkeypatch.setattr(collector, "fetch_kaisai_dates", _forbid_calendar)
+        monkeypatch.setattr(
+            collector,
+            "fetch_race_list_for_date",
+            lambda ds, **_kw: [dummy_item] if ds == "2026-12-20" else [],
+        )
+
+        found = collector.discover_kaisai_dates_in_range("2026-12-20", "2026-12-20")
+        assert found == ["2026-12-20"]
+
+    def test_discover_kaisai_dates_falls_back_to_race_list_sub_on_calendar_403(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """4日以上の期間で calendar.html が 403 失敗しても代替ルートで安全に開催日を取得できること。"""
+        repo = DatabaseRepository(tmp_path / "fallback_403.db")
+        collector = NetkeibaCollector(settings=Settings(), repo=repo)
+
+        def _calendar_403(y: int, m: int, **_kw: Any) -> list[str]:
+            raise RuntimeError(f"netkeibaからの取得に失敗しました: calendar {y}-{m} (403 Forbidden)")
+
+        dummy_item = RaceListItem(
+            race_id="202606050611",
+            race_date="2026-12-20",
+            venue_code="06",
+            venue_name="中山",
+            race_num=11,
+            race_name="ディセンバーS",
+            surface="turf",
+            distance=1800,
+            field_size=16,
+            grade_class="OP",
+            class_level=7,
+            is_win5_leg=True,
+            is_finished=True,
+        )
+        monkeypatch.setattr(collector, "fetch_kaisai_dates", _calendar_403)
+        monkeypatch.setattr(
+            collector,
+            "fetch_race_list_for_date",
+            lambda ds, **_kw: [dummy_item] if ds in {"2026-12-19", "2026-12-20"} else [],
+        )
+
+        found = collector.discover_kaisai_dates_in_range("2026-12-14", "2026-12-21")
+        assert found == ["2026-12-19", "2026-12-20"]
