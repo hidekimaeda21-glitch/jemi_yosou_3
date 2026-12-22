@@ -257,7 +257,11 @@ jobs:
                 --retry-interval-sec 300
             fi
           elif [ "$MODE" = "collect-results" ]; then
-            for d in $DATES; do
+            # 指定日に加え、docs/predictions.json や docs/history/ に予想が残っている未確定の過去開催日も自動補完
+            EXTRA_UNSETTLED=$(python -c "from pathlib import Path; from jemi_yosou.config import load_settings; from jemi_yosou.db.repository import DatabaseRepository; from jemi_yosou.export.performance_exporter import find_unsettled_prediction_dates; s=load_settings(); print(' '.join(find_unsettled_prediction_dates(s.docs_dir_path, DatabaseRepository(s.db_file))))" 2>/dev/null || true)
+            ALL_COLLECT_DATES=$(python -c "import sys; print(' '.join(sorted({x for x in sys.argv[1].split() if x.strip()})))" "$DATES $EXTRA_UNSETTLED")
+            echo "Collect-results target dates (including unsettled predictions): $ALL_COLLECT_DATES"
+            for d in $ALL_COLLECT_DATES; do
               jemi collect-date "$d" \
                 --min-race-num 9 --max-race-num 12 \
                 --past5 --odds --only-finished \
@@ -265,7 +269,7 @@ jobs:
                 --retry-max-minutes 30 \
                 --retry-interval-sec 300
             done
-            # 確定払戻金と predictions.json / win5.json 全5区分を照合し、的中率・回収率へ自動反映
+            # 確定払戻金と predictions.json / docs/history/ / win5.json 全区分を照合し、的中率・回収率へ自動反映
             jemi settle-performance
             # キャッシュ肥大化防止のため確定済みレースの生HTMLキャッシュを自動掃除＆VACUUM
             jemi db-compact --keep-days 14

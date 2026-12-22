@@ -123,10 +123,78 @@ def compute_rank_and_confidence(
     return rank, conf
 
 
+def _is_meaningful_pre_race_prediction(race: dict[str, Any]) -> bool:
+    """発走後スキップ凍結（LOCKED_POST_RACE）ではない有効な発走前予想かどうか判定する。"""
+    return str(race.get("odds_status") or "") != "LOCKED_POST_RACE"
+
+
+def _save_daily_archives(
+    pred_dump: dict[str, Any],
+    win5_dump: dict[str, Any],
+    output_dir: Path,
+) -> None:
+    """開催日ごとの予想アーカイブを docs/history/ へ非破壊保存する（土日・3日間開催の上書き消失防止）。"""
+    history_dir = output_dir / "history"
+    history_dir.mkdir(parents=True, exist_ok=True)
+
+    races_by_date: dict[str, list[dict[str, Any]]] = {}
+    for r in pred_dump.get("races", []):
+        rd = str(r.get("race_date") or "").strip()
+        if rd:
+            races_by_date.setdefault(rd, []).append(r)
+
+    for rd, new_races in races_by_date.items():
+        arch_path = history_dir / f"predictions_{rd}.json"
+        merged_by_id: dict[str, dict[str, Any]] = {}
+        if arch_path.exists():
+            try:
+                prev = json.loads(arch_path.read_text(encoding="utf-8"))
+                if prev.get("is_production_prediction", True) is not False:
+                    for pr in prev.get("races", []):
+                        prid = str(pr.get("race_id") or "")
+                        if prid:
+                            merged_by_id[prid] = pr
+            except Exception:
+                pass
+
+        for nr in new_races:
+            nrid = str(nr.get("race_id") or "")
+            if not nrid:
+                continue
+            prev_r = merged_by_id.get(nrid)
+            # 既存アーカイブに発走前の有効予想があるのに、今回が LOCKED_POST_RACE なら絶対に上書きしない
+            if (
+                prev_r is not None
+                and _is_meaningful_pre_race_prediction(prev_r)
+                and not _is_meaningful_pre_race_prediction(nr)
+            ):
+                continue
+            merged_by_id[nrid] = nr
+
+        ordered = sorted(
+            merged_by_id.values(),
+            key=lambda x: (str(x.get("venue_code") or ""), int(x.get("race_no") or 0), str(x.get("race_id") or "")),
+        )
+        arch_doc = {
+            **pred_dump,
+            "race_date": rd,
+            "available_dates": [rd],
+            "races": ordered,
+        }
+        arch_path.write_text(json.dumps(arch_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # WIN5 アーカイブ（5レース完備の開催日ごとに保存し、土日両WIN5開催でも前日分を保持）
+    w5_date = str(win5_dump.get("target_date") or win5_dump.get("race_date") or "").strip()
+    if w5_date and win5_dump.get("is_complete_win5") and len(win5_dump.get("legs") or []) == 5:
+        w5_arch_path = history_dir / f"win5_{w5_date}.json"
+        w5_arch_path.write_text(json.dumps(win5_dump, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def export_compatible_json(
     predictions_payload: dict[str, Any],
     win5_payload: dict[str, Any],
     output_dir: Path,
+    save_daily_archives: bool = True,
 ) -> tuple[Path, Path]:
     """Pydanticスキーマ検証を通過したうえで docs/predictions.json と docs/win5.json を安全に出力する。"""
     # 出力前に厳格スキーマバリデーションを実行（欠落・型崩れを100%防止）
@@ -137,14 +205,19 @@ def export_compatible_json(
     pred_path = output_dir / "predictions.json"
     win5_path = output_dir / "win5.json"
 
+    pred_dump = validated_pred.model_dump()
+    win5_dump = validated_win5.model_dump()
+
     pred_path.write_text(
-        json.dumps(validated_pred.model_dump(), ensure_ascii=False, indent=2),
+        json.dumps(pred_dump, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     win5_path.write_text(
-        json.dumps(validated_win5.model_dump(), ensure_ascii=False, indent=2),
+        json.dumps(win5_dump, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if save_daily_archives and pred_dump.get("is_production_prediction", True):
+        _save_daily_archives(pred_dump, win5_dump, output_dir)
     return pred_path, win5_path
 
 

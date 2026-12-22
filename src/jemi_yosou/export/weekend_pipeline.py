@@ -124,21 +124,39 @@ def is_race_started_or_finished(
 
 
 def _load_existing_output_docs(out_dir: Path) -> tuple[dict[str, dict[str, Any]], Optional[dict[str, Any]]]:
-    """既存の docs/predictions.json / docs/win5.json を読み込み、発走済みレース凍結保護用に返す。"""
+    """既存の docs/history/predictions_*.json および docs/predictions.json / win5.json を読み込む。
+
+    発走前の有効予想（odds_status != 'LOCKED_POST_RACE'）を優先保持し、
+    別開催日の更新や再実行によって発走前予想が消失・後出しSKIP化されるのを防ぐ。
+    """
     existing_races: dict[str, dict[str, Any]] = {}
     existing_win5: Optional[dict[str, Any]] = None
 
-    pred_path = out_dir / "predictions.json"
-    if pred_path.exists():
+    def _merge_pred_file(path: Path) -> None:
+        if not path.exists():
+            return
         try:
-            payload = json.loads(pred_path.read_text(encoding="utf-8"))
-            if payload.get("is_production_prediction", True) is not False:
-                for r in payload.get("races", []):
-                    rid = str(r.get("race_id") or "")
-                    if rid:
-                        existing_races[rid] = r
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if payload.get("is_production_prediction", True) is False:
+                return
+            for r in payload.get("races", []):
+                rid = str(r.get("race_id") or "")
+                if not rid:
+                    continue
+                prev = existing_races.get(rid)
+                prev_ok = prev is not None and str(prev.get("odds_status") or "") != "LOCKED_POST_RACE"
+                new_ok = str(r.get("odds_status") or "") != "LOCKED_POST_RACE"
+                if prev_ok and not new_ok:
+                    continue
+                existing_races[rid] = r
         except Exception as exc:
-            logger.warning("既存 predictions.json の読み込みに失敗しました（スキップ）: %s", exc)
+            logger.warning("既存予想ファイル %s の読み込みに失敗しました（スキップ）: %s", path.name, exc)
+
+    history_dir = out_dir / "history"
+    if history_dir.exists():
+        for arch in sorted(history_dir.glob("predictions_*.json")):
+            _merge_pred_file(arch)
+    _merge_pred_file(out_dir / "predictions.json")
 
     win5_path = out_dir / "win5.json"
     if win5_path.exists():
@@ -594,15 +612,15 @@ def _compose_outputs_from_snapshot(
         if race_obj["is_win5_leg"]:
             win5_by_date.setdefault(race_obj["race_date"], []).append(race_obj)
 
-    # 既存 predictions.json に含まれる直近連続開催日（例：日曜分だけ手動実行されたときの当日土曜分）は
-    # 勝手に削除せず凍結保持する（2日以上前の過去週レースは自動除外）
+    # 既存 predictions.json / history に含まれる直近連続開催日（土日・3日間開催）は
+    # 勝手に削除せず凍結保持する（3日以上前の過去週レースは画面上から自動除外しつつ history に永続保存）
     norm_snap_dates = sorted({normalize_race_date(d) for d in snapshot.dates})
     emitted_rids = {str(r["race_id"]) for r in races_out}
     if norm_snap_dates and existing_map and not allow_post_race_overwrite:
         min_d = date.fromisoformat(norm_snap_dates[0])
         max_d = date.fromisoformat(norm_snap_dates[-1])
-        keep_from = (min_d - timedelta(days=1)).isoformat()
-        keep_to = (max_d + timedelta(days=1)).isoformat()
+        keep_from = (min_d - timedelta(days=2)).isoformat()
+        keep_to = (max_d + timedelta(days=2)).isoformat()
         for ex_rid, ex_r in existing_map.items():
             if ex_rid in emitted_rids:
                 continue

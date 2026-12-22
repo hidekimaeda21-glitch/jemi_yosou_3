@@ -99,7 +99,12 @@ class NetkeibaCollector:
         return parse_calendar_dates(resp.decode_text())
 
     def fetch_race_list_for_date(self, race_date: str, force_refresh: bool = False) -> list[RaceListItem]:
-        """指定開催日（YYYY-MM-DD）のレース一覧を取得する。"""
+        """指定開催日（YYYY-MM-DD）のレース一覧を取得する。
+
+        開催前に取得・キャッシュされた未確定(`shutuba.html`)一覧が開催終了日以降も
+        永久キャッシュとして残り続けるのを防ぐため、過去日にもかかわらず未確定レースが
+        含まれるキャッシュ応答を受け取った場合は自動で1回だけ最新を再取得する。
+        """
         ymd = race_date.replace("-", "")
         url = RACE_LIST_SUB_URL.format(ymd=ymd)
         is_past = race_date < date.today().isoformat()
@@ -114,7 +119,20 @@ class NetkeibaCollector:
             ttl_seconds=ttl,
             force_refresh=force_refresh,
         )
-        return parse_race_list_sub(resp.decode_text(), race_date=race_date)
+        items = parse_race_list_sub(resp.decode_text(), race_date=race_date)
+        if is_past and not force_refresh and resp.from_cache and items and any(not it.is_finished for it in items):
+            logger.info(
+                "過去日(%s)のレース一覧キャッシュに未確定レースが残っているため最新を再取得します。",
+                race_date,
+            )
+            resp = self.client.get(
+                url,
+                cache_type="race_list",
+                ttl_seconds=ttl,
+                force_refresh=True,
+            )
+            items = parse_race_list_sub(resp.decode_text(), race_date=race_date)
+        return items
 
     def _probe_kaisai_dates_directly(
         self,

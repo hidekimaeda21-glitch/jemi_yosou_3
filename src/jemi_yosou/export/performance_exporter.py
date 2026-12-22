@@ -132,11 +132,13 @@ def _settle_predictions_all_categories(
         if ret > 0:
             rec["hit_races"] += 1
 
+    finished_dates: set[str] = set()
     for r in races:
         rid = str(r.get("race_id") or "")
         if rid not in finished_ids:
             continue
         r_date = str(r["race_date"])
+        finished_dates.add(r_date)
 
         # 0. 【メイン①】ワイド ◎軸流し3点（300円×3点＝900円固定・wide_nagashi3_bet.action == "BUY"）
         wn3 = r.get("wide_nagashi3_bet") or {}
@@ -210,6 +212,18 @@ def _settle_predictions_all_categories(
             if u_stake > 0:
                 _add(r_date, "upset_overlay", u_stake, u_ret)
 
+    # 確定済みレースがあるにもかかわらず全区分で BUY=0（戦略的見送り / 発走後ロック等）の開催日は、
+    # 「未確定」ではなく「投資0円・見送り精算済」としてメイン2区分へ記録し date_range 漏れを防ぐ
+    dates_with_buys = {d for d, _cat in daily.keys()}
+    for d_str in sorted(finished_dates - dates_with_buys):
+        for cat_key in ("wide_nagashi3", "sanrenpuku_box5"):
+            daily[(d_str, cat_key)] = {
+                "buy_races": 0,
+                "hit_races": 0,
+                "stake_yen": 0,
+                "return_yen": 0,
+            }
+
     out: dict[tuple[str, str], dict[str, Any]] = {}
     for (d_str, cat_key), vals in daily.items():
         out[(d_str, cat_key)] = {
@@ -219,6 +233,103 @@ def _settle_predictions_all_categories(
             "source": "settled_live_prediction",
         }
     return out
+
+
+def _load_merged_prediction_races(docs_dir: Path) -> list[dict[str, Any]]:
+    """docs/history/predictions_*.json と docs/predictions.json の全本番予想レースを race_id 単位で統合する。
+
+    同一 race_id が複数ファイルにある場合、発走前の有効予想（odds_status != 'LOCKED_POST_RACE'）を
+    常に優先して採用する。
+    """
+    by_rid: dict[str, dict[str, Any]] = {}
+    candidates: list[Path] = []
+    history_dir = docs_dir / "history"
+    if history_dir.exists():
+        candidates.extend(sorted(history_dir.glob("predictions_*.json")))
+    pred_path = docs_dir / "predictions.json"
+    if pred_path.exists():
+        candidates.append(pred_path)
+
+    for path in candidates:
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if doc.get("is_production_prediction", True) is False:
+            continue
+        for r in doc.get("races", []):
+            rid = str(r.get("race_id") or "")
+            if not rid:
+                continue
+            prev = by_rid.get(rid)
+            prev_ok = prev is not None and str(prev.get("odds_status") or "") != "LOCKED_POST_RACE"
+            new_ok = str(r.get("odds_status") or "") != "LOCKED_POST_RACE"
+            if prev_ok and not new_ok:
+                continue
+            by_rid[rid] = r
+    return list(by_rid.values())
+
+
+def _load_merged_win5_docs(docs_dir: Path) -> list[dict[str, Any]]:
+    """docs/history/win5_*.json と docs/win5.json を target_date 単位で統合して返す。"""
+    by_date: dict[str, dict[str, Any]] = {}
+    candidates: list[Path] = []
+    history_dir = docs_dir / "history"
+    if history_dir.exists():
+        candidates.extend(sorted(history_dir.glob("win5_*.json")))
+    w5_path = docs_dir / "win5.json"
+    if w5_path.exists():
+        candidates.append(w5_path)
+
+    for path in candidates:
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if doc.get("is_production_prediction", True) is False:
+            continue
+        t_date = str(doc.get("target_date") or doc.get("race_date") or "").strip()
+        if t_date and len(doc.get("legs") or []) == 5:
+            by_date[t_date] = doc
+    return [by_date[d] for d in sorted(by_date.keys())]
+
+
+def find_unsettled_prediction_dates(
+    docs_dir: Path,
+    repo: DatabaseRepository,
+    today_jst: Optional[str] = None,
+) -> list[str]:
+    """予想アーカイブ（docs/predictions.json + docs/history/）にあり開催終了済みなのに
+    SQLite で未確定（is_finished=0 または未保存）の開催日一覧を昇順で返す。
+    """
+    from datetime import timedelta
+
+    jst_now = datetime.now(timezone(timedelta(hours=9)))
+    cutoff_date = today_jst or jst_now.date().isoformat()
+    races = _load_merged_prediction_races(docs_dir)
+    if not races:
+        return []
+
+    rids_by_date: dict[str, list[str]] = {}
+    for r in races:
+        rd = str(r.get("race_date") or "").strip()
+        rid = str(r.get("race_id") or "").strip()
+        if rd and rid and rd < cutoff_date:
+            rids_by_date.setdefault(rd, []).append(rid)
+
+    unsettled: list[str] = []
+    with repo.connect() as conn:
+        for rd, rids in sorted(rids_by_date.items()):
+            ph = ",".join("?" for _ in rids)
+            fin_cnt = int(
+                conn.execute(
+                    f"SELECT COUNT(*) FROM races WHERE race_id IN ({ph}) AND is_finished = 1;",
+                    rids,
+                ).fetchone()[0]
+            )
+            if fin_cnt < len(rids):
+                unsettled.append(rd)
+    return unsettled
 
 
 def _settle_win5_from_db(
@@ -294,7 +405,7 @@ def export_performance_history(
     docs_dir: Path,
     repo: Optional[DatabaseRepository] = None,
 ) -> dict[str, Any]:
-    """全5区分の日別実績を非破壊マージして `docs/performance_history.json` へ保存し、サマリーを返す。"""
+    """全区分の日別実績を非破壊マージして `docs/performance_history.json` へ保存し、サマリーを返す。"""
     docs_dir.mkdir(parents=True, exist_ok=True)
     out_path = docs_dir / "performance_history.json"
 
@@ -340,30 +451,37 @@ def export_performance_history(
         except Exception:
             pass
 
-    # 3. predictions.json / win5.json の確定済み全5区分を SQLite 実払戻金と厳密照合して反映
+    # 3. docs/history/ アーカイブ＋現行 predictions.json / win5.json の確定済み全区分を SQLite 実払戻金と厳密照合
     settled_live_keys: list[tuple[str, str]] = []
     if repo is not None:
-        pred_path = docs_dir / "predictions.json"
-        if pred_path.exists():
+        all_races = _load_merged_prediction_races(docs_dir)
+        if all_races:
             try:
-                pred_data = json.loads(pred_path.read_text(encoding="utf-8"))
-                if pred_data.get("is_production_prediction", True):
-                    live_recs = _settle_predictions_all_categories(repo, pred_data)
-                    for key, rec in live_recs.items():
-                        merged_records[key] = rec
-                        settled_live_keys.append(key)
+                live_recs = _settle_predictions_all_categories(
+                    repo,
+                    {"is_production_prediction": True, "races": all_races},
+                )
+                for key, rec in live_recs.items():
+                    existing = merged_records.get(key)
+                    # 既に同日・同区分に本番購入(buy_races > 0)の確定記録がある場合、0件見送りでは絶対に上書きしない
+                    if (
+                        existing
+                        and existing.get("source") == "settled_live_prediction"
+                        and int(existing.get("buy_races", 0)) > 0
+                        and int(rec.get("buy_races", 0)) == 0
+                    ):
+                        continue
+                    merged_records[key] = rec
+                    settled_live_keys.append(key)
             except Exception:
                 pass
 
-        win5_path = docs_dir / "win5.json"
-        if win5_path.exists():
+        for w5_data in _load_merged_win5_docs(docs_dir):
             try:
-                w5_data = json.loads(win5_path.read_text(encoding="utf-8"))
-                if w5_data.get("is_production_prediction", True):
-                    w5_recs = _settle_win5_from_db(repo, w5_data, preset_key="middle")
-                    for key, rec in w5_recs.items():
-                        merged_records[key] = rec
-                        settled_live_keys.append(key)
+                w5_recs = _settle_win5_from_db(repo, w5_data, preset_key="middle")
+                for key, rec in w5_recs.items():
+                    merged_records[key] = rec
+                    settled_live_keys.append(key)
             except Exception:
                 pass
 

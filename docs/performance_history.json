@@ -1,9 +1,9 @@
 {
   "schema_version": "3.0",
-  "generated_at": "2026-12-16T15:56:56.337919+00:00",
+  "generated_at": "2026-12-22T11:28:07.936699+00:00",
   "date_range": [
     "2026-09-05",
-    "2026-12-13"
+    "2026-12-20"
   ],
   "categories": [
     {
@@ -1297,6 +1297,78 @@
     },
     {
       "date": "2026-12-13",
+      "category": "win5_middle",
+      "buy_races": 1,
+      "hit_races": 0,
+      "stake_yen": 3200,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "sanrenpuku_box5",
+      "buy_races": 0,
+      "hit_races": 0,
+      "stake_yen": 0,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-19",
+      "category": "wide_nagashi3",
+      "buy_races": 0,
+      "hit_races": 0,
+      "stake_yen": 0,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
+      "category": "quant_formation",
+      "buy_races": 7,
+      "hit_races": 0,
+      "stake_yen": 1900,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
+      "category": "quant_wide",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 7000,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
+      "category": "sanrenpuku_box5",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 4000,
+      "return_yen": 700,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
+      "category": "upset_overlay",
+      "buy_races": 8,
+      "hit_races": 0,
+      "stake_yen": 3300,
+      "return_yen": 0,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
+      "category": "wide_nagashi3",
+      "buy_races": 6,
+      "hit_races": 2,
+      "stake_yen": 5400,
+      "return_yen": 4050,
+      "source": "settled_live_prediction"
+    },
+    {
+      "date": "2026-12-20",
       "category": "win5_middle",
       "buy_races": 1,
       "hit_races": 0,
