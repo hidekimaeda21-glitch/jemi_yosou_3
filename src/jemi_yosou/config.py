@@ -63,15 +63,24 @@ class Layer2VisualConfig(BaseModel):
 
 
 class SimulationConfig(BaseModel):
-    n_trials: int = 1000
+    n_trials: int = 5000
     random_seed: int = 42
+
+
+class ProjectConfig(BaseModel):
+    name: str = "jemi_yosou_3"
+    version: str = "3.2.0"
+    timezone: str = "Asia/Tokyo"
 
 
 class StrategyConfig(BaseModel):
     ev_buy_threshold: float = 1.15
+    wide_nagashi3_ev_threshold: float = 1.20
+    wide_nagashi3_unit_yen: int = 300
+    sanrenpuku_box5_ev_threshold: float = 1.10
     baseline_box_size: int = 5
     baseline_box_cost_yen: int = 1000
-    min_valid_runners: int = 6
+    min_valid_runners: int = 8
     exclude_newcomer_races: bool = True
     exclude_obstacle_races: bool = True
 
@@ -84,6 +93,7 @@ class AuditConfig(BaseModel):
 
 class Settings(BaseModel):
     project_root: Path = Field(default_factory=find_project_root)
+    project: ProjectConfig = Field(default_factory=ProjectConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
     scraper: ScraperConfig = Field(default_factory=ScraperConfig)
     layer2_visual: Layer2VisualConfig = Field(default_factory=Layer2VisualConfig)
@@ -94,6 +104,10 @@ class Settings(BaseModel):
     def resolve_path(self, rel_or_abs: str) -> Path:
         p = Path(rel_or_abs)
         return p if p.is_absolute() else (self.project_root / p).resolve()
+
+    @property
+    def project_version(self) -> str:
+        return self.project.version
 
     @property
     def db_file(self) -> Path:
@@ -128,6 +142,7 @@ def load_settings(
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return Settings(
         project_root=root,
+        project=ProjectConfig(**raw.get("project", {})),
         paths=PathsConfig(**raw.get("paths", {})),
         scraper=ScraperConfig(**raw.get("scraper", {})),
         layer2_visual=Layer2VisualConfig(**raw.get("layer2_visual", {})),

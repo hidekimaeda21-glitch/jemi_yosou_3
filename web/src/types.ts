@@ -100,6 +100,7 @@ export interface WideNagashi3Bet {
   points: number
   unit_yen: number
   cost_yen: number
+  torigami_guarded?: boolean
   expected_value: number
   hit_prob: number
   ev_threshold?: number
@@ -279,8 +280,18 @@ export interface ShapRow {
   direction_corr: number;
 }
 
+export interface DualMainStrategyMeta {
+  strategy: string
+  ev_threshold: number
+  label: string
+  unit_yen: number
+  points: number
+  stake_per_race_yen: number
+}
+
 export interface BacktestReport {
   schema_version: string;
+  model_version?: string;
   walk_forward_summary: {
     granularity?: "monthly" | "daily";
     test_start_month: string;
@@ -291,22 +302,27 @@ export interface BacktestReport {
     oos_date_range: [string, string]
     oos_races: number
     oos_rows: number
+    n_trials?: number
+    min_runners?: number
     odds_coverage: Record<string, number>
-    dual_main_strategies?: Record<
-      string,
-      {
-        label: string
-        buy_races: number
-        hit_races: number
-        hit_rate: number
-        total_stake_yen: number
-        total_return_yen: number
-        net_profit_yen: number
-        roi_pct: number
-        max_drawdown_yen: number
-        max_losing_streak: number
-      }
-    >
+    l4_extension_policy?: Record<string, unknown>
+    dual_main_strategies?:
+      | DualMainStrategyMeta[]
+      | Record<
+          string,
+          {
+            label: string
+            buy_races: number
+            hit_races: number
+            hit_rate: number
+            total_stake_yen: number
+            total_return_yen: number
+            net_profit_yen: number
+            roi_pct: number
+            max_drawdown_yen: number
+            max_losing_streak: number
+          }
+        >
   }
   folds: Array<{
     fold: number;
@@ -355,11 +371,17 @@ export interface PerformanceDailyRecord {
   hit_races: number;
   stake_yen: number;
   return_yen: number;
+  refund_yen?: number;
+  status?: string;
   source?: string;
+  archive_file?: string;
+  settled_race_ids?: string[];
+  model_version?: string;
 }
 
 export interface PerformanceHistoryDocument {
   schema_version: string;
+  model_version?: string;
   generated_at: string;
   date_range: string[];
   categories: PerformanceCategorySpec[];

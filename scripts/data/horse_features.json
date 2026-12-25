@@ -1,9 +1,0 @@
-{
-  "schema_version": "3.0",
-  "description": "Layer 2 人間による映像定性DB（タイムディケイ：60日以内100% / 61〜90日50% / 91日以降0%）",
-  "decay_policy": {
-    "full_weight_days": 60,
-    "half_weight_days": 90
-  },
-  "entries": []
-}

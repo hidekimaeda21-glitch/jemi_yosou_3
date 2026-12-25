@@ -40,7 +40,7 @@ class VisualNoteCreateRequest(BaseModel):
 
 
 class RefreshOddsRequest(BaseModel):
-    box_ev_threshold: float = 1.80
+    box_ev_threshold: float = 1.10
     wide_ev_threshold: float = 1.25
     upset_ev_threshold: float = 1.50
     skip_network: bool = False

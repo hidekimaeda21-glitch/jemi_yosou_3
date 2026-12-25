@@ -5,6 +5,7 @@ interface Props {
   horses: HorsePrediction[]
   expectedPace: string
   paceDist: { SLOW: number; MIDDLE: number; HIGH: number }
+  nTrials?: number
 }
 
 const FRAME_COLORS: Record<number, { bg: string; fg: string; stroke: string }> = {
@@ -26,7 +27,7 @@ const PACE_LABELS: Record<string, string> = {
   HIGH: 'ハイペース想定',
 }
 
-export const PaceMapSvg: React.FC<Props> = ({ horses, expectedPace, paceDist }) => {
+export const PaceMapSvg: React.FC<Props> = ({ horses, expectedPace, paceDist, nTrials }) => {
   const width = 620
   const height = 210
   const padL = 44
@@ -47,7 +48,7 @@ export const PaceMapSvg: React.FC<Props> = ({ horses, expectedPace, paceDist }) 
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
-          1,000回MC 想定ペース分布：{PACE_LABELS[expectedPace] || expectedPace}
+          {(nTrials ?? 5000).toLocaleString()}回MC 想定ペース分布：{PACE_LABELS[expectedPace] || expectedPace}
         </span>
         <span className="section-sub mono">
           S {slowPct}% / M {midPct}% / H {highPct}%

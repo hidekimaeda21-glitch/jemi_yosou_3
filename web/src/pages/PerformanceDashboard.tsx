@@ -33,25 +33,25 @@ const FALLBACK_CATEGORIES: PerformanceCategorySpec[] = [
     key: 'wide_nagashi3',
     label: '【メイン①】ワイド◎軸流し3点（900円・EV≧1.20）',
     group: 'メイン2本立て',
-    description: 'L4最終複勝率1位軸→2〜4位の3点流し（300円×3点＝900円固定・EV≧1.20）',
+    description: '安定収益の柱：L3基礎複勝上位4頭（◎→○▲△）× L4 MC（5,000回）同時EV≧1.20・トリガミ回避配分対応（計900円）',
   },
   {
     key: 'sanrenpuku_box5',
-    label: '【メイン②】3連複5頭BOX（1,000円・EV≧1.80）',
+    label: '【メイン②】3連複5頭BOX（1,000円・EV≧1.10）',
     group: 'メイン2本立て',
-    description: 'L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80（100円×10点＝1,000円固定）',
+    description: '高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）',
   },
   {
     key: 'quant_wide',
     label: '通常定量EV厳選（ワイド）',
     group: '定量EV厳選',
-    description: '1,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選',
+    description: '5,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選',
   },
   {
     key: 'quant_formation',
     label: '通常定量EV厳選（3連複F）',
     group: '定量EV厳選',
-    description: '1,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション',
+    description: '5,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション',
   },
   {
     key: 'upset_overlay',
@@ -96,9 +96,21 @@ function saveStartDate(val: string): void {
 
 function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): PerformanceDailyRecord[] {
   if (!backtest?.strategy_matrix?.length) return []
+  const dms = backtest.walk_forward_summary?.dual_main_strategies
+  let box5Thr = 1.1
+  if (Array.isArray(dms)) {
+    const found = dms.find((x) => x.strategy === 'sanrenpuku_box5_ev_l3_place')
+    if (found && typeof found.ev_threshold === 'number') box5Thr = found.ev_threshold
+  } else if (
+    !backtest.strategy_matrix.some(
+      (s) => s.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(s.ev_threshold - 1.1) < 1e-6,
+    )
+  ) {
+    box5Thr = 1.8
+  }
   const mapping: Array<[string, string, number]> = [
     ['wide_nagashi3', 'wide_nagashi3_ev', 1.2],
-    ['sanrenpuku_box5', 'sanrenpuku_box5_ev_l3_place', 1.8],
+    ['sanrenpuku_box5', 'sanrenpuku_box5_ev_l3_place', box5Thr],
     ['quant_wide', 'wide_ev', 1.25],
     ['quant_formation', 'sanrenpuku_formation_ev', 1.6],
   ]
@@ -117,6 +129,8 @@ function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): Perf
         stake_yen: pt.stake_yen,
         return_yen: pt.return_yen,
         source: 'walk_forward_backtest',
+        archive_file: 'backtest_report.json',
+        model_version: backtest.model_version || backtest.schema_version,
       })
     }
   }
@@ -198,7 +212,16 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
   const dailySeries = useMemo(() => {
     const byDate = new Map<
       string,
-      { date: string; buyRaces: number; hitRaces: number; stakeYen: number; returnYen: number }
+      {
+        date: string
+        buyRaces: number
+        hitRaces: number
+        stakeYen: number
+        returnYen: number
+        sources: Set<string>
+        archives: Set<string>
+        versions: Set<string>
+      }
     >()
     for (const r of activeRecords) {
       const cur = byDate.get(r.date) || {
@@ -207,11 +230,17 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
         hitRaces: 0,
         stakeYen: 0,
         returnYen: 0,
+        sources: new Set<string>(),
+        archives: new Set<string>(),
+        versions: new Set<string>(),
       }
       cur.buyRaces += r.buy_races
       cur.hitRaces += r.hit_races
       cur.stakeYen += r.stake_yen
       cur.returnYen += r.return_yen
+      if (r.source) cur.sources.add(r.source)
+      if (r.archive_file) cur.archives.add(r.archive_file)
+      if (r.model_version) cur.versions.add(r.model_version)
       byDate.set(r.date, cur)
     }
 
@@ -224,8 +253,22 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
       const dayProfit = d.returnYen - d.stakeYen
       const cumProfit = cumReturn - cumStake
       const cumRoi = cumStake > 0 ? (cumReturn / cumStake) * 100 : 0
+      const isLive = d.sources.has('settled_live_prediction')
+      const provenanceTip = [
+        `出典: ${isLive ? '本番確定精算' : 'WF検証'}`,
+        d.archives.size ? `ファイル: ${Array.from(d.archives).join(', ')}` : '',
+        d.versions.size ? `ver: ${Array.from(d.versions).join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join(' / ')
       return {
-        ...d,
+        date: d.date,
+        buyRaces: d.buyRaces,
+        hitRaces: d.hitRaces,
+        stakeYen: d.stakeYen,
+        returnYen: d.returnYen,
+        isLive,
+        provenanceTip,
         shortDate: d.date.slice(5),
         dayProfit,
         cumProfit,
@@ -538,9 +581,15 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
                 </thead>
                 <tbody>
                   {[...dailySeries].reverse().map((d) => (
-                    <tr key={d.date}>
+                    <tr key={d.date} title={d.provenanceTip}>
                       <td className="mono" style={{ fontWeight: 600 }}>
-                        {d.date}
+                        <span>{d.date}</span>{' '}
+                        <span
+                          className={`badge ${d.isLive ? 'badge-buy' : 'badge-pace-balanced'}`}
+                          style={{ fontSize: 10, padding: '1px 5px', marginLeft: 4 }}
+                        >
+                          {d.isLive ? '本番' : 'WF'}
+                        </span>
                       </td>
                       <td className="num-right mono">{d.buyRaces}</td>
                       <td className="num-right mono">{d.hitRaces}</td>

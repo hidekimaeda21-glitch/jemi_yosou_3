@@ -41,7 +41,7 @@ on:
       ev_threshold:
         description: '3連複5頭BOX BUY判定のEV閾値'
         required: false
-        default: '1.80'
+        default: '1.10'
       retry_max_minutes:
         description: '枠順遅延・混雑時の断続リトライ最大待機時間（分、デフォルト 75）'
         required: false
@@ -103,7 +103,8 @@ jobs:
           pip install -e .
 
       - name: Restore SQLite DB and simulation cache
-        uses: actions/cache@v4
+        id: cache-restore
+        uses: actions/cache/restore@v4
         with:
           path: |
             data/jemi_yosou.db
@@ -128,7 +129,7 @@ jobs:
             BF_MAX_DATES="${{ github.event.inputs.backfill_max_dates }}"
             BT_GRANULARITY="${{ github.event.inputs.backtest_granularity }}"
           else
-            EV_TH="1.80"
+            EV_TH="1.10"
             DATES=""
             RETRY_MAX_MIN="75"
             RETRY_INT_SEC="600"
@@ -299,6 +300,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.rebuild_ui == 'true' }}
         run: |
           npm --prefix web ci || npm --prefix web install --no-audit --no-fund
+          rm -rf docs/assets
           npm --prefix web run build
 
       - name: Commit and push updated docs/ for GitHub Pages
@@ -312,5 +314,39 @@ jobs:
             echo "No changes in docs/ to commit."
           else
             git commit -m "chore(predict): auto-update docs/ (${{ steps.plan.outputs.mode }}: ${{ steps.plan.outputs.dates }})"
-            git push
+            PUSH_OK=false
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+                PUSH_OK=true
+                break
+              fi
+              echo "::warning::git push attempt ${attempt}/3 failed due to remote updates. Retrying in 5s..."
+              sleep 5
+            done
+            if [ "$PUSH_OK" != "true" ]; then
+              echo "::error::git push failed after 3 attempts."
+              exit 1
+            fi
           fi
+
+      - name: Checkpoint SQLite WAL before saving cache
+        if: ${{ always() && steps.plan.outputs.should_run == 'true' }}
+        run: |
+          python - <<'PY' || true
+          import pathlib, sqlite3
+          p = pathlib.Path("data/jemi_yosou.db")
+          if p.exists():
+              conn = sqlite3.connect(str(p))
+              conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+              conn.close()
+          PY
+
+      - name: Save SQLite DB and simulation cache (only when pipeline ran)
+        if: ${{ always() && steps.plan.outputs.should_run == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/jemi_yosou.db
+            data/models/latest_sim_snapshot.pkl
+            data/models/layer3_bundle.pkl
+          key: jemi-sqlite-v3-${{ github.run_id }}

@@ -67,7 +67,11 @@ export default function App() {
       const res = await fetch('/api/refresh-odds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ box_ev_threshold: 1.8, wide_ev_threshold: 1.25, skip_network: false }),
+        body: JSON.stringify({
+          box_ev_threshold: Number(predictions?.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.1),
+          wide_ev_threshold: Number(predictions?.ev_policy?.wide_ev_threshold ?? 1.25),
+          skip_network: false,
+        }),
       })
       if (res.ok) {
         await loadAll()

@@ -583,3 +583,168 @@ class TestForbidden403AndCalendarFallback:
 
         found = collector.discover_kaisai_dates_in_range("2026-12-14", "2026-12-21")
         assert found == ["2026-12-19", "2026-12-20"]
+
+
+class TestWin5CollectorCanceledAndWorkflowHardening:
+    """H-2/H-3/H-5：WIN5払戻取得、中止レース再試行抑止、ワークフロー堅牢化、リポジトリ衛生検証。"""
+
+    def test_collect_win5_payout_and_collect_date_canceled(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        repo = DatabaseRepository(tmp_path / "win5_collect.db")
+        win5_html = """
+        <html><body>
+          <table class="Win5_Table">
+            <tr>
+              <th>的中馬番</th>
+              <td>
+                <div class="Win5_UmabanWrap">
+                  <ul><li>1</li><li>15</li><li>8</li><li>16</li><li>13</li></ul>
+                </div>
+              </td>
+            </tr>
+            <tr class="Result"><th>払戻金</th><td>620万1500円</td></tr>
+          </table>
+          <table class="win5raceresult2">
+            <tr>
+              <td><a href="../race/result.html?race_id=202606050610">中山10R</a></td>
+              <td><a href="../race/result.html?race_id=202609050611">阪神11R</a></td>
+            </tr>
+          </table>
+        </body></html>
+        """
+        mock_client = MagicMock(spec=NetkeibaClient)
+        mock_client.stats = MagicMock(cache_hits=0, network_requests=1)
+        mock_client.get.return_value = CachedResponse(
+            url="https://race.netkeiba.com/top/win5.html?date=20261220",
+            cache_type="win5_result",
+            status_code=200,
+            content_type="text/html; charset=utf-8",
+            encoding="utf-8",
+            body_bytes=win5_html.encode("utf-8"),
+            fetched_at="2026-12-21T00:00:00+00:00",
+            from_cache=False,
+        )
+
+        collector = NetkeibaCollector(settings=Settings(), repo=repo, client=mock_client)
+        # 202606050610 は確定済み、202606050612 は中止
+        items = [
+            RaceListItem(
+                race_id="202606050610",
+                race_date="2026-12-20",
+                venue_code="06",
+                venue_name="中山",
+                race_num=10,
+                race_name="北総S",
+                surface="dirt",
+                distance=1800,
+                field_size=12,
+                grade_class="3勝",
+                class_level=5.0,
+                is_win5_leg=True,
+                is_finished=True,
+                is_canceled=False,
+            ),
+            RaceListItem(
+                race_id="202606050612",
+                race_date="2026-12-20",
+                venue_code="06",
+                venue_name="中山",
+                race_num=12,
+                race_name="中止テスト",
+                surface="turf",
+                distance=1600,
+                field_size=12,
+                grade_class="2勝",
+                class_level=4.0,
+                is_win5_leg=False,
+                is_finished=False,
+                is_canceled=True,
+            ),
+        ]
+        monkeypatch.setattr(collector, "fetch_race_list_for_date", lambda *_a, **_k: items)
+
+        def _fake_result(race_id: str, race_date: str, **_kw: Any) -> tuple[int, int, int, int]:
+            repo.upsert_race(
+                {
+                    "race_id": race_id,
+                    "race_date": race_date,
+                    "venue_code": "06",
+                    "venue_name": "中山",
+                    "race_num": 10,
+                    "race_name": "北総S",
+                    "surface": "dirt",
+                    "distance": 1800,
+                    "is_win5_leg": 1,
+                    "is_finished": 1,
+                }
+            )
+            return 12, 10, 0, 0
+
+        monkeypatch.setattr(collector, "collect_race_result", _fake_result)
+
+        outcome = collector.collect_date_with_retry(
+            race_date="2026-12-20",
+            min_race_num=9,
+            max_race_num=12,
+            include_past5=False,
+            include_odds=False,
+            only_finished=True,
+            max_wait_minutes=30.0,
+            retry_interval_seconds=60.0,
+            sleep_fn=lambda _s: None,
+        )
+        assert outcome.succeeded is True
+        assert outcome.attempts == 1
+        assert outcome.value is not None
+        assert outcome.value.canceled_race_ids == ["202606050612"]
+        assert outcome.value.incomplete_race_ids == []
+        assert outcome.value.win5_payouts_saved == 1
+
+        with repo.connect() as conn:
+            w5_row = conn.execute(
+                "SELECT race_id, combination, payout_yen FROM payouts WHERE bet_type='win5';"
+            ).fetchone()
+            assert w5_row is not None
+            assert w5_row["race_id"] == "202606050610"
+            assert w5_row["combination"] == "1-15-8-16-13"
+            assert int(w5_row["payout_yen"]) == 6_201_500
+
+            canceled_row = conn.execute("SELECT race_status FROM races WHERE race_id='202606050612';").fetchone()
+            assert canceled_row["race_status"] == "CANCELED"
+
+    def test_workflows_hardened_and_repo_hygiene(self) -> None:
+        wf_raw = (PROJECT_ROOT / ".github" / "workflows" / "weekend_predict.yml").read_text(encoding="utf-8")
+        wf_doc = yaml.safe_load(wf_raw)
+        assert isinstance(wf_doc, dict)
+        assert "actions/cache/restore@v4" in wf_raw
+        assert "actions/cache/save@v4" in wf_raw
+        assert "always() && steps.plan.outputs.should_run == 'true'" in wf_raw
+        assert "git pull --rebase --autostash origin main" in wf_raw
+        assert "rm -rf docs/assets" in wf_raw
+        assert "uses: actions/cache@v4" not in wf_raw
+
+        dp_raw = (PROJECT_ROOT / ".github" / "workflows" / "deploy_pages.yml").read_text(encoding="utf-8")
+        dp_doc = yaml.safe_load(dp_raw)
+        assert isinstance(dp_doc, dict)
+        assert "build" in dp_doc["jobs"] and "deploy" in dp_doc["jobs"]
+        assert dp_doc["jobs"]["deploy"]["needs"] == "build"
+        assert "ref: main" in dp_raw
+        assert "git diff --name-only" in dp_raw
+        assert "docs/" in dp_raw
+        build_steps = [s.get("uses", "") for s in dp_doc["jobs"]["build"]["steps"]]
+        deploy_steps = [s.get("uses", "") for s in dp_doc["jobs"]["deploy"]["steps"]]
+        assert any("upload-pages-artifact" in u for u in build_steps)
+        assert not any("upload-pages-artifact" in u for u in deploy_steps)
+        assert any("deploy-pages" in u for u in deploy_steps)
+
+        # scripts/ に誤複製ディレクトリが存在しないこと
+        scripts_dir = PROJECT_ROOT / "scripts"
+        for forbidden in ("src", "docs", "web", "tests", "config", ".github", "scripts", "buy_sokupat_jemi3.py"):
+            assert not (scripts_dir / forbidden).exists(), f"scripts/{forbidden} は不要な複製です"
+
+        # docs/assets/ の全ファイルが docs/index.html から参照されていること
+        index_html = (PROJECT_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        for asset in (PROJECT_ROOT / "docs" / "assets").iterdir():
+            if asset.is_file():
+                assert asset.name in index_html, f"docs/assets/{asset.name} は index.html から未使用です"

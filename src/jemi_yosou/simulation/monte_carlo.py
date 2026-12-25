@@ -41,7 +41,7 @@ class MonteCarloParams:
     beta_draw: float = 0.25
     beta_traffic: float = 0.30
     gumbel_scale: float = 1.0
-    beta_reversal: float = 0.22
+    beta_reversal: float = 0.0
     beta_l2_match: float = 0.20
 
     def to_dict(self) -> dict[str, float]:
@@ -71,7 +71,7 @@ class RaceSimulationResult:
     pace_summary: dict[str, Any]
 
     def estimate_combo_prob(self, bet_type: str, horse_nums: tuple[int, ...] | list[int]) -> float:
-        """1,000回試走結果から直接、単勝・複勝・馬連・ワイド・3連複の組み合わせ的中確率を算出する。"""
+        """MC試走結果から直接、単勝・複勝・馬連・ワイド・3連複の組み合わせ的中確率を算出する。"""
         idx_map = {int(hn): i for i, hn in enumerate(self.horse_nums)}
         try:
             idxs = [idx_map[int(hn)] for hn in horse_nums]
@@ -82,7 +82,8 @@ class RaceSimulationResult:
         if bet_type == "tansho" and len(idxs) == 1:
             return float(np.mean(ranks[:, idxs[0]] == 1))
         if bet_type == "fukusho" and len(idxs) == 1:
-            top_k = 3 if ranks.shape[1] >= 8 else 2
+            n_h = ranks.shape[1]
+            top_k = 3 if n_h >= 8 else (2 if n_h >= 5 else min(1, n_h))
             return float(np.mean(ranks[:, idxs[0]] <= top_k))
         if bet_type == "umaren" and len(idxs) == 2:
             hit = (ranks[:, idxs[0]] <= 2) & (ranks[:, idxs[1]] <= 2)
@@ -114,7 +115,7 @@ class Layer4MonteCarloSimulator:
         guard: FeatureRegistryGuard,
         track_bias_table: Optional[EmpiricalTrackBiasTable] = None,
         params: Optional[MonteCarloParams] = None,
-        n_trials: int = 1000,
+        n_trials: int = 5000,
         random_seed: int = 42,
     ) -> None:
         self.guard = guard
@@ -235,17 +236,18 @@ class Layer4MonteCarloSimulator:
             + gumbel_eps
         )
 
-        # 6) 1,000回すべての着順（1-indexed）をベクトル計算
+        # 6) 全試走の着順（1-indexed）をベクトル計算（uint8でメモリ・スナップショット容量を1/8圧縮）
+        rank_dtype = np.uint8 if n_horses <= 255 else np.int16
         order = np.argsort(-scores, axis=1)
-        ranks = np.empty_like(order)
+        ranks = np.empty((n_trials, n_horses), dtype=rank_dtype)
         trial_idx = np.arange(n_trials)[:, None]
-        ranks[trial_idx, order] = np.arange(1, n_horses + 1)[None, :]
+        ranks[trial_idx, order] = np.arange(1, n_horses + 1, dtype=rank_dtype)[None, :]
 
         # 7) 最終確率の直接集計（ベイズ・ラプラス平滑化で0回スパイクを防止しつつ確率和1.0/2.0/3.0を厳密保存）
         alpha_laplace = 2.0
         win_counts = np.sum(ranks == 1, axis=0, dtype=float)
         top2_counts = np.sum(ranks <= min(2, n_horses), axis=0, dtype=float)
-        place_k = min(3, n_horses)
+        place_k = 3 if n_horses >= 8 else (2 if n_horses >= 5 else min(1, n_horses))
         place_counts = np.sum(ranks <= place_k, axis=0, dtype=float)
 
         denom = float(n_trials) + alpha_laplace
@@ -315,25 +317,53 @@ def calibrate_mc_params_on_validation(
     val_l4_df: pd.DataFrame,
     val_targets_df: pd.DataFrame,
     race_meta_map: dict[str, tuple[str, str]],
+    calibration_n_trials: int = 1000,
+    course_attrition_map: Optional[dict[str, float]] = None,
+    include_reversal_candidates: bool = False,
 ) -> tuple[MonteCarloParams, dict[str, Any]]:
     """検証データ（テスト期間外）のみで Layer 4 の展開・枠順・詰まり係数と温度スケールをリークゼロ校正する。"""
     candidates = [
-        MonteCarloParams(0.0, 0.0, 0.0, 1.0),
-        MonteCarloParams(0.08, 0.15, 0.12, 0.95),
-        MonteCarloParams(0.12, 0.25, 0.18, 1.0),
-        MonteCarloParams(0.10, 0.30, 0.20, 1.05),
-        MonteCarloParams(0.15, 0.25, 0.20, 1.12),
-        MonteCarloParams(0.08, 0.20, 0.15, 1.18),
-        MonteCarloParams(0.18, 0.35, 0.25, 1.0),
+        MonteCarloParams(0.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+        MonteCarloParams(0.05, 0.10, 0.08, 1.0, 0.0, 0.0),
+        MonteCarloParams(0.08, 0.15, 0.12, 0.95, 0.0, 0.0),
+        MonteCarloParams(0.10, 0.15, 0.12, 1.05, 0.0, 0.0),
+        MonteCarloParams(0.12, 0.25, 0.18, 1.0, 0.0, 0.0),
+        MonteCarloParams(0.10, 0.20, 0.15, 1.12, 0.0, 0.0),
+        MonteCarloParams(0.08, 0.20, 0.15, 1.18, 0.0, 0.0),
     ]
+    if include_reversal_candidates:
+        candidates.extend(
+            [
+                MonteCarloParams(0.08, 0.15, 0.12, 1.0, 0.15, 0.0),
+                MonteCarloParams(0.10, 0.20, 0.15, 1.05, 0.22, 0.0),
+                MonteCarloParams(0.05, 0.10, 0.08, 1.05, 0.22, 0.0),
+            ]
+        )
     best_params = candidates[0]
     best_score = float("inf")
     trials_log: list[dict[str, Any]] = []
 
     target_keyed = val_targets_df[["race_id", "horse_id", "target_win", "target_place"]]
+    cal_trials = min(simulator.n_trials, int(calibration_n_trials))
+    cal_sim = (
+        simulator
+        if cal_trials == simulator.n_trials
+        else Layer4MonteCarloSimulator(
+            guard=simulator.guard,
+            track_bias_table=simulator.track_bias_table,
+            params=simulator.params,
+            n_trials=cal_trials,
+            random_seed=simulator.random_seed,
+        )
+    )
 
     for cand in candidates:
-        sim_df, _ = simulator.simulate_batch(val_l4_df, race_meta_map, params_override=cand)
+        sim_df, _ = cal_sim.simulate_batch(
+            val_l4_df,
+            race_meta_map,
+            params_override=cand,
+            course_attrition_map=course_attrition_map,
+        )
         merged = target_keyed.merge(sim_df, on=["race_id", "horse_id"], how="inner")
         m_win = evaluate_probabilities(
             merged["target_win"].to_numpy(),
@@ -359,4 +389,13 @@ def calibrate_mc_params_on_validation(
             best_score = score
             best_params = cand
 
-    return best_params, {"selected": best_params.to_dict(), "candidates": trials_log}
+    # 本番での L2 手動特注一致係数（校正中は該当列が無いため影響0）のみ引き継ぐ
+    final_params = MonteCarloParams(
+        beta_pace=best_params.beta_pace,
+        beta_draw=best_params.beta_draw,
+        beta_traffic=best_params.beta_traffic,
+        gumbel_scale=best_params.gumbel_scale,
+        beta_reversal=best_params.beta_reversal,
+        beta_l2_match=simulator.params.beta_l2_match,
+    )
+    return final_params, {"selected": final_params.to_dict(), "candidates": trials_log}

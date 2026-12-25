@@ -6,6 +6,7 @@ netkeibaオッズを用いて EV = P_final × Odds を算出し、閾値未満�
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Optional
@@ -14,8 +15,11 @@ import numpy as np
 
 from jemi_yosou.simulation.monte_carlo import RaceSimulationResult
 from jemi_yosou.strategy.ev_calculator import (
+    DEFAULT_EV_SHRINKAGE,
     BetTicket,
+    EvShrinkageConfig,
     RaceBetDecision,
+    compute_shrunk_ticket_ev,
     evaluate_sanrenpuku_box5_ev,
     format_combo,
 )
@@ -32,9 +36,10 @@ class StrategyConfigParams:
     umaren_min_prob: float = 0.03
     umaren_max_odds: float = 80.0
     wide_min_prob: float = 0.09
-    wide_max_odds: float = 35.0
+    wide_max_odds: float = 30.0
     sanrenpuku_min_prob: float = 0.015
     sanrenpuku_max_odds: float = 150.0
+    shrinkage: EvShrinkageConfig = DEFAULT_EV_SHRINKAGE
 
 
 def select_box5_numbers(
@@ -57,6 +62,7 @@ def build_sanrenpuku_box5_decision(
     min_runners: int = 8,
     place_probs_override: Optional[dict[int, float]] = None,
     strategy_name: str = "sanrenpuku_box5",
+    shrinkage: Optional[EvShrinkageConfig] = None,
 ) -> RaceBetDecision:
     """ベースライン戦略：3連複5頭BOX（10点×100円=1,000円固定）のBUY/SKIP判定。"""
     box5 = select_box5_numbers(sim, place_probs_override=place_probs_override)
@@ -78,6 +84,7 @@ def build_sanrenpuku_box5_decision(
         box_numbers=box5,
         sanrenpuku_odds=sanrenpuku_odds,
         unit_yen=100,
+        shrinkage=shrinkage,
     )
 
     if ev_threshold <= 0.0:
@@ -100,6 +107,19 @@ def build_sanrenpuku_box5_decision(
             strategy_name=strategy_name,
             action="SKIP",
             skip_reason="3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=hit_prob,
+        )
+
+    if any(t.odds <= 0.0 for t in tickets):
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="3連複オッズ一部未取得／取消馬含む（全10点オッズ待ち）",
             box_numbers=box5,
             tickets=[],
             total_stake_yen=0,
@@ -144,13 +164,14 @@ def build_tansho_ev_decision(
     if len(sim.horse_nums) < params.min_runners:
         return RaceBetDecision(sim.race_id, "tansho_ev", "SKIP", "頭数不足", box5, [], 0, 0.0, 0.0)
 
+    n_trials = int(sim.ranks_matrix.shape[0])
     cands: list[BetTicket] = []
     for hn, prob in zip(sim.horse_nums, sim.final_win_probs):
         combo = str(int(hn))
         odds = float(tansho_odds.get(combo, 0.0))
         if odds <= 1.0 or odds > params.tansho_max_odds or prob < params.tansho_min_prob:
             continue
-        ev = float(prob) * odds
+        _, ev = compute_shrunk_ticket_ev(float(prob), n_trials, odds, "tansho", params.shrinkage)
         if ev >= params.ev_threshold:
             cands.append(BetTicket("tansho", combo, float(prob), odds, ev, 0))
 
@@ -203,6 +224,7 @@ def build_pair_ev_decision(
 
     min_p = params.umaren_min_prob if bet_type == "umaren" else params.wide_min_prob
     max_o = params.umaren_max_odds if bet_type == "umaren" else params.wide_max_odds
+    n_trials = int(sim.ranks_matrix.shape[0])
 
     # 3着内確率上位 top_n_pool 頭で組み合わせを評価
     order = np.argsort(-sim.final_place_probs)[:top_n_pool]
@@ -217,7 +239,7 @@ def build_pair_ev_decision(
         prob = sim.estimate_combo_prob(bet_type, (a, b))
         if prob < min_p:
             continue
-        ev = prob * odds
+        _, ev = compute_shrunk_ticket_ev(float(prob), n_trials, odds, bet_type, params.shrinkage)
         if ev >= params.ev_threshold:
             cands.append(BetTicket(bet_type, combo, prob, odds, ev, 0))
 
@@ -271,6 +293,7 @@ def build_sanrenpuku_formation_ev_decision(
     order = np.argsort(-sim.final_place_probs)
     axis_set = {int(sim.horse_nums[i]) for i in order[:2]}
     pool_nums = sorted([int(sim.horse_nums[i]) for i in order[:7]])
+    n_trials = int(sim.ranks_matrix.shape[0])
 
     cands: list[BetTicket] = []
     for tri in combinations(pool_nums, 3):
@@ -283,7 +306,7 @@ def build_sanrenpuku_formation_ev_decision(
         prob = sim.estimate_combo_prob("sanrenpuku", tri)
         if prob < params.sanrenpuku_min_prob:
             continue
-        ev = prob * odds
+        _, ev = compute_shrunk_ticket_ev(float(prob), n_trials, odds, "sanrenpuku", params.shrinkage)
         if ev >= params.ev_threshold:
             cands.append(BetTicket("sanrenpuku", combo, prob, odds, ev, 100))
 
@@ -337,39 +360,117 @@ def select_wide_nagashi3_axis_and_partners(
     return axis, partners
 
 
+def _allocate_non_torigami_stakes(
+    tickets: list[BetTicket],
+    total_budget_yen: int,
+    min_unit_yen: int = 100,
+) -> Optional[list[int]]:
+    """各票の単体的中で total_budget_yen 以上を回収できる100円単位の配分を求める。"""
+    if not tickets or any(t.odds <= 1.0 for t in tickets):
+        return None
+    req = [max(min_unit_yen, int(math.ceil(total_budget_yen / t.odds / 100.0) * 100)) for t in tickets]
+    if sum(req) > total_budget_yen:
+        return None
+    stakes = list(req)
+    rem = total_budget_yen - sum(req)
+    while rem >= 100:
+        best_idx = max(range(len(tickets)), key=lambda i: (tickets[i].ev, -stakes[i]))
+        stakes[best_idx] += 100
+        rem -= 100
+    return stakes
+
+
+def apply_wide_nagashi3_torigami_guard(
+    tickets: list[BetTicket],
+    total_budget_yen: int = 900,
+    min_unit_yen: int = 100,
+) -> tuple[list[BetTicket], bool, Optional[str]]:
+    """ワイド◎軸流し3点のトリガミ防止ガード（均等維持 -> 傾斜配分 -> 低オッズ票除外＆再配分）。"""
+    if not tickets or any(t.odds <= 0.0 for t in tickets):
+        return tickets, False, None
+
+    # 均等配分で全票が投資総額以上を回収できるなら無変更
+    if all(t.odds * t.stake_yen >= total_budget_yen - 1e-9 for t in tickets):
+        return tickets, False, None
+
+    # 1) 3票を維持したまま傾斜配分でトリガミ回避を試みる
+    tilted = _allocate_non_torigami_stakes(tickets, total_budget_yen, min_unit_yen=min_unit_yen)
+    if tilted is not None:
+        adjusted = [
+            BetTicket(t.bet_type, t.combination, t.prob, t.odds, t.ev, stake) for t, stake in zip(tickets, tilted)
+        ]
+        return adjusted, True, "トリガミ回避傾斜配分"
+
+    # 2) 予算内で3票カバー不能なら低オッズ票から除外して残票へ再配分（2票→1票）
+    by_odds_desc = sorted(tickets, key=lambda t: t.odds, reverse=True)
+    for keep_k in range(len(by_odds_desc) - 1, 0, -1):
+        kept = by_odds_desc[:keep_k]
+        # 元の相手順序を維持
+        kept_set = {t.combination for t in kept}
+        ordered_kept = [t for t in tickets if t.combination in kept_set]
+        stakes_k = _allocate_non_torigami_stakes(ordered_kept, total_budget_yen, min_unit_yen=min_unit_yen)
+        if stakes_k is not None:
+            adjusted = [
+                BetTicket(t.bet_type, t.combination, t.prob, t.odds, t.ev, stake)
+                for t, stake in zip(ordered_kept, stakes_k)
+            ]
+            return adjusted, True, "トリガミ回避除外＆傾斜配分"
+
+    return [], True, "トリガミ回避不能（全票低オッズ）"
+
+
 def evaluate_wide_nagashi3_tickets(
     sim: RaceSimulationResult,
     wide_odds: dict[str, float],
     unit_yen: int = 300,
     place_probs_override: Optional[dict[int, float]] = None,
+    shrinkage: Optional[EvShrinkageConfig] = None,
+    avoid_torigami: bool = True,
 ) -> tuple[Optional[int], list[int], list[BetTicket], float, float]:
-    """ワイド ◎軸流し3点（◎→○▲△、各unit_yen円）の全3点チケット・ポートフォリオEV・MC的中率を算出する。"""
+    """ワイド ◎軸流し3点（◎→○▲△、計unit_yen×3円）のチケット・保守的ポートフォリオEV・MC的中率を算出する。"""
     axis, partners = select_wide_nagashi3_axis_and_partners(sim, place_probs_override=place_probs_override)
     if axis is None or len(partners) != 3:
         return None, [], [], 0.0, 0.0
 
-    tickets: list[BetTicket] = []
-    exp_ret = 0.0
-    total_stake = 0
+    cfg = shrinkage if shrinkage is not None else DEFAULT_EV_SHRINKAGE
+    n_trials = int(sim.ranks_matrix.shape[0])
+    raw_tickets: list[BetTicket] = []
+    partner_by_combo: dict[str, int] = {}
     for partner in partners:
         combo = format_combo((axis, partner))
         prob = sim.estimate_combo_prob("wide", (axis, partner))
         odds = float(wide_odds.get(combo, 0.0))
-        ev = prob * odds
-        tickets.append(BetTicket("wide", combo, prob, odds, ev, unit_yen))
-        exp_ret += unit_yen * ev
-        total_stake += unit_yen
+        _, ev = compute_shrunk_ticket_ev(prob, n_trials, odds, "wide", cfg)
+        raw_tickets.append(BetTicket("wide", combo, prob, odds, ev, unit_yen))
+        partner_by_combo[combo] = partner
 
-    portfolio_ev = exp_ret / max(total_stake, 1)
+    # 一部でもオッズ欠損がある場合はトリガミガードを適用せず元3票を返し、呼び出し元の欠損SKIP判定へ委ねる
+    has_missing_odds = any(t.odds <= 0.0 for t in raw_tickets)
+    if avoid_torigami and not has_missing_odds:
+        final_tickets, _, _ = apply_wide_nagashi3_torigami_guard(
+            raw_tickets,
+            total_budget_yen=unit_yen * 3,
+            min_unit_yen=100,
+        )
+    else:
+        final_tickets = raw_tickets
+
+    active_partners = [partner_by_combo[t.combination] for t in final_tickets if t.combination in partner_by_combo]
+    total_stake = sum(t.stake_yen for t in final_tickets)
+    exp_ret = sum(t.stake_yen * t.ev for t in final_tickets)
+    portfolio_ev = exp_ret / max(total_stake, 1) if final_tickets else 0.0
+
+    if not active_partners:
+        return axis, [], [], 0.0, 0.0
 
     idx_map = {int(hn): i for i, hn in enumerate(sim.horse_nums)}
     axis_in3 = sim.ranks_matrix[:, idx_map[axis]] <= 3
     any_partner_in3 = np.zeros(sim.ranks_matrix.shape[0], dtype=bool)
-    for partner in partners:
+    for partner in active_partners:
         any_partner_in3 |= sim.ranks_matrix[:, idx_map[partner]] <= 3
     hit_prob = float(np.mean(axis_in3 & any_partner_in3))
 
-    return axis, partners, tickets, portfolio_ev, hit_prob
+    return axis, active_partners, final_tickets, portfolio_ev, hit_prob
 
 
 def build_wide_nagashi3_decision(
@@ -380,8 +481,10 @@ def build_wide_nagashi3_decision(
     min_runners: int = 8,
     place_probs_override: Optional[dict[int, float]] = None,
     strategy_name: str = "wide_nagashi3_ev",
+    shrinkage: Optional[EvShrinkageConfig] = None,
+    avoid_torigami: bool = True,
 ) -> RaceBetDecision:
-    """標準メイン買い目①：ワイド ◎軸流し3点（300円×3点＝900円固定・ポートフォリオEV≧1.20）のBUY/SKIP判定。"""
+    """標準メイン買い目①：ワイド ◎軸流し3点（計900円・保守的ポートフォリオEV≧1.20・トリガミガード）のBUY/SKIP判定。"""
     box5 = select_box5_numbers(sim, place_probs_override=place_probs_override)
     if len(sim.horse_nums) < min_runners:
         return RaceBetDecision(
@@ -396,13 +499,15 @@ def build_wide_nagashi3_decision(
             hit_prob=0.0,
         )
 
-    axis, partners, tickets, portfolio_ev, hit_prob = evaluate_wide_nagashi3_tickets(
+    axis, _, tickets, portfolio_ev, hit_prob = evaluate_wide_nagashi3_tickets(
         sim=sim,
         wide_odds=wide_odds,
         unit_yen=unit_yen,
         place_probs_override=place_probs_override,
+        shrinkage=shrinkage,
+        avoid_torigami=avoid_torigami,
     )
-    if axis is None or len(tickets) != 3:
+    if axis is None:
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -417,6 +522,18 @@ def build_wide_nagashi3_decision(
 
     total_stake = sum(t.stake_yen for t in tickets)
     if ev_threshold <= 0.0:
+        if not tickets:
+            return RaceBetDecision(
+                race_id=sim.race_id,
+                strategy_name=strategy_name,
+                action="SKIP",
+                skip_reason="トリガミ回避不能（全票低オッズのため見送り）",
+                box_numbers=box5,
+                tickets=[],
+                total_stake_yen=0,
+                expected_ev=0.0,
+                hit_prob=0.0,
+            )
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -429,7 +546,7 @@ def build_wide_nagashi3_decision(
             hit_prob=hit_prob,
         )
 
-    if not wide_odds or all(t.odds <= 0.0 for t in tickets):
+    if not wide_odds or (tickets and all(t.odds <= 0.0 for t in tickets)):
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -440,6 +557,32 @@ def build_wide_nagashi3_decision(
             total_stake_yen=0,
             expected_ev=0.0,
             hit_prob=hit_prob,
+        )
+
+    if tickets and any(t.odds <= 0.0 for t in tickets):
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="ワイドオッズ一部未取得／取消馬含む（全3点オッズ待ち）",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=hit_prob,
+        )
+
+    if not tickets:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="トリガミ回避不能（全票低オッズのため見送り）",
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=0.0,
         )
 
     if portfolio_ev < ev_threshold:

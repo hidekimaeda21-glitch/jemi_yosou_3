@@ -18,7 +18,7 @@ from jemi_yosou.scraper.race_list_parser import (
     parse_calendar_dates,
     parse_race_list_sub,
 )
-from jemi_yosou.scraper.result_parser import parse_race_result
+from jemi_yosou.scraper.result_parser import parse_race_result, parse_win5_result
 from jemi_yosou.scraper.retry_runner import RetryOutcome, run_intermittent_retry
 from jemi_yosou.scraper.shutuba_parser import parse_shutuba, parse_shutuba_past5
 
@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 CALENDAR_URL = "https://race.netkeiba.com/top/calendar.html?year={year}&month={month}"
 RACE_LIST_SUB_URL = "https://race.netkeiba.com/top/race_list_sub.html?kaisai_date={ymd}"
+WIN5_RESULT_URL = "https://race.netkeiba.com/top/win5.html?date={ymd}"
 RESULT_URL = "https://race.netkeiba.com/race/result.html?race_id={race_id}"
 SHUTUBA_URL = "https://race.netkeiba.com/race/shutuba.html?race_id={race_id}"
 SHUTUBA_PAST_URL = "https://race.netkeiba.com/race/shutuba_past.html?race_id={race_id}"
@@ -69,6 +70,8 @@ class CollectSummary:
     network_requests: int = 0
     skipped_race_ids: list[str] = field(default_factory=list)
     incomplete_race_ids: list[str] = field(default_factory=list)
+    canceled_race_ids: list[str] = field(default_factory=list)
+    win5_payouts_saved: int = 0
 
     @property
     def is_complete(self) -> bool:
@@ -221,11 +224,16 @@ class NetkeibaCollector:
         return sorted(set(target_dates))
 
     def _is_race_ready_in_db(self, race_id: str, only_finished: bool) -> bool:
-        """対象レースが既にDBに必要条件（確定結果または枠順完備）付きで保存済みか確認する。"""
+        """対象レースが既にDBに必要条件（確定結果・開催中止または枠順完備）付きで保存済みか確認する。"""
         with self.repo.connect() as conn:
-            row = conn.execute("SELECT is_finished FROM races WHERE race_id = ?;", (race_id,)).fetchone()
+            row = conn.execute(
+                "SELECT is_finished, race_status FROM races WHERE race_id = ?;",
+                (race_id,),
+            ).fetchone()
             if row is None:
                 return False
+            if str(row["race_status"] or "") == "CANCELED":
+                return True
             if only_finished and int(row["is_finished"]) != 1:
                 return False
             ent_row = conn.execute(
@@ -264,10 +272,14 @@ class NetkeibaCollector:
             race_date=race_date,
             source_url=url,
         )
-        if not parsed["entries"]:
-            raise FrameNotReadyError(f"確定結果の出走馬が未反映です: {race_id}")
         if is_win5_leg is not None:
             parsed["race"]["is_win5_leg"] = int(is_win5_leg)
+        if parsed["race"].get("race_status") == "CANCELED":
+            self.repo.upsert_race(parsed["race"])
+            logger.info("開催中止レースを検出・記録しました: %s (%s)", race_id, race_date)
+            return 0, 0, 0, 0
+        if not parsed["entries"]:
+            raise FrameNotReadyError(f"確定結果の出走馬が未反映です: {race_id}")
 
         self.repo.upsert_race(parsed["race"])
         entries_n = self.repo.upsert_entries(race_id, parsed["entries"])
@@ -291,6 +303,84 @@ class NetkeibaCollector:
             odds_n = self.collect_race_odds(race_id=race_id, is_final=True, force_refresh=force_refresh)
 
         return entries_n, payouts_n, past_n, odds_n
+
+    def collect_win5_payout(self, race_date: str, force_refresh: bool = False) -> int:
+        """対象開催日のWIN5確定払戻金を netkeiba から取得し payouts(bet_type='win5') へ保存する。"""
+        ymd = race_date.replace("-", "")
+        url = WIN5_RESULT_URL.format(ymd=ymd)
+        is_past = race_date < date.today().isoformat()
+        ttl = (
+            self.settings.scraper.ttl_seconds.race_list_past
+            if is_past
+            else self.settings.scraper.ttl_seconds.race_list_upcoming
+        )
+        resp = self.client.get(
+            url,
+            cache_type="win5_result",
+            ttl_seconds=ttl,
+            force_refresh=force_refresh,
+        )
+        parsed = parse_win5_result(resp.decode_text(), race_date=race_date)
+        if (
+            is_past
+            and not force_refresh
+            and resp.from_cache
+            and not parsed["is_finished"]
+            and not parsed["is_canceled"]
+        ):
+            logger.info("過去日(%s)のWIN5結果キャッシュが未確定のため最新を再取得します。", race_date)
+            resp = self.client.get(
+                url,
+                cache_type="win5_result",
+                ttl_seconds=ttl,
+                force_refresh=True,
+            )
+            parsed = parse_win5_result(resp.decode_text(), race_date=race_date)
+
+        payouts = parsed.get("payouts") or []
+        if not payouts:
+            if parsed.get("is_carryover"):
+                logger.info("WIN5 (%s): 的中なし（キャリーオーバー）", race_date)
+            elif parsed.get("is_canceled"):
+                logger.info("WIN5 (%s): 開催中止・不成立", race_date)
+            return 0
+
+        anchor_race_id: Optional[str] = None
+        leg_ids = list(parsed.get("leg_race_ids") or [])
+        with self.repo.connect() as conn:
+            for cand_id in reversed(leg_ids):
+                row = conn.execute("SELECT race_id FROM races WHERE race_id = ?;", (cand_id,)).fetchone()
+                if row is not None:
+                    anchor_race_id = str(row["race_id"])
+                    break
+            if anchor_race_id is None:
+                row = conn.execute(
+                    """
+                    SELECT race_id FROM races
+                    WHERE race_date = ? AND is_win5_leg = 1
+                    ORDER BY race_id DESC LIMIT 1;
+                    """,
+                    (race_date,),
+                ).fetchone()
+                if row is not None:
+                    anchor_race_id = str(row["race_id"])
+            if anchor_race_id is None:
+                row = conn.execute(
+                    """
+                    SELECT race_id FROM races
+                    WHERE race_date = ?
+                    ORDER BY race_id DESC LIMIT 1;
+                    """,
+                    (race_date,),
+                ).fetchone()
+                if row is not None:
+                    anchor_race_id = str(row["race_id"])
+
+        if anchor_race_id is None:
+            logger.warning("WIN5払戻金の紐付け先race_idがDBに見つかりません: %s", race_date)
+            return 0
+
+        return self.repo.upsert_payouts(anchor_race_id, payouts)
 
     def collect_upcoming_race(
         self,
@@ -415,11 +505,40 @@ class NetkeibaCollector:
         summary.expected_races = len(targets)
 
         for it in targets:
+            if it.is_canceled:
+                self.repo.upsert_race(
+                    {
+                        "race_id": it.race_id,
+                        "race_date": race_date,
+                        "venue_code": it.venue_code,
+                        "venue_name": it.venue_name,
+                        "race_num": it.race_num,
+                        "race_name": it.race_name,
+                        "surface": it.surface,
+                        "distance": it.distance,
+                        "grade_class": it.grade_class,
+                        "class_level": it.class_level,
+                        "field_size": it.field_size,
+                        "is_win5_leg": int(it.is_win5_leg),
+                        "is_finished": 0,
+                        "race_status": "CANCELED",
+                    }
+                )
+                summary.canceled_race_ids.append(it.race_id)
+                continue
             if only_finished and not it.is_finished:
                 summary.incomplete_race_ids.append(it.race_id)
                 continue
             if skip_already_ready and self._is_race_ready_in_db(it.race_id, only_finished=only_finished):
-                summary.races_saved += 1
+                with self.repo.connect() as conn:
+                    st_row = conn.execute(
+                        "SELECT race_status FROM races WHERE race_id = ?;",
+                        (it.race_id,),
+                    ).fetchone()
+                if st_row and str(st_row["race_status"] or "") == "CANCELED":
+                    summary.canceled_race_ids.append(it.race_id)
+                else:
+                    summary.races_saved += 1
                 continue
             try:
                 if it.is_finished:
@@ -431,6 +550,15 @@ class NetkeibaCollector:
                         is_win5_leg=it.is_win5_leg,
                         force_refresh=force_refresh,
                     )
+                    if (e_n, p_n, past_n, o_n) == (0, 0, 0, 0):
+                        with self.repo.connect() as conn:
+                            st_row = conn.execute(
+                                "SELECT race_status FROM races WHERE race_id = ?;",
+                                (it.race_id,),
+                            ).fetchone()
+                        if st_row and str(st_row["race_status"] or "") == "CANCELED":
+                            summary.canceled_race_ids.append(it.race_id)
+                            continue
                     summary.races_saved += 1
                     summary.entries_saved += e_n
                     summary.payouts_saved += p_n
@@ -455,6 +583,14 @@ class NetkeibaCollector:
             except Exception as exc:
                 logger.warning("レース %s (%s) の収集をスキップしました: %s", it.race_id, race_date, exc)
                 summary.skipped_race_ids.append(it.race_id)
+
+        if any(it.is_win5_leg and it.is_finished for it in items):
+            try:
+                w5_n = self.collect_win5_payout(race_date=race_date, force_refresh=force_refresh)
+                summary.win5_payouts_saved += w5_n
+                summary.payouts_saved += w5_n
+            except Exception as exc:
+                logger.warning("WIN5払戻金の取得をスキップしました (%s): %s", race_date, exc)
 
         summary.cache_hits = self.client.stats.cache_hits
         summary.network_requests = self.client.stats.network_requests

@@ -51,10 +51,15 @@ class DatabaseRepository:
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         with self.transaction() as conn:
             conn.executescript(schema_sql)
-            # 既存DB向け冪等マイグレーション：start_time カラムがなければ追加
+            # 既存DB向け冪等マイグレーション：start_time / race_status カラムがなければ追加
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(races);").fetchall()}
             if "start_time" not in cols:
                 conn.execute("ALTER TABLE races ADD COLUMN start_time TEXT;")
+            if "race_status" not in cols:
+                conn.execute("ALTER TABLE races ADD COLUMN race_status TEXT NOT NULL DEFAULT 'UPCOMING';")
+            conn.execute(
+                "UPDATE races SET race_status = 'FINISHED' WHERE is_finished = 1 AND race_status = 'UPCOMING';"
+            )
 
     # ------------------------------------------------------------------
     # Upsert 系メソッド
@@ -66,12 +71,12 @@ class DatabaseRepository:
             race_id, race_date, venue_code, venue_name, race_num, race_name,
             start_time, surface, distance, direction, weather, track_condition,
             grade_class, class_level, field_size, is_win5_leg, is_finished,
-            source_url, updated_at
+            race_status, source_url, updated_at
         ) VALUES (
             :race_id, :race_date, :venue_code, :venue_name, :race_num, :race_name,
             :start_time, :surface, :distance, :direction, :weather, :track_condition,
             :grade_class, :class_level, :field_size, :is_win5_leg, :is_finished,
-            :source_url, :updated_at
+            :race_status, :source_url, :updated_at
         )
         ON CONFLICT(race_id) DO UPDATE SET
             race_date = COALESCE(excluded.race_date, races.race_date),
@@ -90,9 +95,16 @@ class DatabaseRepository:
             field_size = COALESCE(excluded.field_size, races.field_size),
             is_win5_leg = MAX(races.is_win5_leg, excluded.is_win5_leg),
             is_finished = MAX(races.is_finished, excluded.is_finished),
+            race_status = CASE
+                WHEN MAX(races.is_finished, excluded.is_finished) = 1 THEN 'FINISHED'
+                WHEN excluded.race_status = 'CANCELED' THEN 'CANCELED'
+                ELSE races.race_status
+            END,
             source_url = COALESCE(excluded.source_url, races.source_url),
             updated_at = excluded.updated_at;
         """
+        is_fin = int(race.get("is_finished", 0))
+        status = "FINISHED" if is_fin == 1 else str(race.get("race_status") or "UPCOMING")
         payload = {
             "race_id": race["race_id"],
             "race_date": race["race_date"],
@@ -110,7 +122,8 @@ class DatabaseRepository:
             "class_level": race.get("class_level"),
             "field_size": race.get("field_size"),
             "is_win5_leg": int(race.get("is_win5_leg", 0)),
-            "is_finished": int(race.get("is_finished", 0)),
+            "is_finished": is_fin,
+            "race_status": status,
             "source_url": race.get("source_url"),
             "updated_at": now,
         }
@@ -598,3 +611,50 @@ class DatabaseRepository:
             "min_race_date": min_d,
             "max_race_date": max_d,
         }
+
+    def load_payouts_for_races(
+        self,
+        race_ids: list[str],
+        normalize_combo: bool = True,
+        chunk_size: int = 500,
+    ) -> dict[str, dict[str, dict[str, int]]]:
+        """指定レース群の確定払戻金をチャンク分割ロードする（同着合算・組番正規化・WIN5順序保持）。"""
+        if not race_ids:
+            return {}
+        unique_ids = [str(rid) for rid in dict.fromkeys(race_ids) if str(rid)]
+        if not unique_ids:
+            return {}
+
+        payouts_map: dict[str, dict[str, dict[str, int]]] = {}
+        with self.connect() as conn:
+            for start in range(0, len(unique_ids), chunk_size):
+                chunk = unique_ids[start : start + chunk_size]
+                ph = ",".join("?" for _ in chunk)
+                rows = conn.execute(
+                    f"""
+                    SELECT race_id, bet_type, combination, payout_yen
+                    FROM payouts
+                    WHERE race_id IN ({ph});
+                    """,
+                    chunk,
+                ).fetchall()
+                for r in rows:
+                    rid_s = str(r["race_id"])
+                    bt_s = str(r["bet_type"])
+                    raw_combo = str(r["combination"])
+                    combo = (
+                        normalize_combination_str(raw_combo)
+                        if (normalize_combo and bt_s != "win5")
+                        else raw_combo.strip()
+                    )
+                    bt_dict = payouts_map.setdefault(rid_s, {}).setdefault(bt_s, {})
+                    bt_dict[combo] = bt_dict.get(combo, 0) + int(r["payout_yen"])
+        return payouts_map
+
+
+def normalize_combination_str(combo: str) -> str:
+    """組番文字列（例 '3-1-12' や '12=3'）を数値昇順ハイフン区切りへ正規化する。"""
+    parts = [p.strip() for p in str(combo).replace("=", "-").split("-") if p.strip().isdigit()]
+    if not parts:
+        return str(combo).strip()
+    return "-".join(str(x) for x in sorted(int(p) for p in parts))

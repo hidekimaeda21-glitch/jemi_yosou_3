@@ -40,8 +40,9 @@ class CalibrationComparison:
 class ProbabilityCalibrator:
     """単一ターゲット（1着 or 3着内）向けの確率キャリブレータ。"""
 
-    def __init__(self, target_sum: float = 1.0) -> None:
+    def __init__(self, target_sum: float = 1.0, jra_place_rule: bool = False) -> None:
         self.target_sum = target_sum
+        self.jra_place_rule = jra_place_rule
         self.method: CalibrationMethod = "none"
         self._platt: Optional[LogisticRegression] = None
         self._iso: Optional[IsotonicRegression] = None
@@ -77,7 +78,13 @@ class ProbabilityCalibrator:
             cal = self._iso.transform(p)
         else:
             cal = p
-        return normalize_race_probabilities(cal, race_ids=race_ids, target_sum=self.target_sum)
+        use_jra = bool(getattr(self, "jra_place_rule", False))
+        return normalize_race_probabilities(
+            cal,
+            race_ids=race_ids,
+            target_sum=self.target_sum,
+            jra_place_rule=use_jra,
+        )
 
 
 def select_best_calibrator(
@@ -87,6 +94,7 @@ def select_best_calibrator(
     cal_eval_y: np.ndarray,
     cal_eval_race_ids: np.ndarray,
     target_sum: float = 1.0,
+    jra_place_rule: bool = False,
 ) -> tuple[ProbabilityCalibrator, CalibrationComparison]:
     """キャリブレーション学習データと評価データを厳密分離して Platt / Isotonic / None を比較選択する。
 
@@ -97,7 +105,9 @@ def select_best_calibrator(
     best_loss = float("inf")
 
     for method in ("none", "platt", "isotonic"):
-        cal = ProbabilityCalibrator(target_sum=target_sum).fit_method(cal_fit_probs, cal_fit_y, method)
+        cal = ProbabilityCalibrator(target_sum=target_sum, jra_place_rule=jra_place_rule).fit_method(
+            cal_fit_probs, cal_fit_y, method
+        )
         pred_eval = cal.transform(cal_eval_probs, cal_eval_race_ids)
         m = evaluate_probabilities(cal_eval_y, pred_eval, cal_eval_race_ids)
         candidates_report[method] = {
@@ -112,7 +122,9 @@ def select_best_calibrator(
     # 選択された最良手法を cal_fit + cal_eval 全体（テスト期間外）で最終fit
     all_p = np.concatenate([cal_fit_probs, cal_eval_probs])
     all_y = np.concatenate([cal_fit_y, cal_eval_y])
-    final_cal = ProbabilityCalibrator(target_sum=target_sum).fit_method(all_p, all_y, best_method)
+    final_cal = ProbabilityCalibrator(target_sum=target_sum, jra_place_rule=jra_place_rule).fit_method(
+        all_p, all_y, best_method
+    )
     comparison = CalibrationComparison(
         selected_method=best_method,
         target_sum=target_sum,

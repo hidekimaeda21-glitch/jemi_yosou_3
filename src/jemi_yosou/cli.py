@@ -118,6 +118,10 @@ def collect_date(
     table.add_row("保存過去走レコード数", str(summary.past_runs_saved))
     table.add_row("保存オッズレコード数", str(summary.odds_saved))
     table.add_row("未確定 / スキップ", f"{len(summary.incomplete_race_ids)} / {len(summary.skipped_race_ids)}")
+    if summary.canceled_race_ids:
+        table.add_row("中止レース数", str(len(summary.canceled_race_ids)))
+    if summary.win5_payouts_saved:
+        table.add_row("WIN5払戻レコード数", str(summary.win5_payouts_saved))
     table.add_row("HTTPキャッシュヒット", str(summary.cache_hits))
     table.add_row("実ネットワーク送信数", str(summary.network_requests))
     console.print(table)
@@ -696,7 +700,7 @@ def predict(
     ),
     retry_max_minutes: float = typer.Option(75.0, "--retry-max-minutes", help="断続リトライの最大待機時間（分）"),
     retry_interval_sec: float = typer.Option(600.0, "--retry-interval-sec", help="断続リトライの間隔（秒）"),
-    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
+    ev_threshold: float = typer.Option(1.10, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
     wide_nagashi_ev_threshold: float = typer.Option(
         1.20, "--wide-nagashi-ev-threshold", help="メイン① ワイド◎軸流し3点のBUY判定EV閾値"
     ),
@@ -715,7 +719,7 @@ def predict(
     ),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
-    """【開催前日・週末ワンコマンド運用】リークゼロ予測・1,000回MC試走・EV判定・互換JSON出力を一括実行する。"""
+    """【開催前日・週末ワンコマンド運用】リークゼロ予測・5,000回MC試走・EV判定・互換JSON出力を一括実行する。"""
     from pathlib import Path
 
     from jemi_yosou.export.weekend_pipeline import run_weekend_prediction
@@ -772,7 +776,7 @@ def predict(
 
 @app.command("refresh-odds")
 def refresh_odds_cmd(
-    ev_threshold: float = typer.Option(1.80, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
+    ev_threshold: float = typer.Option(1.10, "--ev-threshold", help="メイン② 3連複5頭BOXのBUY判定EV閾値"),
     wide_nagashi_ev_threshold: float = typer.Option(
         1.20, "--wide-nagashi-ev-threshold", help="メイン① ワイド◎軸流し3点のBUY判定EV閾値"
     ),

@@ -73,7 +73,8 @@ class CompatibleRacePrediction(BaseModel):
 
 
 class CompatiblePredictionsDocument(BaseModel):
-    schema_version: str = "3.0"
+    schema_version: str = "3.2"
+    model_version: str = "3.2.0"
     prediction_mode: str = "PRODUCTION"
     is_production_prediction: bool = True
     race_date: str
@@ -86,7 +87,8 @@ class CompatiblePredictionsDocument(BaseModel):
 
 
 class CompatibleWin5Document(BaseModel):
-    schema_version: str = "3.0"
+    schema_version: str = "3.2"
+    model_version: str = "3.2.0"
     prediction_mode: str = "PRODUCTION"
     is_production_prediction: bool = True
     target_date: str

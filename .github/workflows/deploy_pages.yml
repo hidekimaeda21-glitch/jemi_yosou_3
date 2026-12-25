@@ -22,24 +22,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check whether docs/ changed since triggering workflow run
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_run" ]; then
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BASE_SHA="${{ github.event.workflow_run.head_sha }}"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          echo "Comparing workflow_run head_sha=$BASE_SHA vs main HEAD=$HEAD_SHA"
+          if [ "$HEAD_SHA" = "$BASE_SHA" ]; then
+            echo "No new commit pushed by workflow_run. Skipping GitHub Pages deploy."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"; then
+            CHANGED="$(git diff --name-only "${BASE_SHA}..${HEAD_SHA}" -- docs/)"
+            if [ -z "$CHANGED" ]; then
+              echo "No changes under docs/. Skipping GitHub Pages deploy."
+              echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Changed files under docs/:"
+            echo "$CHANGED"
+          fi
+          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Setup GitHub Pages
+        if: ${{ steps.check.outputs.should_deploy == 'true' }}
+        uses: actions/configure-pages@v5
+
+      - name: Upload docs/ artifact
+        if: ${{ steps.check.outputs.should_deploy == 'true' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'docs'
+
+  deploy:
+    needs: build
+    if: ${{ needs.build.outputs.should_deploy == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload docs/ artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: 'docs'
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

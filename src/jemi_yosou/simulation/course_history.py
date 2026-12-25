@@ -80,6 +80,48 @@ class CoursePaceHistoryAnalyzer:
 
     def __init__(self, repo: DatabaseRepository) -> None:
         self.repo = repo
+        self._rows_by_venue_surface: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        self._loaded = False
+
+    def load_all(self) -> None:
+        """確定済み3着内×コーナー通過順位ありレコードを (venue_code, surface) キーへ一括プリロードする。"""
+        by_vs: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        with self.repo.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT
+                    r.race_id, r.race_date, r.venue_code, r.surface, r.distance,
+                    r.field_size, r.track_condition,
+                    e.finish_pos, e.corner_positions, e.win_odds
+                FROM race_entries e
+                JOIN races r ON e.race_id = r.race_id
+                WHERE r.is_finished = 1
+                  AND e.finish_pos IS NOT NULL
+                  AND e.finish_pos <= 3
+                  AND e.corner_positions IS NOT NULL;
+                """
+            ).fetchall()
+        for r in rows:
+            vc = str(r["venue_code"] or "").zfill(2)
+            sf = str(r["surface"] or "unknown")
+            by_vs.setdefault((vc, sf), []).append(
+                {
+                    "race_id": str(r["race_id"]),
+                    "race_date": str(r["race_date"]),
+                    "distance": int(r["distance"]) if r["distance"] is not None else None,
+                    "field_size": r["field_size"],
+                    "track_condition": r["track_condition"],
+                    "finish_pos": r["finish_pos"],
+                    "corner_positions": r["corner_positions"],
+                    "win_odds": r["win_odds"],
+                }
+            )
+        self._rows_by_venue_surface = by_vs
+        self._loaded = True
+
+    def _ensure_preloaded(self) -> None:
+        if not self._loaded:
+            self.load_all()
 
     def analyze_course_pattern(
         self,
@@ -91,30 +133,20 @@ class CoursePaceHistoryAnalyzer:
         track_condition: Optional[str],
     ) -> CoursePacePattern:
         """対象レースと同条件（競馬場・芝ダ・距離±200m・馬場状態）の過去傾向をリークゼロ集計する。"""
+        self._ensure_preloaded()
         dist_lo = (distance - 200) if distance else 1000
         dist_hi = (distance + 200) if distance else 3600
         going_b = _going_band(track_condition)
+        vc = str(venue_code).zfill(2)
 
-        with self.repo.connect() as conn:
-            # まず厳密条件（同競馬場・同芝ダ・同距離帯・同馬場帯）で検索し、サンプル不足(8R未満)なら馬場帯を緩和
-            rows = conn.execute(
-                """
-                SELECT
-                    r.race_id, r.field_size, r.track_condition,
-                    e.finish_pos, e.corner_positions, e.win_odds
-                FROM race_entries e
-                JOIN races r ON e.race_id = r.race_id
-                WHERE r.is_finished = 1
-                  AND r.race_date < ?
-                  AND r.venue_code = ?
-                  AND r.surface = ?
-                  AND r.distance BETWEEN ? AND ?
-                  AND e.finish_pos IS NOT NULL
-                  AND e.finish_pos <= 3
-                  AND e.corner_positions IS NOT NULL;
-                """,
-                (target_race_date, str(venue_code).zfill(2), surface, dist_lo, dist_hi),
-            ).fetchall()
+        # プリロード済み配列から厳密に race_date < target_race_date かつ距離帯一致のみ抽出
+        rows = [
+            r
+            for r in self._rows_by_venue_surface.get((vc, surface), [])
+            if r["race_date"] < target_race_date
+            and r["distance"] is not None
+            and dist_lo <= r["distance"] <= dist_hi
+        ]
 
         # 馬場帯一致を優先抽出（8レース以上あれば馬場帯一致のみで集計）
         if going_b != "any":
@@ -213,28 +245,75 @@ class HorseReversalEvidenceExtractor:
         self.repo = repo
         # キャッシュ：race_id -> {horse_id: last_3f_rank}
         self._l3f_rank_cache: dict[str, dict[str, int]] = {}
-        self._loaded_ranks = False
+        # 一括プリロード：horse_id -> [(run_date, run_dict), ...]（確定race_entries優先で重複排除済み）
+        self._runs_by_horse: dict[str, list[dict[str, Any]]] = {}
+        self._loaded = False
 
-    def _ensure_l3f_ranks_loaded(self) -> None:
-        if self._loaded_ranks:
-            return
+    def load_all(self) -> None:
+        """全馬の過去走と確定済みレース内上がり3F順位を1トランザクションで一括プリロードする（N+1完全解消）。"""
+        l3f_by_race: dict[str, list[tuple[str, float]]] = {}
+        merged_by_horse_date: dict[str, dict[str, dict[str, Any]]] = {}
+
         with self.repo.connect() as conn:
-            rows = conn.execute(
+            past_rows = conn.execute(
                 """
-                SELECT e.race_id, e.horse_id, e.last_3f
+                SELECT
+                    horse_id, run_date, race_id, venue_name, surface, distance,
+                    field_size, finish_pos, last_3f, corner_positions
+                FROM horse_past_runs
+                ORDER BY horse_id, run_date ASC;
+                """
+            ).fetchall()
+            entry_rows = conn.execute(
+                """
+                SELECT
+                    e.horse_id, r.race_date AS run_date, r.race_id, r.venue_name, r.surface, r.distance,
+                    r.field_size, e.finish_pos, e.last_3f, e.corner_positions
                 FROM race_entries e
                 JOIN races r ON e.race_id = r.race_id
-                WHERE r.is_finished = 1 AND e.last_3f IS NOT NULL
-                ORDER BY e.race_id, e.last_3f ASC;
+                WHERE r.is_finished = 1
+                ORDER BY e.horse_id, r.race_date ASC;
                 """
             ).fetchall()
 
-        by_race: dict[str, list[tuple[str, float]]] = {}
-        for r in rows:
-            by_race.setdefault(str(r["race_id"]), []).append((str(r["horse_id"]), float(r["last_3f"])))
+        for r in past_rows:
+            hid = str(r["horse_id"])
+            rd = str(r["run_date"])
+            merged_by_horse_date.setdefault(hid, {})[rd] = {
+                "run_date": rd,
+                "race_id": str(r["race_id"] or ""),
+                "venue_name": r["venue_name"],
+                "surface": r["surface"],
+                "distance": r["distance"],
+                "field_size": r["field_size"],
+                "finish_pos": r["finish_pos"],
+                "last_3f": r["last_3f"],
+                "corner_positions": r["corner_positions"],
+            }
 
-        for rid, pairs in by_race.items():
-            # 同タイム同順位を考慮して上がり3F順位（1位〜）を付与
+        for r in entry_rows:
+            hid = str(r["horse_id"])
+            rd = str(r["run_date"])
+            rid = str(r["race_id"] or "")
+            l3f = r["last_3f"]
+            if l3f is not None:
+                l3f_by_race.setdefault(rid, []).append((hid, float(l3f)))
+            # 同一 (horse_id, run_date) は確定済み race_entries を優先上書き
+            merged_by_horse_date.setdefault(hid, {})[rd] = {
+                "run_date": rd,
+                "race_id": rid,
+                "venue_name": r["venue_name"],
+                "surface": r["surface"],
+                "distance": r["distance"],
+                "field_size": r["field_size"],
+                "finish_pos": r["finish_pos"],
+                "last_3f": l3f,
+                "corner_positions": r["corner_positions"],
+            }
+
+        self._l3f_rank_cache = {}
+        for rid, pairs in l3f_by_race.items():
+            pairs.sort(key=lambda x: x[1])
             rank_map: dict[str, int] = {}
             cur_rank = 0
             prev_val: Optional[float] = None
@@ -244,7 +323,16 @@ class HorseReversalEvidenceExtractor:
                     prev_val = val
                 rank_map[hid] = cur_rank
             self._l3f_rank_cache[rid] = rank_map
-        self._loaded_ranks = True
+
+        self._runs_by_horse = {
+            hid: [by_d[d] for d in sorted(by_d.keys(), reverse=True)]
+            for hid, by_d in merged_by_horse_date.items()
+        }
+        self._loaded = True
+
+    def _ensure_preloaded(self) -> None:
+        if not self._loaded:
+            self.load_all()
 
     def extract_for_horse(
         self,
@@ -254,40 +342,11 @@ class HorseReversalEvidenceExtractor:
         surface: str,
         distance: Optional[int],
     ) -> HorseReversalEvidence:
-        """対象馬の `< target_race_date` 過去走から展開逆転・能力裏付け証拠を抽出する。"""
-        self._ensure_l3f_ranks_loaded()
+        """対象馬の `< target_race_date` 過去走から展開逆転・能力裏付け証拠をインメモリ抽出する。"""
+        self._ensure_preloaded()
 
-        # race_entries（レース内実上がり順位あり）と horse_past_runs（全過去5走補完）を run_date で統合
-        runs_by_date: dict[str, dict[str, Any]] = {}
-        with self.repo.connect() as conn:
-            for r in conn.execute(
-                """
-                SELECT
-                    run_date, race_id, venue_name, surface, distance,
-                    field_size, finish_pos, last_3f, corner_positions
-                FROM horse_past_runs
-                WHERE horse_id = ? AND run_date < ?
-                ORDER BY run_date ASC;
-                """,
-                (horse_id, target_race_date),
-            ).fetchall():
-                runs_by_date[str(r["run_date"])] = dict(r)
-
-            for r in conn.execute(
-                """
-                SELECT
-                    r.race_date AS run_date, r.race_id, r.venue_name, r.surface, r.distance,
-                    r.field_size, e.finish_pos, e.last_3f, e.corner_positions
-                FROM race_entries e
-                JOIN races r ON e.race_id = r.race_id
-                WHERE e.horse_id = ? AND r.race_date < ? AND r.is_finished = 1
-                ORDER BY r.race_date ASC;
-                """,
-                (horse_id, target_race_date),
-            ).fetchall():
-                runs_by_date[str(r["run_date"])] = dict(r)
-
-        ordered = [runs_by_date[d] for d in sorted(runs_by_date.keys(), reverse=True)]
+        # プリロード済み降順リストから厳密に run_date < target_race_date のみを抽出
+        ordered = [run for run in self._runs_by_horse.get(str(horse_id), []) if run["run_date"] < target_race_date]
         if not ordered:
             return HorseReversalEvidence(
                 horse_id=horse_id,

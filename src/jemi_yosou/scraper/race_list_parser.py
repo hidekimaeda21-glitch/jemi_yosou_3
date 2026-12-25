@@ -30,6 +30,7 @@ class RaceListItem:
     class_level: float
     is_win5_leg: bool
     is_finished: bool
+    is_canceled: bool = False
 
 
 GRADE_ICON_CLASS_MAP: dict[str, str] = {
@@ -102,6 +103,16 @@ def parse_race_list_sub(html: str, race_date: str) -> list[RaceListItem]:
         field_size = int(m_num.group(1)) if m_num else None
 
         is_finished = "result.html" in href
+        # レース名に「中止」等が含まれる誤検知を避け、タイトル要素を除いたテキストで中止判定
+        status_parts: list[str] = []
+        for el in li.select(".RaceList_Itemtime, .RaceList_Item02, span"):
+            if title_el is not None and el is title_el:
+                continue
+            status_parts.append(el.get_text(" ", strip=True))
+        status_text = " ".join(status_parts)
+        is_canceled = (not is_finished) and bool(
+            re.search(r"開催中止|競走中止|レース中止|開催取[り]?やめ|競走取[り]?やめ|取止め|中止|取止", status_text)
+        )
 
         items.append(
             RaceListItem(
@@ -118,6 +129,7 @@ def parse_race_list_sub(html: str, race_date: str) -> list[RaceListItem]:
                 class_level=class_level,
                 is_win5_leg=is_win5_leg,
                 is_finished=is_finished,
+                is_canceled=is_canceled,
             )
         )
 

@@ -21,14 +21,16 @@ interface Props {
 }
 
 const STRATEGY_LABELS: Record<string, string> = {
-  dual_main_wide120_box180: '★メイン2本立て合算（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.80）',
+  dual_main_wide120_box110: '★メイン2本立て合算（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.10）',
+  dual_main_wide120_box110_l4: 'メイン2本立て L4基準（ワイド900円＋3連複BOX5 L4 EV≧1.10）',
   dual_main_wide120_box140: 'メイン2本立て参考（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.40）',
-  dual_main_wide120_box180_l4: 'メイン2本立て L4基準（ワイド900円＋3連複BOX5 L4 EV≧1.80）',
   dual_main_wide120_box140_l4: 'メイン2本立て L4参考（ワイド900円＋3連複BOX5 L4 EV≧1.40）',
-  wide_nagashi3_ev: '【メイン①】ワイド◎軸流し3点（900円・EV厳選）',
+  dual_main_wide120_box180: 'メイン2本立て 旧基準（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.80）',
+  dual_main_wide120_box180_l4: 'メイン2本立て L4旧基準（ワイド900円＋3連複BOX5 L4 EV≧1.80）',
+  wide_nagashi3_ev: '【メイン①】ワイド◎軸流し3点（L3上位4頭×L4 MC・900円）',
   wide_nagashi3_all_l4_mc: 'ワイド◎軸流し3点（L4 MC・全R 900円）',
   wide_nagashi3_all_l3_place: 'ワイド◎軸流し3点（L3基礎・全R 900円）',
-  sanrenpuku_box5_ev_l3_place: '【メイン②】3連複5頭BOX（1,000円・EV厳選）',
+  sanrenpuku_box5_ev_l3_place: '【メイン②】3連複5頭BOX（L3上位5頭×L4 MC・1,000円）',
   sanrenpuku_box5_ev: '3連複5頭BOX（L4 MC・EV厳選）',
   sanrenpuku_box5_all_l4_mc: '3連複5頭BOX（L4 MC・全R）',
   sanrenpuku_box5_all_l3_place: '3連複5頭BOX（L3基礎・全R）',
@@ -38,17 +40,33 @@ const STRATEGY_LABELS: Record<string, string> = {
   tansho_ev: '単勝 EV厳選',
 }
 
-function isPrimaryMainRow(row: StrategyResult): boolean {
-  return (
-    row.strategy === 'dual_main_wide120_box180' ||
-    (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) ||
-    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - 1.8) < 1e-6)
+function resolveBox5Threshold(report: BacktestReport | null): number {
+  const dms = report?.walk_forward_summary?.dual_main_strategies
+  if (Array.isArray(dms)) {
+    const found = dms.find((x) => x.strategy === 'sanrenpuku_box5_ev_l3_place')
+    if (found && typeof found.ev_threshold === 'number') return found.ev_threshold
+  }
+  const has110 = report?.strategy_matrix?.some(
+    (r) => r.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(r.ev_threshold - 1.1) < 1e-6,
   )
+  return has110 ? 1.1 : 1.8
+}
+
+function resolveDualKey(box5Thr: number): string {
+  const tag = Math.round(box5Thr * 100)
+  return `dual_main_wide120_box${tag}`
 }
 
 export const BacktestAudit: React.FC<Props> = ({ report }) => {
   const [shapTarget, setShapTarget] = useState<'win' | 'place'>('win')
-  const [curveKey, setCurveKey] = useState<string>('dual_main_wide120_box180@1.8')
+  const adoptedBox5Thr = useMemo(() => resolveBox5Threshold(report), [report])
+  const adoptedDualKey = useMemo(() => resolveDualKey(adoptedBox5Thr), [adoptedBox5Thr])
+  const [curveKey, setCurveKey] = useState<string>('')
+
+  const isPrimaryMainRow = (row: StrategyResult): boolean =>
+    row.strategy === adoptedDualKey ||
+    (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) ||
+    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6)
 
   const curveOptions = useMemo(() => {
     if (!report) return []
@@ -63,12 +81,15 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
     // メイン2本立て合算・メイン①・メイン②を先頭に優先配置
     for (const row of report.strategy_matrix) {
       const k = `${row.strategy}@${row.ev_threshold}`
-      if (row.strategy === 'dual_main_wide120_box180') {
-        addItem(k, `${STRATEGY_LABELS[row.strategy]} (ROI ${row.roi_pct}%)`, row, 1)
+      if (row.strategy === adoptedDualKey) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy] || row.strategy} (ROI ${row.roi_pct}%)`, row, 1)
       } else if (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) {
         addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.20 (ROI ${row.roi_pct}%)`, row, 2)
-      } else if (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - 1.8) < 1e-6) {
-        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.80 (ROI ${row.roi_pct}%)`, row, 3)
+      } else if (
+        row.strategy === 'sanrenpuku_box5_ev_l3_place' &&
+        Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6
+      ) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=${adoptedBox5Thr.toFixed(2)} (ROI ${row.roi_pct}%)`, row, 3)
       } else if (row.strategy === 'dual_main_wide120_box140') {
         addItem(k, `${STRATEGY_LABELS[row.strategy]} (ROI ${row.roi_pct}%)`, row, 4)
       }
@@ -89,7 +110,7 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
       }
     }
     return items.sort((a, b) => a.priority - b.priority || b.result.roi_pct - a.result.roi_pct)
-  }, [report])
+  }, [report, adoptedDualKey, adoptedBox5Thr])
 
   if (!report) {
     return (
@@ -109,9 +130,9 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
     (r) => r.strategy === 'wide_nagashi3_ev' && Math.abs(r.ev_threshold - 1.2) < 1e-6,
   )
   const mainBox5Row = report.strategy_matrix.find(
-    (r) => r.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(r.ev_threshold - 1.8) < 1e-6,
+    (r) => r.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(r.ev_threshold - adoptedBox5Thr) < 1e-6,
   )
-  const mainDualRow = report.strategy_matrix.find((r) => r.strategy === 'dual_main_wide120_box180')
+  const mainDualRow = report.strategy_matrix.find((r) => r.strategy === adoptedDualKey)
 
   const reliabilityData = (l4Win?.reliability_bins || []).map((b) => ({
     bin: `#${b.bin_index + 1}`,
@@ -171,7 +192,7 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
           </div>
           <div className="kpi-sub">
             {mainBox5Row
-              ? `EV≧1.80 / BUY ${mainBox5Row.buy_races}R / 的中 ${(mainBox5Row.hit_rate * 100).toFixed(1)}% / DD ${mainBox5Row.max_drawdown_yen.toLocaleString()}円`
+              ? `EV≧${adoptedBox5Thr.toFixed(2)} / BUY ${mainBox5Row.buy_races}R / 的中 ${(mainBox5Row.hit_rate * 100).toFixed(1)}% / DD ${mainBox5Row.max_drawdown_yen.toLocaleString()}円`
               : '-'}
           </div>
         </div>
@@ -182,7 +203,7 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
             {wf.oos_races}R / VIF {maxVif.toFixed(2)}
           </div>
           <div className="kpi-sub">
-            AUC {l4Win ? l4Win.roc_auc.toFixed(4) : '-'} / 3着内ECE {l4Plc?.ece.toFixed(4)} / {wf.oos_date_range[0]}〜{wf.oos_date_range[1]}
+            AUC {l4Win ? l4Win.roc_auc.toFixed(4) : '-'} / 3着内ECE {l4Plc?.ece.toFixed(4)} / MC{(wf.n_trials ?? 5000).toLocaleString()}回 / {wf.oos_date_range[0]}〜{wf.oos_date_range[1]}
           </div>
         </div>
       </div>

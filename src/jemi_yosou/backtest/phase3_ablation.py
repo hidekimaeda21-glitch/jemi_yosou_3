@@ -160,6 +160,7 @@ def run_phase3_ablation(
     bundle = trainer.fit_temporal(train_df, feature_cols=feature_cols)
 
     # 3. Layer 4 経験的枠順バイアス推定（厳密に学習期間のみ）
+    mc_start, mc_end = bundle.mc_val_date_range or bundle.cal_date_range
     with db.connect() as conn:
         train_bias_df = pd.read_sql_query(
             """
@@ -171,20 +172,32 @@ def run_phase3_ablation(
             conn,
             params=[max(train_dates)],
         )
+        cal_bias_df = pd.read_sql_query(
+            """
+            SELECT r.venue_code, r.surface, e.frame_num, e.finish_pos
+            FROM race_entries e
+            JOIN races r ON e.race_id = r.race_id
+            WHERE r.is_finished = 1 AND r.race_date < ?;
+            """,
+            conn,
+            params=[mc_start],
+        )
     bias_table = EmpiricalTrackBiasTable(prior_strength=80.0).fit(train_bias_df)
+    cal_bias_table = (
+        EmpiricalTrackBiasTable(prior_strength=80.0).fit(cal_bias_df) if not cal_bias_df.empty else bias_table
+    )
 
-    # 4. Layer 4 MCパラメータを「学習期間内のキャリブレーション検証日のみ」でリークゼロ校正
+    # 4. Layer 4 MCパラメータを「独立した MC校正期間（mc_val_date_range）のみ」でリークゼロ校正
     pos_extractor = Layer4PositionExtractor(db)
     pos_extractor.load_all()
 
-    cal_start, cal_end = bundle.cal_date_range
-    val_for_mc_df = train_df[(train_df["race_date"] >= cal_start) & (train_df["race_date"] <= cal_end)].copy()
+    val_for_mc_df = train_df[(train_df["race_date"] >= mc_start) & (train_df["race_date"] <= mc_end)].copy()
     val_l3_preds = bundle.predict_base_probabilities(val_for_mc_df, guard=guard)
     val_l4_input, val_race_meta, _ = prepare_layer4_input_frame(val_l3_preds, db, pos_extractor)
 
     base_sim = Layer4MonteCarloSimulator(
         guard=guard,
-        track_bias_table=bias_table,
+        track_bias_table=cal_bias_table,
         n_trials=settings.simulation.n_trials,
         random_seed=settings.simulation.random_seed,
     )

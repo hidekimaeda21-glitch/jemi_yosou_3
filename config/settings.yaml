@@ -2,7 +2,7 @@
 
 project:
   name: "jemi_yosou_3"
-  version: "3.0.0"
+  version: "3.2.0"
   timezone: "Asia/Tokyo"
 
 paths:
@@ -41,14 +41,17 @@ layer2_visual:
   expired_weight: 0.0
 
 simulation:
-  n_trials: 1000
+  n_trials: 5000
   random_seed: 42
 
 strategy:
   ev_buy_threshold: 1.15
+  wide_nagashi3_ev_threshold: 1.20
+  wide_nagashi3_unit_yen: 300
+  sanrenpuku_box5_ev_threshold: 1.10
   baseline_box_size: 5
   baseline_box_cost_yen: 1000
-  min_valid_runners: 6
+  min_valid_runners: 8
   exclude_newcomer_races: true
   exclude_obstacle_races: true
 

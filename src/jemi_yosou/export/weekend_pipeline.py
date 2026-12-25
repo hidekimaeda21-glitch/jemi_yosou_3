@@ -282,7 +282,7 @@ def _load_latest_odds_for_races(
 def _compose_outputs_from_snapshot(
     snapshot: SimulationSnapshot,
     odds_map: dict[str, dict[str, dict[str, float]]],
-    box_ev_threshold: float = 1.80,
+    box_ev_threshold: float = 1.10,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
     wide_ev_threshold: float = 1.25,
@@ -293,6 +293,8 @@ def _compose_outputs_from_snapshot(
     existing_win5_doc: Optional[dict[str, Any]] = None,
     now_jst: Optional[datetime] = None,
     allow_post_race_overwrite: bool = False,
+    min_runners: int = 8,
+    model_version: str = "3.2.0",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """MC試走スナップショットと最新オッズから互換 predictions.json / win5.json ペイロードを組み立てる。"""
     races_out: list[dict[str, Any]] = []
@@ -356,7 +358,7 @@ def _compose_outputs_from_snapshot(
 
         # ==================================================================
         # 標準メイン買い目（2本立て）：
-        #   ① ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV≧1.20 / 300円×3点＝900円）
+        #   ① ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV≧1.20 / 計900円・トリガミガード）
         #   ② 3連複 5頭BOX（L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80 / 100円×10点＝1,000円）
         # ==================================================================
         l3_place_override = {hn: vals[1] for hn, vals in l3_map.items()}
@@ -365,7 +367,7 @@ def _compose_outputs_from_snapshot(
             wide_odds=wide_odds,
             ev_threshold=wide_nagashi3_ev_threshold,
             unit_yen=wide_nagashi3_unit_yen,
-            min_runners=6,
+            min_runners=min_runners,
             place_probs_override=l3_place_override if l3_place_override else None,
             strategy_name="wide_nagashi3_ev",
         )
@@ -378,12 +380,12 @@ def _compose_outputs_from_snapshot(
         axis_name = str((hinfo_map.get(axis_hn) or {}).get("horse_name") or "") if axis_hn is not None else ""
         partner_names = [str((hinfo_map.get(pn) or {}).get("horse_name") or "") for pn in partner_hns]
 
-        # ② 3連複5頭BOX（L3基礎3着内確率上位5頭 × L4 1,000回MC同時EV判定）
+        # ② 3連複5頭BOX（L3基礎3着内確率上位5頭 × L4 MC同時EV判定）
         dec_box = build_sanrenpuku_box5_decision(
             sim=sim,
             sanrenpuku_odds=sanrenpuku_odds,
             ev_threshold=box_ev_threshold,
-            min_runners=6,
+            min_runners=min_runners,
             place_probs_override=l3_place_override if l3_place_override else None,
             strategy_name="sanrenpuku_box5_ev",
         )
@@ -392,17 +394,17 @@ def _compose_outputs_from_snapshot(
             sim=sim,
             bet_type="wide",
             pair_odds=wide_odds,
-            params=StrategyConfigParams(ev_threshold=wide_ev_threshold, min_runners=6),
+            params=StrategyConfigParams(ev_threshold=wide_ev_threshold, min_runners=min_runners),
         )
         dec_form = build_sanrenpuku_formation_ev_decision(
             sim=sim,
             sanrenpuku_odds=sanrenpuku_odds,
-            params=StrategyConfigParams(ev_threshold=formation_ev_threshold, min_runners=6),
+            params=StrategyConfigParams(ev_threshold=formation_ev_threshold, min_runners=min_runners),
         )
         dec_tan = build_tansho_ev_decision(
             sim=sim,
             tansho_odds=tansho_odds,
-            params=StrategyConfigParams(ev_threshold=tansho_ev_threshold, min_runners=6),
+            params=StrategyConfigParams(ev_threshold=tansho_ev_threshold, min_runners=min_runners),
         )
 
         # buy_sokupat_jemi2.py 互換のため action は3連複5頭BOX基準を維持しつつ、
@@ -418,21 +420,33 @@ def _compose_outputs_from_snapshot(
         )
 
         optimal_bets: list[dict[str, Any]] = []
-        for d in (dec_wide, dec_form, dec_tan):
+        for strat_key, d in (
+            ("quant_wide", dec_wide),
+            ("quant_formation", dec_form),
+            ("quant_tansho", dec_tan),
+        ):
             if d.action == "BUY":
                 for t in d.tickets:
-                    optimal_bets.append(t.to_dict())
+                    td = t.to_dict()
+                    td["source_strategies"] = [strat_key]
+                    td["is_quant_bet"] = True
+                    td["is_upset_bet"] = False
+                    optimal_bets.append(td)
 
         # 馬連参考もEV高値があれば追記
         dec_uma = build_pair_ev_decision(
             sim=sim,
             bet_type="umaren",
             pair_odds=umaren_odds,
-            params=StrategyConfigParams(ev_threshold=1.60, min_runners=6),
+            params=StrategyConfigParams(ev_threshold=1.60, min_runners=min_runners),
         )
         if dec_uma.action == "BUY":
             for t in dec_uma.tickets[:2]:
-                optimal_bets.append(t.to_dict())
+                td = t.to_dict()
+                td["source_strategies"] = ["quant_umaren"]
+                td["is_quant_bet"] = True
+                td["is_upset_bet"] = False
+                optimal_bets.append(td)
 
         # --- 過去同条件展開照合 ＋ 展開逆転穴馬抽出 ＋ ヒモ・抑え専用 EV 買い目生成 ---
         course_pattern = course_patterns_map.get(rid) or CoursePacePattern(
@@ -468,18 +482,31 @@ def _compose_outputs_from_snapshot(
             ev_threshold=upset_ev_threshold,
         )
         upset_cand_by_hnum = {c.horse_num: c for c in upset_cands}
-        upset_bets_dicts = [b.to_dict() for b in upset_overlay_bets]
+        upset_bets_dicts: list[dict[str, Any]] = []
+        for b in upset_overlay_bets:
+            bd = b.to_dict()
+            bd["source_strategies"] = ["upset_overlay"]
+            bd["is_quant_bet"] = False
+            bd["is_upset_bet"] = True
+            upset_bets_dicts.append(bd)
 
-        # optimal_bets にも重複組番を除き穴馬ヒモ・抑え買い目を統合（重複時はバッジ・根拠を付与）
+        # optimal_bets にも重複組番を除き穴馬ヒモ・抑え買い目を統合
+        # （重複時は定量EVの stake_yen・is_quant_bet・source_strategies を絶対に上書き消失させない）
         opt_index_by_key = {(b["bet_type"], b["combination"]): i for i, b in enumerate(optimal_bets)}
         for ub in upset_bets_dicts:
             key = (ub["bet_type"], ub["combination"])
             if key in opt_index_by_key:
                 existing = optimal_bets[opt_index_by_key[key]]
+                srcs = list(existing.get("source_strategies") or [])
+                if "upset_overlay" not in srcs:
+                    srcs.append("upset_overlay")
+                existing["source_strategies"] = srcs
+                existing["is_quant_bet"] = True
                 existing["is_upset_bet"] = True
                 existing["role"] = ub["role"]
                 existing["badges"] = ub["badges"]
                 existing["reason"] = ub["reason"]
+                existing["upset_stake_yen"] = ub["stake_yen"]
             else:
                 optimal_bets.append(dict(ub))
 
@@ -524,36 +551,54 @@ def _compose_outputs_from_snapshot(
             )
         horses_json.sort(key=lambda x: x["horse_num"])
 
+        active_wn3_tickets = dec_wn3.tickets or preview_wn3_tickets
+        active_wn3_cost = (
+            sum(t.stake_yen for t in active_wn3_tickets) if active_wn3_tickets else wide_nagashi3_unit_yen * 3
+        )
+        torigami_guarded = bool(active_wn3_tickets) and (
+            len({t.stake_yen for t in active_wn3_tickets}) > 1 or len(active_wn3_tickets) != 3
+        )
+        wn3_label = (
+            f"ワイド ◎軸流し（トリガミ回避配分・{len(active_wn3_tickets)}点計{active_wn3_cost:,}円）"
+            if torigami_guarded
+            else f"ワイド ◎軸流し3点（{wide_nagashi3_unit_yen}円×3点＝{wide_nagashi3_unit_yen * 3:,}円）"
+        )
         wide_nagashi3_obj = {
             "type": "wide_nagashi_3",
-            "label": f"ワイド ◎軸流し3点（{wide_nagashi3_unit_yen}円×3点＝{wide_nagashi3_unit_yen * 3:,}円）",
+            "label": wn3_label,
             "action": dec_wn3.action,
             "axis_horse_num": axis_hn,
             "axis_horse_name": axis_name,
             "partner_horse_nums": partner_hns,
             "partner_horse_names": partner_names,
-            "points": len(preview_wn3_tickets),
+            "points": len(active_wn3_tickets),
             "unit_yen": wide_nagashi3_unit_yen,
-            "cost_yen": wide_nagashi3_unit_yen * len(preview_wn3_tickets),
+            "cost_yen": active_wn3_cost,
+            "torigami_guarded": torigami_guarded,
             "expected_value": round(dec_wn3.expected_ev or wn3_pev, 4),
             "hit_prob": round(dec_wn3.hit_prob or wn3_hprob, 5),
             "ev_threshold": wide_nagashi3_ev_threshold,
             "skip_reason": dec_wn3.skip_reason,
-            "tickets": [t.to_dict() for t in (dec_wn3.tickets or preview_wn3_tickets)],
+            "tickets": [t.to_dict() for t in active_wn3_tickets],
         }
 
         # 実オッズ取得状況を明示分類（AVAILABLE / PARTIAL / PENDING_ODDS）
-        has_wide_odds = any(t.odds > 0.0 for t in preview_wn3_tickets)
+        # M-1厳格化と整合：全票のオッズが揃ったときのみ AVAILABLE
+        has_all_wide_odds = bool(preview_wn3_tickets) and all(t.odds > 0.0 for t in preview_wn3_tickets)
         box5_combos = (
             {f"{a}-{b}-{c}" for a, b, c in combinations(sorted(dec_box.box_numbers), 3)}
             if len(dec_box.box_numbers) >= 3
             else set()
         )
-        has_box5_odds = any(float(sanrenpuku_odds.get(c, 0.0)) > 0.0 for c in box5_combos)
-        has_tansho_odds = any(float(v) > 0.0 for v in tansho_odds.values())
-        if has_wide_odds and has_box5_odds:
+        has_all_box5_odds = bool(box5_combos) and all(float(sanrenpuku_odds.get(c, 0.0)) > 0.0 for c in box5_combos)
+        has_any_odds = (
+            any(t.odds > 0.0 for t in preview_wn3_tickets)
+            or any(float(sanrenpuku_odds.get(c, 0.0)) > 0.0 for c in box5_combos)
+            or any(float(v) > 0.0 for v in tansho_odds.values())
+        )
+        if has_all_wide_odds and has_all_box5_odds:
             odds_status = "AVAILABLE"
-        elif has_wide_odds or has_box5_odds or has_tansho_odds:
+        elif has_any_odds:
             odds_status = "PARTIAL"
         else:
             odds_status = "PENDING_ODDS"
@@ -681,8 +726,12 @@ def _compose_outputs_from_snapshot(
             win5_race_objects=win5_races,
         )
 
+    win5_payload["schema_version"] = "3.2"
+    win5_payload["model_version"] = model_version
+
     predictions_payload = {
-        "schema_version": "3.1",
+        "schema_version": "3.2",
+        "model_version": model_version,
         "prediction_mode": "PRODUCTION",
         "is_production_prediction": True,
         "race_date": primary_date,
@@ -720,7 +769,7 @@ def run_weekend_prediction(
     max_race_num: int = 12,
     fetch_missing: bool = True,
     refresh_odds: bool = False,
-    box_ev_threshold: float = 1.80,
+    box_ev_threshold: float = 1.10,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
     wide_ev_threshold: float = 1.25,
@@ -1043,12 +1092,14 @@ def run_weekend_prediction(
         existing_win5_doc=existing_win5_doc,
         now_jst=now_ref,
         allow_post_race_overwrite=allow_post_race_overwrite,
+        min_runners=settings.strategy.min_valid_runners,
+        model_version=settings.project_version,
     )
 
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
     from jemi_yosou.export.performance_exporter import export_performance_history
 
-    export_performance_history(docs_dir=out_dir, repo=db)
+    export_performance_history(docs_dir=out_dir, repo=db, model_version=settings.project_version)
 
     box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")
@@ -1078,7 +1129,7 @@ def run_weekend_prediction(
 
 def refresh_live_odds_and_recompute(
     settings: Settings,
-    box_ev_threshold: float = 1.80,
+    box_ev_threshold: float = 1.10,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
     wide_ev_threshold: float = 1.25,
@@ -1190,11 +1241,13 @@ def refresh_live_odds_and_recompute(
         existing_win5_doc=existing_win5_doc,
         now_jst=now_ref,
         allow_post_race_overwrite=allow_post_race_overwrite,
+        min_runners=settings.strategy.min_valid_runners,
+        model_version=settings.project_version,
     )
     pred_path, win5_path = export_compatible_json(preds_payload, win5_payload, output_dir=out_dir)
     from jemi_yosou.export.performance_exporter import export_performance_history
 
-    export_performance_history(docs_dir=out_dir, repo=db)
+    export_performance_history(docs_dir=out_dir, repo=db, model_version=settings.project_version)
 
     box5_buy_count = sum(1 for r in preds_payload["races"] if r["action"] == "BUY")
     wn3_buy_count = sum(1 for r in preds_payload["races"] if (r.get("wide_nagashi3_bet") or {}).get("action") == "BUY")

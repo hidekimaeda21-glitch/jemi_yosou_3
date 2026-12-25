@@ -30,23 +30,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _make_sim(race_id: str) -> RaceSimulationResult:
-    horse_nums = np.array([1, 2, 3, 4, 5, 6], dtype=np.int32)
-    horse_ids = [f"H{i}" for i in range(1, 7)]
-    n_trials = 200
-    ranks = np.tile(np.array([1, 2, 3, 4, 5, 6], dtype=np.int32), (n_trials, 1))
-    ranks[120:, 2] = 4
-    ranks[120:, 3] = 3
+    horse_nums = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=np.int32)
+    horse_ids = [f"H{i}" for i in range(1, 9)]
+    n_trials = 5000
+    ranks = np.tile(np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=np.uint8), (n_trials, 1))
+    # 後半40%の試行では4番が3着以内に入り、3番が4着に落ちるパターンを混ぜる
+    ranks[3000:, 2] = 4
+    ranks[3000:, 3] = 3
+    # BOX5内の全10通りに最低限の確率を付与（2500試行の後半一部で5番も絡む）
+    ranks[4200:, 1] = 5
+    ranks[4200:, 4] = 2
+    final_win = np.array([0.36, 0.20, 0.14, 0.11, 0.07, 0.05, 0.04, 0.03], dtype=np.float64)
+    final_top2 = np.array([0.60, 0.42, 0.32, 0.24, 0.17, 0.11, 0.08, 0.06], dtype=np.float64)
+    final_place = np.array([0.78, 0.64, 0.50, 0.40, 0.28, 0.18, 0.12, 0.10], dtype=np.float64)
     return RaceSimulationResult(
         race_id=race_id,
         horse_nums=horse_nums,
         horse_ids=horse_ids,
-        final_win_probs=np.array([0.40, 0.22, 0.16, 0.12, 0.06, 0.04], dtype=np.float64),
-        final_top2_probs=np.array([0.65, 0.45, 0.35, 0.25, 0.18, 0.12], dtype=np.float64),
-        final_place_probs=np.array([0.82, 0.68, 0.54, 0.44, 0.28, 0.24], dtype=np.float64),
-        traffic_risks=np.zeros(6, dtype=np.float64),
-        draw_biases=np.zeros(6, dtype=np.float64),
-        running_styles=["SENKO", "SASHI", "SASHI", "OIKOMI", "NIGE", "SASHI"],
-        early_speed_indices=np.array([0.6, 0.4, 0.3, 0.2, 0.8, 0.3], dtype=np.float64),
+        final_win_probs=final_win,
+        final_top2_probs=final_top2,
+        final_place_probs=final_place,
+        traffic_risks=np.zeros(8, dtype=np.float64),
+        draw_biases=np.zeros(8, dtype=np.float64),
+        running_styles=["SENKO", "SASHI", "SASHI", "OIKOMI", "NIGE", "SASHI", "SENKO", "OIKOMI"],
+        early_speed_indices=np.array([0.6, 0.4, 0.3, 0.2, 0.8, 0.3, 0.5, 0.7], dtype=np.float64),
         ranks_matrix=ranks,
         pace_summary={
             "n_trials": n_trials,
@@ -102,18 +109,20 @@ def _make_snapshot_two_races() -> SimulationSnapshot:
                 "age": 3,
                 "weight_carried": 56.0,
             }
-            for i in range(1, 7)
+            for i in range(1, 9)
         }
         for rid in (rid_early, rid_late)
     }
     l3_probs = {
         rid: {
-            1: (0.40, 0.82),
-            2: (0.22, 0.68),
-            3: (0.16, 0.54),
-            4: (0.12, 0.44),
-            5: (0.06, 0.28),
-            6: (0.04, 0.24),
+            1: (0.36, 0.78),
+            2: (0.20, 0.64),
+            3: (0.14, 0.50),
+            4: (0.11, 0.40),
+            5: (0.07, 0.28),
+            6: (0.05, 0.18),
+            7: (0.04, 0.12),
+            8: (0.03, 0.10),
         }
         for rid in (rid_early, rid_late)
     }
@@ -180,9 +189,10 @@ def test_post_race_lock_preserves_existing_prediction_and_blocks_post_race_buy()
     rid_late = "202606050511"
 
     # Step 1: 発走前（11:00 JST）は低オッズのため両方 SKIP
+    box5_all = ["1-2-3", "1-2-4", "1-2-5", "1-3-4", "1-3-5", "1-4-5", "2-3-4", "2-3-5", "2-4-5", "3-4-5"]
     low_odds = {
-        rid_early: {"wide": {"1-2": 1.1, "1-3": 1.1, "1-4": 1.2}, "sanrenpuku": {"1-2-3": 2.0, "1-2-4": 2.0}},
-        rid_late: {"wide": {"1-2": 1.1, "1-3": 1.1, "1-4": 1.2}, "sanrenpuku": {"1-2-3": 2.0, "1-2-4": 2.0}},
+        rid_early: {"wide": {"1-2": 1.1, "1-3": 1.1, "1-4": 1.2}, "sanrenpuku": {c: 2.0 for c in box5_all}},
+        rid_late: {"wide": {"1-2": 1.1, "1-3": 1.1, "1-4": 1.2}, "sanrenpuku": {c: 2.0 for c in box5_all}},
     }
     pre_preds, pre_win5 = _compose_outputs_from_snapshot(
         snapshot=snap,
@@ -198,8 +208,8 @@ def test_post_race_lock_preserves_existing_prediction_and_blocks_post_race_buy()
     #   - 9R（14:10発走済）: 発走前の SKIP のまま完全凍結（後出しBUY禁止！）
     #   - 11R（15:40未発走）: 最新オッズで BUY へ正常更新！
     high_odds = {
-        rid_early: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {"1-2-3": 40.0, "1-2-4": 60.0}},
-        rid_late: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {"1-2-3": 40.0, "1-2-4": 60.0}},
+        rid_early: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {c: 150.0 for c in box5_all}},
+        rid_late: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {c: 150.0 for c in box5_all}},
     }
     mid_preds, _ = _compose_outputs_from_snapshot(
         snapshot=snap,
@@ -227,8 +237,9 @@ def test_post_race_lock_preserves_existing_prediction_and_blocks_post_race_buy()
 def test_new_started_race_without_existing_prediction_never_produces_post_race_buy() -> None:
     """既存 predictions.json が空でも、発走後に高オッズで新規実行された場合は後出し BUY を完全に禁止する。"""
     snap = _make_snapshot_two_races()
+    box5_all = ["1-2-3", "1-2-4", "1-2-5", "1-3-4", "1-3-5", "1-4-5", "2-3-4", "2-3-5", "2-4-5", "3-4-5"]
     high_odds = {
-        rid: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {"1-2-3": 40.0, "1-2-4": 60.0}}
+        rid: {"wide": {"1-2": 5.0, "1-3": 8.0, "1-4": 12.0}, "sanrenpuku": {c: 150.0 for c in box5_all}}
         for rid in snap.sim_results
     }
     post_preds, _ = _compose_outputs_from_snapshot(

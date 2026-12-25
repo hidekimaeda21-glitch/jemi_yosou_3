@@ -181,7 +181,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
 
   const wideEvThreshold = Number(data.ev_policy?.wide_nagashi3_ev_threshold ?? 1.2)
   const wideUnitYen = Number(data.ev_policy?.wide_nagashi3_unit_yen ?? 300)
-  const box5EvThreshold = Number(data.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.8)
+  const box5EvThreshold = Number(data.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.1)
 
   return (
     <div>
@@ -551,18 +551,30 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     const wn3 = selectedRace.wide_nagashi3_bet
                     const wBuy = isWideMainBuy(selectedRace)
                     const wPending = !wBuy && isWidePendingOdds(selectedRace)
+                    const wPoints = wn3?.tickets?.length || wn3?.points || 3
+                    const wCost = wn3?.cost_yen ?? wideUnitYen * 3
+                    const wGuarded = Boolean(wn3?.torigami_guarded)
                     return (
-                      <div className={`main-pillar-card ${wBuy ? 'is-buy' : wPending ? 'is-pending' : ''}`}>
+                      <div
+                        className={`main-pillar-card ${wBuy ? 'is-buy' : wPending ? 'is-pending' : ''}`}
+                        title="L3基礎複勝上位4頭（◎→○▲△）× L4 MC同時EV判定（低オッズ票が含まれる場合はトリガミ回避配分を自動適用）"
+                      >
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
-                            <span>① ワイド ◎軸流し3点</span>
+                            <span>① ワイド ◎軸流し{wGuarded ? `${wPoints}点` : '3点'}</span>
                             <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                              {wn3?.unit_yen ?? wideUnitYen}円×3点＝{(wn3?.cost_yen ?? wideUnitYen * 3).toLocaleString()}円
+                              {wGuarded
+                                ? `トリガミ回避配分・計${wCost.toLocaleString()}円`
+                                : `${wn3?.unit_yen ?? wideUnitYen}円×3点＝${wCost.toLocaleString()}円`}
                             </span>
+                            {wGuarded && <span className="badge badge-fast3f">トリガミ回避</span>}
                           </div>
                           <span className={`badge ${wBuy ? 'badge-buy' : wPending ? 'badge-pending-odds' : 'badge-skip'}`}>
                             {wBuy ? 'BUY' : wPending ? 'オッズ待ち' : 'SKIP'}
                           </span>
+                        </div>
+                        <div className="section-sub" style={{ marginBottom: 4 }}>
+                          L3基礎複勝上位4頭（◎→○▲△）× L4 MC（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回）EV判定
                         </div>
 
                         {wn3 && wn3.axis_horse_num != null ? (
@@ -582,11 +594,11 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                             <div className="main-pillar-metrics mono">
                               {wPending ? (
                                 <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
-                                  3点EV: 未計算（ワイドオッズ未発売／更新待ち）
+                                  EV: 未計算（ワイドオッズ未発売／更新待ち）
                                 </span>
                               ) : (
                                 <span>
-                                  3点EV:{' '}
+                                  EV:{' '}
                                   <strong className={wn3.expected_value >= (wn3.ev_threshold ?? wideEvThreshold) ? 'ev-high' : ''}>
                                     {wn3.expected_value.toFixed(2)}
                                   </strong>{' '}
@@ -602,6 +614,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                                   <span key={t.combination} className="wide-ticket-chip">
                                     <strong>{t.combination}</strong>
                                     <span>{t.odds > 0 ? `${t.odds.toFixed(1)}倍` : 'オッズ待ち'}</span>
+                                    <span>{(t.stake_yen || wideUnitYen).toLocaleString()}円</span>
                                     <span className={t.ev >= 1.2 ? 'ev-high' : ''}>
                                       {t.odds > 0 ? `EV ${t.ev.toFixed(2)}` : 'EV -'}
                                     </span>
@@ -630,7 +643,10 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     const bPending = !bBuy && isBox5PendingOdds(selectedRace)
                     const bThr = selectedRace.baseline_bet.ev_threshold ?? box5EvThreshold
                     return (
-                      <div className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : bPending ? 'is-pending' : ''}`}>
+                      <div
+                        className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : bPending ? 'is-pending' : ''}`}
+                        title="L3基礎複勝上位5頭を選定し、L4 MC同時的中確率×実オッズ（対数プール収縮・Wilson下側信頼限界）でEV判定"
+                      >
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
                             <span>② 3連複 5頭BOX</span>
@@ -641,6 +657,9 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                           <span className={`badge ${bBuy ? 'badge-buy' : bPending ? 'badge-pending-odds' : 'badge-skip'}`}>
                             {bBuy ? 'BUY' : bPending ? 'オッズ待ち' : 'SKIP'}
                           </span>
+                        </div>
+                        <div className="section-sub" style={{ marginBottom: 4 }}>
+                          L3基礎複勝上位5頭 × L4 MC（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回）EV判定
                         </div>
 
                         <div className="box-strip">
@@ -763,7 +782,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <ShieldCheck size={15} color="var(--accent-turf)" />
-                    期待値（EV）厳選・推奨買い目（1,000回MC直接同時確率 × 実オッズ）
+                    期待値（EV）厳選・推奨買い目（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回MC直接同時確率 × 実オッズ）
                   </div>
                   <div className="table-wrap">
                     <table className="data-table">
@@ -826,14 +845,17 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             {/* 展開シミュレーション＆L3 vs L4 確率グラフ */}
             <section className="panel">
               <div className="panel-header">
-                <h3 className="panel-title">Layer 4 展開シミュレーション（1,000回MC試走）＆ 確率シフト</h3>
-                <span className="section-sub">枠順・脚質・過去同条件展開・馬群詰まりをMC内で一元計算（重複評価ゼロ）</span>
+                <h3 className="panel-title">
+                  Layer 4 展開シミュレーション（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回MC試走）＆ 確率シフト
+                </h3>
+                <span className="section-sub">枠順・脚質・馬群詰まりをMC内で一元計算（重複評価ゼロ）</span>
               </div>
               <div className="two-col-grid">
                 <PaceMapSvg
                   horses={selectedRace.horses}
                   expectedPace={selectedRace.simulation_summary.expected_pace}
                   paceDist={selectedRace.simulation_summary.pace_distribution}
+                  nTrials={selectedRace.simulation_summary.n_trials}
                 />
                 <div style={{ minHeight: 230 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>

@@ -107,14 +107,15 @@ def test_export_performance_history_settles_all_five_categories_and_preserves_hi
             """
         )
 
-        # 202606050401 の払戻金（3連複 1-3-5 = 4200円、ワイド 1-3 = 650円、ワイド 1-12 = 1850円）
+        # 202606050401 の払戻金（3連複 1-3-5 = 4200円、ワイド 1-3 = 650円、ワイド 1-12 = 1850円）＋WIN5確定払戻
         conn.execute(
             """
             INSERT INTO payouts (race_id, bet_type, combination, payout_yen, popularity, updated_at)
             VALUES
                 ('202606050401', 'sanrenpuku', '1-3-5', 4200, 12, '2026-12-13T10:00:00Z'),
                 ('202606050401', 'wide', '1-3', 650, 4, '2026-12-13T10:00:00Z'),
-                ('202606050401', 'wide', '1-12', 1850, 10, '2026-12-13T10:00:00Z');
+                ('202606050401', 'wide', '1-12', 1850, 10, '2026-12-13T10:00:00Z'),
+                ('202606050405', 'win5', '1-2-3-4-5', 1250000, NULL, '2026-12-13T10:00:00Z');
             """
         )
 
@@ -210,6 +211,8 @@ def test_export_performance_history_settles_all_five_categories_and_preserves_hi
     win5 = rec_map[("2026-12-13", "win5_middle")]
     assert win5["buy_races"] == 1 and win5["hit_races"] == 1
     assert win5["stake_yen"] == 3200
+    assert win5["return_yen"] == 1_250_000
+    assert win5["status"] == "SETTLED"
 
     # 翌週 predictions.json が差し替わった状態で再実行しても、2026-12-13 の本番精算値がバックテストで潰されないこと
     (docs_dir / "predictions.json").write_text(json.dumps({"is_production_prediction": True, "races": []}))
@@ -448,3 +451,348 @@ def test_fetch_race_list_auto_refreshes_stale_pre_race_cache_for_past_date(tmp_p
     assert items[0].is_finished is True
     assert mock_client.get.call_count == 2
     assert mock_client.get.call_args_list[1].kwargs["force_refresh"] is True
+
+
+def test_refunds_for_scratched_excluded_and_not_pulled_up(tmp_path: Path) -> None:
+    """H-2：取消・除外馬を含む買い目はJRA規則通り返還し、「中止（競走中止）」馬は返還対象外であること。"""
+    repo = DatabaseRepository(tmp_path / "refunds.db")
+    with repo.transaction() as conn:
+        # R1：2番=取消、3番=中止（2番のみ返還・3番は不的中損失のまま）
+        conn.execute(
+            """
+            INSERT INTO races (
+                race_id, race_date, venue_code, venue_name, race_num, race_name,
+                surface, distance, field_size, is_finished, race_status, updated_at
+            ) VALUES (
+                '202606050601', '2026-12-20', '06', '中山', 9, '返還テスト1',
+                'turf', 1600, 12, 1, 'FINISHED', '2026-12-20T10:00:00Z'
+            );
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO race_entries (
+                race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+            ) VALUES
+                ('202606050601', 'h1', 1, 1, '軸馬', 1, 'OK', '2026-12-20T10:00:00Z'),
+                ('202606050601', 'h2', 2, 2, '取消馬', NULL, '取消', '2026-12-20T10:00:00Z'),
+                ('202606050601', 'h3', 3, 3, '中止馬', NULL, '中止', '2026-12-20T10:00:00Z'),
+                ('202606050601', 'h4', 4, 4, '相手4', 2, 'OK', '2026-12-20T10:00:00Z');
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO payouts (race_id, bet_type, combination, payout_yen, popularity, updated_at)
+            VALUES ('202606050601', 'wide', '1-4', 500, 3, '2026-12-20T10:00:00Z');
+            """
+        )
+        # R2：軸馬1番が除外 → ワイド◎軸流し3点は全額返還（buy_races=0, refund_yen=900）
+        conn.execute(
+            """
+            INSERT INTO races (
+                race_id, race_date, venue_code, venue_name, race_num, race_name,
+                surface, distance, field_size, is_finished, race_status, updated_at
+            ) VALUES (
+                '202606050602', '2026-12-20', '06', '中山', 10, '返還テスト2',
+                'turf', 1600, 12, 1, 'FINISHED', '2026-12-20T10:00:00Z'
+            );
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO race_entries (
+                race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+            ) VALUES ('202606050602', 'h10', 1, 1, '除外軸', NULL, '除外', '2026-12-20T10:00:00Z');
+            """
+        )
+
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "predictions.json").write_text(
+        json.dumps(
+            {
+                "is_production_prediction": True,
+                "races": [
+                    {
+                        "race_id": "202606050601",
+                        "race_date": "2026-12-20",
+                        "action": "BUY",
+                        "box_numbers": [1, 2, 3, 4, 5],  # 2番を含む6点=600円返還、残り4点=400円有効
+                        "wide_nagashi3_bet": {
+                            "type": "wide_nagashi_3",
+                            "action": "BUY",
+                            "unit_yen": 300,
+                            "tickets": [
+                                {"bet_type": "wide", "combination": "1-2", "stake_yen": 300},  # 取消返還
+                                {"bet_type": "wide", "combination": "1-3", "stake_yen": 300},  # 中止(返還なし)
+                                {"bet_type": "wide", "combination": "1-4", "stake_yen": 300},  # 的中 1,500円
+                            ],
+                        },
+                        "optimal_bets": [],
+                        "upset_bets": [],
+                    },
+                    {
+                        "race_id": "202606050602",
+                        "race_date": "2026-12-20",
+                        "action": "SKIP",
+                        "box_numbers": [1, 2, 3, 4, 5],
+                        "wide_nagashi3_bet": {
+                            "type": "wide_nagashi_3",
+                            "action": "BUY",
+                            "unit_yen": 300,
+                            "tickets": [
+                                {"bet_type": "wide", "combination": "1-2", "stake_yen": 300},
+                                {"bet_type": "wide", "combination": "1-3", "stake_yen": 300},
+                                {"bet_type": "wide", "combination": "1-4", "stake_yen": 300},
+                            ],
+                        },
+                        "optimal_bets": [],
+                        "upset_bets": [],
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    export_performance_history(docs_dir=docs_dir, repo=repo)
+    perf = json.loads((docs_dir / "performance_history.json").read_text(encoding="utf-8"))
+    rec_map = {(r["date"], r["category"]): r for r in perf["daily_records"]}
+
+    wn3 = rec_map[("2026-12-20", "wide_nagashi3")]
+    assert wn3["buy_races"] == 1  # R2は全額返還なので buy_races にカウントしない
+    assert wn3["hit_races"] == 1
+    assert wn3["stake_yen"] == 600  # R1の 1-3(中止) + 1-4(的中) のみ有効
+    assert wn3["return_yen"] == 1500
+    assert wn3["refund_yen"] == 1200  # R1 300円 + R2 900円
+
+    box = rec_map[("2026-12-20", "sanrenpuku_box5")]
+    assert box["buy_races"] == 1
+    assert box["stake_yen"] == 400
+    assert box["refund_yen"] == 600
+
+
+def test_win5_partial_full_canceled_refund_and_pending_payout_guard(tmp_path: Path, caplog) -> None:
+    """H-2/H-3：WIN5の取消返還・中止全額返還・的中払戻未取得時HIT_PAYOUT_PENDING保留・同着合算を検証。"""
+    import logging
+
+    repo = DatabaseRepository(tmp_path / "win5_edge.db")
+    with repo.transaction() as conn:
+        for i in range(1, 6):
+            rid = f"2026060507{i:02d}"
+            conn.execute(
+                """
+                INSERT INTO races (
+                    race_id, race_date, venue_code, venue_name, race_num, race_name,
+                    surface, distance, field_size, is_finished, race_status, updated_at
+                ) VALUES (?, '2026-12-20', '06', '中山', ?, ?, 'turf', 1600, 12, 1, 'FINISHED', '2026-12-20T10:00:00Z');
+                """,
+                (rid, 7 + i, f"WIN5テスト{i}R"),
+            )
+            conn.execute(
+                """
+                INSERT INTO race_entries (
+                    race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+                ) VALUES (?, ?, 1, ?, ?, 1, 'OK', '2026-12-20T10:00:00Z');
+                """,
+                (rid, f"w{i}_1", i, f"勝馬{i}"),
+            )
+        # 1R目の6番が取消 → 32点([1,6],[2,7],[3,8],[4,9],[5,10]) が 16点(有効1,600円・返還1,600円)へ縮小
+        conn.execute(
+            """
+            INSERT INTO race_entries (
+                race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+            ) VALUES ('202606050701', 'w1_6', 6, 6, '取消馬6', NULL, '取消', '2026-12-20T10:00:00Z');
+            """
+        )
+
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True)
+    win5_doc = {
+        "is_production_prediction": True,
+        "target_date": "2026-12-20",
+        "legs": [{"race_id": f"2026060507{i:02d}"} for i in range(1, 6)],
+        "presets": {
+            "middle": {
+                "budget_yen": 3200,
+                "selections": [[1, 6], [2, 7], [3, 8], [4, 9], [5, 10]],
+            }
+        },
+    }
+    (docs_dir / "win5.json").write_text(json.dumps(win5_doc), encoding="utf-8")
+
+    # 1) 的中だが payouts に win5 行が無い → 0円確定せず HIT_PAYOUT_PENDING 保留＆警告ログ
+    with caplog.at_level(logging.WARNING):
+        res1 = export_performance_history(docs_dir=docs_dir, repo=repo)
+    assert any("HIT_PAYOUT_PENDING" in rec.message for rec in caplog.records)
+    assert len(res1["pending_payout_records"]) == 1
+    pending = res1["pending_payout_records"][0]
+    assert pending["status"] == "HIT_PAYOUT_PENDING"
+    assert pending["return_yen"] is None
+    assert pending["stake_yen"] == 1600
+    assert pending["refund_yen"] == 1600
+    perf1 = json.loads((docs_dir / "performance_history.json").read_text(encoding="utf-8"))
+    assert all(r["category"] != "win5_middle" for r in perf1["daily_records"])
+
+    # 2) 5R目が1着同着(5番と10番)で payouts に2組登録 → 両方とも的中組なので合算払戻＆SETTLEDへ昇格
+    with repo.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO race_entries (
+                race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+            ) VALUES ('202606050705', 'w5_10', 8, 10, '同着勝馬10', 1, 'OK', '2026-12-20T10:00:00Z');
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO payouts (race_id, bet_type, combination, payout_yen, popularity, updated_at)
+            VALUES
+                ('202606050705', 'win5', '1-2-3-4-5', 500000, NULL, '2026-12-20T10:00:00Z'),
+                ('202606050705', 'win5', '1-2-3-4-10', 300000, NULL, '2026-12-20T10:00:00Z');
+            """
+        )
+    res2 = export_performance_history(docs_dir=docs_dir, repo=repo)
+    assert res2["pending_payout_records"] == []
+    perf2 = json.loads((docs_dir / "performance_history.json").read_text(encoding="utf-8"))
+    w5 = next(r for r in perf2["daily_records"] if r["category"] == "win5_middle")
+    assert w5["status"] == "SETTLED"
+    assert w5["stake_yen"] == 1600
+    assert w5["refund_yen"] == 1600
+    assert w5["return_yen"] == 800_000
+
+    # 3) 1レースでも CANCELED なら全額返還 (CANCELED_REFUND)
+    repo_c = DatabaseRepository(tmp_path / "win5_canceled.db")
+    with repo_c.transaction() as conn:
+        for i in range(1, 6):
+            st = "CANCELED" if i == 3 else "FINISHED"
+            fin = 0 if i == 3 else 1
+            conn.execute(
+                """
+                INSERT INTO races (
+                    race_id, race_date, venue_code, venue_name, race_num, race_name,
+                    surface, distance, field_size, is_finished, race_status, updated_at
+                ) VALUES (?, '2026-12-20', '06', '中山', ?, ?, 'turf', 1600, 12, ?, ?, '2026-12-20T10:00:00Z');
+                """,
+                (f"2026060507{i:02d}", 7 + i, f"WIN5中止{i}R", fin, st),
+            )
+    docs_c = tmp_path / "docs_c"
+    docs_c.mkdir(parents=True)
+    (docs_c / "win5.json").write_text(json.dumps(win5_doc), encoding="utf-8")
+    export_performance_history(docs_dir=docs_c, repo=repo_c)
+    perf_c = json.loads((docs_c / "performance_history.json").read_text(encoding="utf-8"))
+    w5_c = next(r for r in perf_c["daily_records"] if r["category"] == "win5_middle")
+    assert w5_c["status"] == "CANCELED_REFUND"
+    assert w5_c["buy_races"] == 0 and w5_c["stake_yen"] == 0 and w5_c["refund_yen"] == 3200
+
+
+def test_find_unsettled_prediction_dates_respects_lookback_and_canceled(tmp_path: Path) -> None:
+    """H-2：中止レース(CANCELED)および14日超の過去開催日は無限再取得対象に含めないこと。"""
+    from jemi_yosou.export.performance_exporter import find_unsettled_prediction_dates
+
+    repo = DatabaseRepository(tmp_path / "unsettled_guard.db")
+    repo.upsert_race(
+        {
+            "race_id": "202606050511",
+            "race_date": "2026-12-19",
+            "venue_code": "06",
+            "venue_name": "中山",
+            "race_num": 11,
+            "race_name": "中止テストR",
+            "surface": "turf",
+            "is_finished": 0,
+            "race_status": "CANCELED",
+        }
+    )
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "predictions.json").write_text(
+        json.dumps(
+            {
+                "is_production_prediction": True,
+                "races": [
+                    {"race_id": "202605010111", "race_date": "2026-11-01"},  # 14日超の過去欠損
+                    {"race_id": "202606050511", "race_date": "2026-12-19"},  # 中止済み
+                    {"race_id": "202606050611", "race_date": "2026-12-20"},  # 直近・未確定
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert find_unsettled_prediction_dates(docs_dir, repo, today_jst="2026-12-22", max_lookback_days=14) == [
+        "2026-12-20"
+    ]
+
+
+def test_optimal_bets_overlap_preserves_quant_ev_settlement(tmp_path: Path) -> None:
+    """H-4：source_strategies=['quant_wide','upset_overlay'] の重複買い目が両区分で漏れなく精算されること。"""
+    repo = DatabaseRepository(tmp_path / "overlap_h4.db")
+    with repo.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO races (
+                race_id, race_date, venue_code, venue_name, race_num, race_name,
+                surface, distance, field_size, is_finished, race_status, updated_at
+            ) VALUES (
+                '202606050612', '2026-12-20', '06', '中山', 12, '重複テスト',
+                'turf', 1600, 12, 1, 'FINISHED', '2026-12-20T10:00:00Z'
+            );
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO payouts (race_id, bet_type, combination, payout_yen, popularity, updated_at)
+            VALUES ('202606050612', 'wide', '1-11', 900, 10, '2026-12-20T10:00:00Z');
+            """
+        )
+
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "predictions.json").write_text(
+        json.dumps(
+            {
+                "is_production_prediction": True,
+                "races": [
+                    {
+                        "race_id": "202606050612",
+                        "race_date": "2026-12-20",
+                        "action": "SKIP",
+                        "box_numbers": [1, 2, 3, 4, 5],
+                        "optimal_bets": [
+                            {
+                                "bet_type": "wide",
+                                "combination": "1-11",
+                                "stake_yen": 300,
+                                "upset_stake_yen": 200,
+                                "source_strategies": ["quant_wide", "upset_overlay"],
+                                "is_quant_bet": True,
+                                "is_upset_bet": True,
+                            }
+                        ],
+                        "upset_bets": [
+                            {
+                                "bet_type": "wide",
+                                "combination": "1-11",
+                                "stake_yen": 200,
+                                "source_strategies": ["upset_overlay"],
+                                "is_quant_bet": False,
+                                "is_upset_bet": True,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    export_performance_history(docs_dir=docs_dir, repo=repo)
+    perf = json.loads((docs_dir / "performance_history.json").read_text(encoding="utf-8"))
+    rec_map = {(r["date"], r["category"]): r for r in perf["daily_records"]}
+
+    qw = rec_map[("2026-12-20", "quant_wide")]
+    assert qw["buy_races"] == 1 and qw["hit_races"] == 1
+    assert qw["stake_yen"] == 300 and qw["return_yen"] == 2700
+
+    up = rec_map[("2026-12-20", "upset_overlay")]
+    assert up["buy_races"] == 1 and up["hit_races"] == 1
+    assert up["stake_yen"] == 200 and up["return_yen"] == 1800

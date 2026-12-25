@@ -13,7 +13,7 @@ from __future__ import annotations
 import pickle
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import lightgbm as lgb
 import numpy as np
@@ -39,6 +39,7 @@ class Layer3ModelBundle:
     place_calibration_report: CalibrationComparison
     train_date_range: tuple[str, str]
     cal_date_range: tuple[str, str]
+    mc_val_date_range: Optional[tuple[str, str]] = None
 
     def predict_base_probabilities(
         self,
@@ -134,11 +135,13 @@ class Layer3Trainer:
         self,
         train_df: pd.DataFrame,
         feature_cols: list[str],
-        val_ratio: float = 0.20,
-        cal_ratio: float = 0.20,
+        val_ratio: float = 0.15,
+        cal_ratio: float = 0.15,
+        mc_val_ratio: float = 0.15,
     ) -> Layer3ModelBundle:
-        """与えられた学習期間データを開催日昇順で 3分割（本体学習 / EarlyStopping / キャリブレーション）する。
+        """与えられた学習期間データを開催日昇順で 4分割（本体 / ES検証 / L3校正 / L4 MC校正）する。
 
+        12開催日未満の極小データでは自動的に 3分割（本体 / ES検証 / 校正共用）へフォールバックする。
         テスト期間のデータは一切このメソッドに渡さない。
         """
         self.guard.validate_layer3_inputs(feature_cols)
@@ -148,13 +151,26 @@ class Layer3Trainer:
             raise ValueError(f"時系列学習には最低6開催日以上が必要です（現在: {len(ordered_dates)}日）")
 
         n_dates = len(ordered_dates)
-        n_cal = max(2, int(round(n_dates * cal_ratio)))
-        n_val = max(1, int(round(n_dates * val_ratio)))
-        n_core = max(2, n_dates - n_val - n_cal)
+        if n_dates >= 12 and mc_val_ratio > 0.0:
+            n_mc = max(2, int(round(n_dates * mc_val_ratio)))
+            n_cal = max(2, int(round(n_dates * cal_ratio)))
+            n_val = max(2, int(round(n_dates * val_ratio)))
+            n_core = max(2, n_dates - n_val - n_cal - n_mc)
 
-        core_dates = set(ordered_dates[:n_core])
-        val_dates = set(ordered_dates[n_core : n_core + n_val])
-        cal_dates = set(ordered_dates[n_core + n_val :])
+            core_dates = set(ordered_dates[:n_core])
+            val_dates = set(ordered_dates[n_core : n_core + n_val])
+            cal_dates = set(ordered_dates[n_core + n_val : n_core + n_val + n_cal])
+            mc_val_dates = set(ordered_dates[n_core + n_val + n_cal :])
+            mc_val_range = (min(mc_val_dates), max(mc_val_dates))
+        else:
+            n_cal = max(2, int(round(n_dates * max(cal_ratio, 0.20))))
+            n_val = max(1, int(round(n_dates * max(val_ratio, 0.20))))
+            n_core = max(2, n_dates - n_val - n_cal)
+
+            core_dates = set(ordered_dates[:n_core])
+            val_dates = set(ordered_dates[n_core : n_core + n_val])
+            cal_dates = set(ordered_dates[n_core + n_val :])
+            mc_val_range = (min(cal_dates), max(cal_dates))
 
         df_core = train_df[train_df["race_date"].isin(core_dates)]
         df_val = train_df[train_df["race_date"].isin(val_dates)]
@@ -166,6 +182,7 @@ class Layer3Trainer:
             df_cal = train_df[train_df["race_date"].isin(cal_dates)]
             df_core = train_df[~train_df["race_date"].isin(cal_dates)]
             df_val = df_cal
+            mc_val_range = (min(cal_dates), max(cal_dates))
 
         x_core = df_core[feature_cols].to_numpy(dtype=float)
         x_val = df_val[feature_cols].to_numpy(dtype=float)
@@ -178,7 +195,7 @@ class Layer3Trainer:
             x_val,
             df_val["target_win"].to_numpy(dtype=int),
         )
-        # 2) Place（3着内）モデル学習
+        # 2) Place（JRA複勝圏）モデル学習
         place_model = self._fit_single_lgbm(
             x_core,
             df_core["target_place"].to_numpy(dtype=int),
@@ -207,6 +224,7 @@ class Layer3Trainer:
             cal_eval_y=df_cal["target_place"].to_numpy(dtype=int),
             cal_eval_race_ids=df_cal["race_id"].to_numpy(),
             target_sum=3.0,
+            jra_place_rule=True,
         )
 
         return Layer3ModelBundle(
@@ -219,4 +237,5 @@ class Layer3Trainer:
             place_calibration_report=place_cal_rep,
             train_date_range=(min(core_dates), max(core_dates)),
             cal_date_range=(min(cal_dates), max(cal_dates)),
+            mc_val_date_range=mc_val_range,
         )

@@ -70,6 +70,18 @@ def _class_level_from_str(grade_class: Optional[str], fallback: Optional[float] 
     return 3.0
 
 
+def jra_place_cutoff(field_size: Optional[int]) -> int:
+    """JRA公式の複勝圏着順（8頭以上=3着内 / 5〜7頭=2着内 / 4頭以下=1着のみ）を返す。"""
+    if field_size is None or (isinstance(field_size, float) and np.isnan(field_size)):
+        return 3
+    fs = int(field_size)
+    if fs >= 8:
+        return 3
+    if fs >= 5:
+        return 2
+    return 1
+
+
 @dataclass
 class _PastRun:
     run_date: str
@@ -83,21 +95,62 @@ class _PastRun:
     weight_carried: Optional[float]
     horse_weight: Optional[int]
     field_size: Optional[int] = None
+    venue_name: str = ""
 
 
 class _RollingBaselineTracker:
-    """前日以前の過去確定走のみから (surface, distance_band, going) の基準タイムと上がり3F統計を維持する。"""
+    """前日以前の過去確定走のみから競馬場別階層ベースラインと上がり3F統計を維持する（遅延キャッシュ付き）。"""
 
     def __init__(self) -> None:
+        self._v_times_sdg: dict[tuple[str, str, int, str], list[float]] = defaultdict(list)
+        self._v_times_sd: dict[tuple[str, str, int], list[float]] = defaultdict(list)
         self._times_by_key: dict[tuple[str, int, str], list[float]] = defaultdict(list)
         self._times_by_sd: dict[tuple[str, int], list[float]] = defaultdict(list)
+        self._v_l3f_sd: dict[tuple[str, str, int], list[float]] = defaultdict(list)
         self._l3f_by_sd: dict[tuple[str, int], list[float]] = defaultdict(list)
+        # キー単位の遅延統計キャッシュ（add_observation 時に変更キーのみ無効化）
+        self._med_cache: dict[tuple[Any, ...], tuple[float, int]] = {}
+        self._l3f_cache: dict[tuple[Any, ...], tuple[float, float, int]] = {}
 
     @staticmethod
     def _dist_band(distance: Optional[int]) -> int:
         if not distance:
             return 1600
         return int(round(distance / 100.0) * 100)
+
+    def _get_median_stat(
+        self,
+        tag: str,
+        store: dict[Any, list[float]],
+        key: tuple[Any, ...],
+    ) -> tuple[Optional[float], int]:
+        ck = (tag, *key)
+        cached = self._med_cache.get(ck)
+        if cached is not None:
+            return cached
+        arr = store.get(key)
+        if not arr:
+            return None, 0
+        val = (float(np.median(arr)), len(arr))
+        self._med_cache[ck] = val
+        return val
+
+    def _get_mean_std_stat(
+        self,
+        tag: str,
+        store: dict[Any, list[float]],
+        key: tuple[Any, ...],
+    ) -> tuple[Optional[float], Optional[float], int]:
+        ck = (tag, *key)
+        cached = self._l3f_cache.get(ck)
+        if cached is not None:
+            return cached
+        arr = store.get(key)
+        if not arr:
+            return None, None, 0
+        val = (float(np.mean(arr)), max(float(np.std(arr)), 0.4), len(arr))
+        self._l3f_cache[ck] = val
+        return val
 
     def add_observation(
         self,
@@ -106,16 +159,29 @@ class _RollingBaselineTracker:
         track_condition: Optional[str],
         finish_time_sec: Optional[float],
         last_3f: Optional[float],
+        venue_name: str = "",
     ) -> None:
         if not distance:
             return
         db = self._dist_band(distance)
         gb = _going_bucket(track_condition)
+        venue = str(venue_name or "").strip()
         if finish_time_sec is not None and 45.0 <= finish_time_sec <= 300.0:
             self._times_by_key[(surface, db, gb)].append(float(finish_time_sec))
             self._times_by_sd[(surface, db)].append(float(finish_time_sec))
+            self._med_cache.pop(("sdg", surface, db, gb), None)
+            self._med_cache.pop(("sd", surface, db), None)
+            if venue:
+                self._v_times_sdg[(venue, surface, db, gb)].append(float(finish_time_sec))
+                self._v_times_sd[(venue, surface, db)].append(float(finish_time_sec))
+                self._med_cache.pop(("vsdg", venue, surface, db, gb), None)
+                self._med_cache.pop(("vsd", venue, surface, db), None)
         if last_3f is not None and 30.0 <= last_3f <= 48.0:
             self._l3f_by_sd[(surface, db)].append(float(last_3f))
+            self._l3f_cache.pop(("sd", surface, db), None)
+            if venue:
+                self._v_l3f_sd[(venue, surface, db)].append(float(last_3f))
+                self._l3f_cache.pop(("vsd", venue, surface, db), None)
 
     def speed_index(
         self,
@@ -123,20 +189,32 @@ class _RollingBaselineTracker:
         distance: Optional[int],
         track_condition: Optional[str],
         finish_time_sec: Optional[float],
+        venue_name: str = "",
     ) -> Optional[float]:
         if finish_time_sec is None or not distance or distance <= 0:
             return None
         db = self._dist_band(distance)
         gb = _going_bucket(track_condition)
-        arr = self._times_by_key.get((surface, db, gb), [])
-        if len(arr) >= 15:
-            baseline = float(np.median(arr))
+        m_sdg, n_sdg = self._get_median_stat("sdg", self._times_by_key, (surface, db, gb))
+        if n_sdg >= 15 and m_sdg is not None:
+            g_base = m_sdg
         else:
-            arr2 = self._times_by_sd.get((surface, db), [])
-            if len(arr2) >= 15:
-                baseline = float(np.median(arr2))
+            m_sd, n_sd = self._get_median_stat("sd", self._times_by_sd, (surface, db))
+            if n_sd >= 15 and m_sd is not None:
+                g_base = m_sd
             else:
-                baseline = (distance / 100.0) * DEFAULT_SEC_PER_100M.get(surface, 6.05)
+                g_base = (distance / 100.0) * DEFAULT_SEC_PER_100M.get(surface, 6.05)
+
+        baseline = g_base
+        venue = str(venue_name or "").strip()
+        if venue:
+            mv_sdg, nv_sdg = self._get_median_stat("vsdg", self._v_times_sdg, (venue, surface, db, gb))
+            if nv_sdg >= 8 and mv_sdg is not None:
+                baseline = (nv_sdg * mv_sdg + 6.0 * g_base) / (nv_sdg + 6.0)
+            else:
+                mv_sd, nv_sd = self._get_median_stat("vsd", self._v_times_sd, (venue, surface, db))
+                if nv_sd >= 8 and mv_sd is not None:
+                    baseline = (nv_sd * mv_sd + 6.0 * g_base) / (nv_sd + 6.0)
 
         if baseline <= 0:
             return None
@@ -149,17 +227,23 @@ class _RollingBaselineTracker:
         surface: str,
         distance: Optional[int],
         last_3f: Optional[float],
+        venue_name: str = "",
     ) -> Optional[float]:
         if last_3f is None or not (30.0 <= last_3f <= 48.0):
             return None
         db = self._dist_band(distance)
-        arr = self._l3f_by_sd.get((surface, db), [])
-        if len(arr) >= 20:
-            mean_v = float(np.mean(arr))
-            std_v = max(float(np.std(arr)), 0.4)
-        else:
-            mean_v = DEFAULT_LAST3F_MEAN.get(surface, 36.2)
-            std_v = DEFAULT_LAST3F_STD
+        gm, gs, gn = self._get_mean_std_stat("sd", self._l3f_by_sd, (surface, db))
+        if gn < 20 or gm is None or gs is None:
+            gm = DEFAULT_LAST3F_MEAN.get(surface, 36.2)
+            gs = DEFAULT_LAST3F_STD
+        mean_v, std_v = gm, gs
+        venue = str(venue_name or "").strip()
+        if venue:
+            vm, vs, vn = self._get_mean_std_stat("vsd", self._v_l3f_sd, (venue, surface, db))
+            if vn >= 12 and vm is not None and vs is not None:
+                w = vn / (vn + 8.0)
+                mean_v = w * vm + (1.0 - w) * gm
+                std_v = max(w * vs + (1.0 - w) * gs, 0.4)
         # 上がりが速い（秒数が小さい）ほど高偏差値（平均50・標準偏差10）
         z = 50.0 + ((mean_v - last_3f) / std_v) * 10.0
         return float(np.clip(z, 20.0, 85.0))
@@ -199,11 +283,18 @@ class _RollingEntityStats:
         place_rate = _bayesian_rate(self._places[entity_id], trials, prior_place, prior_strength)
         return win_rate, place_rate
 
-    def add_result(self, entity_id: Optional[str], race_date_obj: date, finish_pos: Optional[int]) -> None:
+    def add_result(
+        self,
+        entity_id: Optional[str],
+        race_date_obj: date,
+        finish_pos: Optional[int],
+        field_size: Optional[int] = None,
+    ) -> None:
         if not entity_id or finish_pos is None:
             return
         is_win = 1 if finish_pos == 1 else 0
-        is_place = 1 if 1 <= finish_pos <= 3 else 0
+        place_cut = jra_place_cutoff(field_size)
+        is_place = 1 if 1 <= finish_pos <= place_cut else 0
         self._records[entity_id].append((race_date_obj, is_win, is_place))
         self._wins[entity_id] += is_win
         self._places[entity_id] += is_place
@@ -289,7 +380,7 @@ class OrthogonalFeatureBuilder:
             past_rows = conn.execute(
                 """
                 SELECT
-                    horse_id, run_date, surface, distance, track_condition,
+                    horse_id, run_date, venue_name, surface, distance, track_condition,
                     grade_class, field_size, finish_pos, finish_time_sec, last_3f,
                     weight_carried, horse_weight
                 FROM horse_past_runs
@@ -312,6 +403,7 @@ class OrthogonalFeatureBuilder:
                     weight_carried=pr["weight_carried"],
                     horse_weight=pr["horse_weight"],
                     field_size=pr["field_size"],
+                    venue_name=str(pr["venue_name"] or ""),
                 )
             )
         return df, past_map
@@ -360,7 +452,14 @@ class OrthogonalFeatureBuilder:
             # 1) 基準タイムへ `run_date < rdate_str` の過去走のみを厳密反映
             while past_cursor < len(all_past_flat) and all_past_flat[past_cursor].run_date < str(rdate_str):
                 pr = all_past_flat[past_cursor]
-                baseline.add_observation(pr.surface, pr.distance, pr.track_condition, pr.finish_time_sec, pr.last_3f)
+                baseline.add_observation(
+                    pr.surface,
+                    pr.distance,
+                    pr.track_condition,
+                    pr.finish_time_sec,
+                    pr.last_3f,
+                    venue_name=pr.venue_name,
+                )
                 past_cursor += 1
 
             # 2) 当該開催日の全出走馬の特徴量を算出（まだ当日の確定結果は一切コミットしていない！）
@@ -404,13 +503,22 @@ class OrthogonalFeatureBuilder:
                 dist = None if pd.isna(row.distance) else int(row.distance)
                 wc = None if pd.isna(row.weight_carried) else float(row.weight_carried)
                 hw = None if pd.isna(row.horse_weight) else int(row.horse_weight)
+                fs = None if pd.isna(row.field_size) else int(row.field_size)
+                venue_now = str(row.venue_name or "")
                 clv = _class_level_from_str(
                     row.grade_class, None if pd.isna(row.class_level) else float(row.class_level)
                 )
 
-                baseline.add_observation(row.surface or "unknown", dist, row.track_condition, ftime, l3f)
-                jockey_stats.add_result(row.jockey_id, target_date_obj, fpos)
-                trainer_stats.add_result(row.trainer_id, target_date_obj, fpos)
+                baseline.add_observation(
+                    row.surface or "unknown",
+                    dist,
+                    row.track_condition,
+                    ftime,
+                    l3f,
+                    venue_name=venue_now,
+                )
+                jockey_stats.add_result(row.jockey_id, target_date_obj, fpos, field_size=fs)
+                trainer_stats.add_result(row.trainer_id, target_date_obj, fpos, field_size=fs)
                 db_horse_history[row.horse_id].append(
                     _PastRun(
                         run_date=str(rdate_str),
@@ -423,7 +531,8 @@ class OrthogonalFeatureBuilder:
                         last_3f=l3f,
                         weight_carried=wc,
                         horse_weight=hw,
-                        field_size=None if pd.isna(row.field_size) else int(row.field_size),
+                        field_size=fs,
+                        venue_name=venue_now,
                     )
                 )
 
@@ -457,10 +566,21 @@ class OrthogonalFeatureBuilder:
         l3f_vals: list[float] = []
         finish_pct_vals: list[float] = []
         for pr in past_runs[:5]:
-            si = baseline.speed_index(pr.surface, pr.distance, pr.track_condition, pr.finish_time_sec)
+            si = baseline.speed_index(
+                pr.surface,
+                pr.distance,
+                pr.track_condition,
+                pr.finish_time_sec,
+                venue_name=pr.venue_name,
+            )
             if si is not None:
                 speed_vals.append(si)
-            lz = baseline.last3f_zscore(pr.surface, pr.distance, pr.last_3f)
+            lz = baseline.last3f_zscore(
+                pr.surface,
+                pr.distance,
+                pr.last_3f,
+                venue_name=pr.venue_name,
+            )
             if lz is not None:
                 l3f_vals.append(lz)
             if pr.finish_pos is not None and pr.finish_pos >= 1:
@@ -491,7 +611,11 @@ class OrthogonalFeatureBuilder:
         class_now = _class_level_from_str(row.grade_class, None if pd.isna(row.class_level) else float(row.class_level))
         prev_class = past_runs[0].class_level if past_runs else class_now
         class_diff = class_now - prev_class
-        placed_classes = [pr.class_level for pr in past_runs if pr.finish_pos is not None and 1 <= pr.finish_pos <= 3]
+        placed_classes = [
+            pr.class_level
+            for pr in past_runs
+            if pr.finish_pos is not None and 1 <= pr.finish_pos <= jra_place_cutoff(pr.field_size)
+        ]
         best_class_placed = max(placed_classes) if placed_classes else 0.0
 
         # --- 適性（同馬場基礎複勝率 ＋ 距離/馬場状態の相対適性差分へ直交分解） ---
@@ -506,7 +630,7 @@ class OrthogonalFeatureBuilder:
         for pr in past_runs:
             if pr.finish_pos is None:
                 continue
-            is_place = 1 if 1 <= pr.finish_pos <= 3 else 0
+            is_place = 1 if 1 <= pr.finish_pos <= jra_place_cutoff(pr.field_size) else 0
             if dist_now and pr.distance and abs(pr.distance - dist_now) <= 200:
                 dist_trials += 1
                 dist_hits += is_place
@@ -554,13 +678,15 @@ class OrthogonalFeatureBuilder:
         l2_feats = self.visual_store.build_features_for_horse(row.horse_id, race_date_str)
 
         fpos = None if pd.isna(row.finish_pos) else int(row.finish_pos)
+        fs_now = None if pd.isna(row.field_size) else int(row.field_size)
+        place_cut_now = jra_place_cutoff(fs_now)
         return {
             # メタ列（特徴量入力には含めない）
             "race_id": row.race_id,
             "horse_id": row.horse_id,
             "race_date": race_date_str,
             "target_win": 1 if fpos == 1 else 0,
-            "target_place": 1 if (fpos is not None and 1 <= fpos <= 3) else 0,
+            "target_place": 1 if (fpos is not None and 1 <= fpos <= place_cut_now) else 0,
             # 一時計算用（build_datasetで l1_speed_index_race_rel へ変換後に削除）
             "_raw_speed_index_mean3": si_mean3,
             # Layer 1（25個・完全直交化済み）

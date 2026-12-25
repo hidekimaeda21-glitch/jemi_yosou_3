@@ -9,20 +9,128 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Any, Optional
 
 from jemi_yosou.simulation.monte_carlo import RaceSimulationResult
 
+# JRA公式払戻率（控除後還元率）：EV_ONLY層の市場インプライド確率逆算用
+JRA_TAKEOUT_RATES: dict[str, float] = {
+    "tansho": 0.80,
+    "fukusho": 0.80,
+    "umaren": 0.775,
+    "wide": 0.775,
+    "sanrenpuku": 0.75,
+}
+
+
+@dataclass(frozen=True)
+class EvShrinkageConfig:
+    """EV_ONLY層の「勝者の呪い」除去パラメータ（直交設計を維持しL1〜L4には一切非干渉）。"""
+
+    ai_weight: float = 0.65  # Benter(1994)準拠の対数線形オピニオンプール重み α
+    lcb_z: float = 1.0  # Wilson 1-sigma 保守的下側信頼限界
+    tansho_max_odds: float = 30.0
+    tansho_min_prob: float = 0.03
+    umaren_max_odds: float = 80.0
+    umaren_min_prob: float = 0.008
+    wide_max_odds: float = 30.0
+    wide_min_prob: float = 0.02
+    sanrenpuku_max_odds: float = 150.0
+    sanrenpuku_min_prob: float = 0.002
+    use_shrinkage: bool = True
+
+    def limits_for(self, bet_type: str) -> tuple[float, float]:
+        if bet_type == "tansho":
+            return self.tansho_max_odds, self.tansho_min_prob
+        if bet_type == "umaren":
+            return self.umaren_max_odds, self.umaren_min_prob
+        if bet_type == "wide":
+            return self.wide_max_odds, self.wide_min_prob
+        if bet_type == "sanrenpuku":
+            return self.sanrenpuku_max_odds, self.sanrenpuku_min_prob
+        return 100.0, 0.005
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "use_shrinkage": self.use_shrinkage,
+            "ai_weight": self.ai_weight,
+            "lcb_z": self.lcb_z,
+            "tansho_max_odds": self.tansho_max_odds,
+            "tansho_min_prob": self.tansho_min_prob,
+            "umaren_max_odds": self.umaren_max_odds,
+            "umaren_min_prob": self.umaren_min_prob,
+            "wide_max_odds": self.wide_max_odds,
+            "wide_min_prob": self.wide_min_prob,
+            "sanrenpuku_max_odds": self.sanrenpuku_max_odds,
+            "sanrenpuku_min_prob": self.sanrenpuku_min_prob,
+        }
+
+
+DEFAULT_EV_SHRINKAGE = EvShrinkageConfig()
+
+
+def wilson_lower_bound(prob: float, n_trials: int, z: float = 1.0) -> float:
+    """MC試走比率に対するWilsonスコア保守的下側信頼限界を返す。"""
+    p = float(prob)
+    if n_trials <= 0 or p <= 0.0:
+        return 0.0
+    p = min(p, 1.0)
+    if z <= 0.0:
+        return p
+    n = float(n_trials)
+    z2 = float(z * z)
+    denom = 1.0 + z2 / n
+    center = p + z2 / (2.0 * n)
+    margin = z * math.sqrt(max((p * (1.0 - p) + z2 / (4.0 * n)) / n, 0.0))
+    return max(0.0, (center - margin) / denom)
+
+
+def compute_shrunk_ticket_ev(
+    prob_mc: float,
+    n_trials: int,
+    raw_odds: float,
+    bet_type: str,
+    config: EvShrinkageConfig = DEFAULT_EV_SHRINKAGE,
+) -> tuple[float, float]:
+    """EV_ONLY層でWilson下側信頼限界・対数線形プール収縮・オッズ上限クリップを適用した(収縮確率, 保守的EV)を返す。
+
+    注意：市場インプライド確率はクリップ前の実オッズ `raw_odds` から算出する
+    （クリップ後オッズでの市場確率過大評価を防止）。
+    """
+    odds = float(raw_odds)
+    p_mc = float(prob_mc)
+    if odds <= 1.0 or p_mc <= 0.0:
+        return 0.0, 0.0
+
+    if not config.use_shrinkage:
+        return p_mc, p_mc * odds
+
+    max_odds, min_prob = config.limits_for(bet_type)
+    if p_mc < min_prob:
+        return 0.0, 0.0
+
+    p_ai = wilson_lower_bound(p_mc, n_trials, z=config.lcb_z)
+    if p_ai <= 0.0:
+        return 0.0, 0.0
+
+    takeout = JRA_TAKEOUT_RATES.get(bet_type, 0.75)
+    p_mkt = min(max(takeout / odds, 1e-6), 0.95)
+    alpha = min(max(config.ai_weight, 0.0), 1.0)
+    p_pool = (p_ai**alpha) * (p_mkt ** (1.0 - alpha))
+    eff_odds = min(odds, max_odds)
+    return float(p_pool), float(p_pool * eff_odds)
+
 
 @dataclass(frozen=True)
 class BetTicket:
     bet_type: str  # tansho / umaren / wide / sanrenpuku
     combination: str  # 正規化済み組番 ("7", "4-10", "4-9-10")
-    prob: float  # Layer 4 1,000回MC試走から直接算出した的中確率
+    prob: float  # Layer 4 MC試走から直接算出した的中確率
     odds: float  # netkeiba オッズ（ワイドは保守的に下限オッズ）
-    ev: float  # prob * odds
+    ev: float  # EV_ONLY層で算出した保守的期待値（収縮・上限クリップ適用済み）
     stake_yen: int  # 投資額（100円単位）
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,12 +166,15 @@ def evaluate_sanrenpuku_box5_ev(
     box_numbers: list[int],
     sanrenpuku_odds: dict[str, float],
     unit_yen: int = 100,
+    shrinkage: Optional[EvShrinkageConfig] = None,
 ) -> tuple[list[BetTicket], float, float]:
-    """3連複5頭BOX（10点 × 100円 = 1,000円固定）の全10点についてMC直接確率×オッズから期待値を算出する。"""
+    """3連複5頭BOX（10点 × 100円 = 1,000円固定）の全10点について保守的EV（収縮＋上限クリップ）を算出する。"""
     sorted_box = sorted(int(x) for x in box_numbers)
     if len(sorted_box) < 3:
         return [], 0.0, 0.0
 
+    cfg = shrinkage if shrinkage is not None else DEFAULT_EV_SHRINKAGE
+    n_trials = int(sim.ranks_matrix.shape[0])
     tickets: list[BetTicket] = []
     expected_return_yen = 0.0
     total_stake = 0
@@ -72,7 +183,7 @@ def evaluate_sanrenpuku_box5_ev(
         combo_key = format_combo(tri)
         prob = sim.estimate_combo_prob("sanrenpuku", tri)
         odds = float(sanrenpuku_odds.get(combo_key, 0.0))
-        ev = prob * odds
+        _, ev = compute_shrunk_ticket_ev(prob, n_trials, odds, "sanrenpuku", cfg)
         tickets.append(
             BetTicket(
                 bet_type="sanrenpuku",

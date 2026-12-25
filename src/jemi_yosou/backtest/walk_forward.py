@@ -40,7 +40,11 @@ from jemi_yosou.strategy.bet_optimizer import (
     build_tansho_ev_decision,
     build_wide_nagashi3_decision,
 )
-from jemi_yosou.strategy.ev_calculator import RaceBetDecision, settle_tickets_against_payouts
+from jemi_yosou.strategy.ev_calculator import (
+    DEFAULT_EV_SHRINKAGE,
+    RaceBetDecision,
+    settle_tickets_against_payouts,
+)
 
 
 @dataclass
@@ -178,22 +182,14 @@ def _load_payouts_and_odds(
     repo: DatabaseRepository,
     race_ids: list[str],
 ) -> tuple[dict[str, dict[str, dict[str, int]]], dict[str, dict[str, dict[str, float]]]]:
-    """指定レース群の確定払戻金と全券種オッズ（単勝はrace_entries、馬連/ワイド/3連複はodds_snapshots）を読み込む。"""
+    """指定レース群の確定払戻金（共通ローダー）と全券種オッズを読み込む。"""
     if not race_ids:
         return {}, {}
+    payouts_map = repo.load_payouts_for_races(race_ids)
     placeholders = ",".join("?" for _ in race_ids)
-    payouts_map: dict[str, dict[str, dict[str, int]]] = {}
     odds_map: dict[str, dict[str, dict[str, float]]] = {}
 
     with repo.connect() as conn:
-        for r in conn.execute(
-            f"SELECT race_id, bet_type, combination, payout_yen FROM payouts WHERE race_id IN ({placeholders});",
-            race_ids,
-        ).fetchall():
-            payouts_map.setdefault(r["race_id"], {}).setdefault(r["bet_type"], {})[str(r["combination"])] = int(
-                r["payout_yen"]
-            )
-
         # 単勝オッズは race_entries.win_odds から取得（全レース完備）
         for r in conn.execute(
             f"""
@@ -230,8 +226,10 @@ def run_walk_forward_backtest(
     test_start_month: str = "2026-09",
     granularity: Literal["monthly", "daily"] = "monthly",
     test_start_date: Optional[str] = None,
-    ev_thresholds: tuple[float, ...] = (1.00, 1.20, 1.25, 1.40, 1.60, 1.80, 2.00),
+    end_date: Optional[str] = None,
+    ev_thresholds: tuple[float, ...] = (1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.40, 1.60, 1.80, 2.00),
     repo: Optional[DatabaseRepository] = None,
+    enable_l4_reversal_ablation: bool = False,
 ) -> dict[str, Any]:
     """Expanding Window ウォークフォワード検証（月単位 / 開催日単位切替対応）を実行し総合レポートを返す。"""
     if granularity not in ("monthly", "daily"):
@@ -242,7 +240,7 @@ def run_walk_forward_backtest(
 
     # 1. Layer 1 + Layer 2 データセット生成（全期間を時系列再生・未来リーク0）
     builder = OrthogonalFeatureBuilder(settings, repo=db)
-    full_df, feature_cols = builder.build_dataset(only_finished=True, exclude_obstacle=True)
+    full_df, feature_cols = builder.build_dataset(end_date=end_date, only_finished=True, exclude_obstacle=True)
     if full_df.empty:
         raise RuntimeError("バックテスト対象データが存在しません。")
 
@@ -280,6 +278,64 @@ def run_walk_forward_backtest(
     pos_extractor = Layer4PositionExtractor(db)
     pos_extractor.load_all()
 
+    history_analyzer = None
+    evidence_extractor = None
+    race_meta_lookup: dict[str, dict[str, Any]] = {}
+    if enable_l4_reversal_ablation:
+        from jemi_yosou.simulation.course_history import (
+            CoursePaceHistoryAnalyzer,
+            HorseReversalEvidenceExtractor,
+        )
+
+        history_analyzer = CoursePaceHistoryAnalyzer(db)
+        history_analyzer.load_all()
+        evidence_extractor = HorseReversalEvidenceExtractor(db)
+        evidence_extractor.load_all()
+        with db.connect() as conn:
+            for r in conn.execute(
+                """
+                SELECT race_id, race_date, venue_code, venue_name, surface, distance, track_condition
+                FROM races WHERE is_finished = 1;
+                """
+            ).fetchall():
+                race_meta_lookup[str(r["race_id"])] = dict(r)
+
+    def _attach_reversal_features(l4_df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, float]]:
+        if not enable_l4_reversal_ablation or history_analyzer is None or evidence_extractor is None:
+            return l4_df, {}
+        attr_map: dict[str, float] = {}
+        for rid in l4_df["race_id"].unique():
+            rm = race_meta_lookup.get(str(rid))
+            if not rm:
+                attr_map[str(rid)] = 0.50
+                continue
+            cp = history_analyzer.analyze_course_pattern(
+                target_race_date=str(rm["race_date"]),
+                venue_code=str(rm.get("venue_code") or ""),
+                venue_name=str(rm.get("venue_name") or ""),
+                surface=str(rm.get("surface") or "unknown"),
+                distance=rm.get("distance"),
+                track_condition=rm.get("track_condition"),
+            )
+            attr_map[str(rid)] = cp.attrition_index
+        flags: list[float] = []
+        for row in l4_df[["race_id", "horse_id"]].itertuples(index=False):
+            rm = race_meta_lookup.get(str(row.race_id))
+            if not rm:
+                flags.append(0.0)
+                continue
+            ev = evidence_extractor.extract_for_horse(
+                horse_id=str(row.horse_id),
+                target_race_date=str(rm["race_date"]),
+                venue_name=str(rm.get("venue_name") or ""),
+                surface=str(rm.get("surface") or "unknown"),
+                distance=rm.get("distance"),
+            )
+            flags.append(1.0 if ev.same_cond_fast3f_count >= 1 else 0.0)
+        out_l4 = l4_df.copy()
+        out_l4["l4_same_cond_fast3f_flag"] = flags
+        return out_l4, attr_map
+
     # ウォークフォワード各フォールド実行
     fold_eval_frames: list[pd.DataFrame] = []
     all_sim_results: dict[str, RaceSimulationResult] = {}
@@ -293,13 +349,15 @@ def run_walk_forward_backtest(
         if train_df["race_date"].nunique() < 8 or test_df.empty:
             continue
 
-        # Layer 3 再学習（テスト月より前のデータのみ）
+        # Layer 3 再学習（テスト月より前のデータのみで 4分割：core / val / cal / mc_val）
         trainer = Layer3Trainer(settings, random_seed=settings.simulation.random_seed + fold_idx)
         bundle = trainer.fit_temporal(train_df, feature_cols=feature_cols)
         latest_bundle = bundle
         latest_train_df = train_df
 
-        # Layer 4 経験的枠順バイアス再推定（テスト月より前のデータのみ）
+        mc_s, mc_e = bundle.mc_val_date_range or bundle.cal_date_range
+
+        # Layer 4 経験的枠順バイアス再推定（校正用は < mc_s のみ、未知テスト推論用は全学習期間）
         max_train_date = str(train_df["race_date"].max())
         with db.connect() as conn:
             bias_df = pd.read_sql_query(
@@ -312,24 +370,45 @@ def run_walk_forward_backtest(
                 conn,
                 params=[max_train_date],
             )
+            cal_bias_df = pd.read_sql_query(
+                """
+                SELECT r.venue_code, r.surface, e.frame_num, e.finish_pos
+                FROM race_entries e
+                JOIN races r ON e.race_id = r.race_id
+                WHERE r.is_finished = 1 AND r.race_date < ?;
+                """,
+                conn,
+                params=[mc_s],
+            )
         bias_table = EmpiricalTrackBiasTable(prior_strength=80.0).fit(bias_df)
+        cal_bias_table = (
+            EmpiricalTrackBiasTable(prior_strength=80.0).fit(cal_bias_df) if not cal_bias_df.empty else bias_table
+        )
 
-        # Layer 4 MCパラメータを「学習期間内のキャリブレーション日のみ」で校正
-        cal_s, cal_e = bundle.cal_date_range
-        val_mc_df = train_df[(train_df["race_date"] >= cal_s) & (train_df["race_date"] <= cal_e)].copy()
+        # Layer 4 MCパラメータを「独立した MC校正期間（mc_val_date_range）のみ」でリークゼロ校正
+        val_mc_df = train_df[(train_df["race_date"] >= mc_s) & (train_df["race_date"] <= mc_e)].copy()
         val_l3 = bundle.predict_base_probabilities(val_mc_df, guard=guard)
         val_l4_in, val_meta, _ = prepare_layer4_input_frame(val_l3, db, pos_extractor)
+        val_l4_in, val_attr_map = _attach_reversal_features(val_l4_in)
         base_sim = Layer4MonteCarloSimulator(
             guard=guard,
-            track_bias_table=bias_table,
+            track_bias_table=cal_bias_table,
             n_trials=settings.simulation.n_trials,
             random_seed=settings.simulation.random_seed,
         )
-        best_mc_params, _ = calibrate_mc_params_on_validation(base_sim, val_l4_in, val_mc_df, val_meta)
+        best_mc_params, _ = calibrate_mc_params_on_validation(
+            base_sim,
+            val_l4_in,
+            val_mc_df,
+            val_meta,
+            course_attrition_map=val_attr_map if enable_l4_reversal_ablation else None,
+            include_reversal_candidates=enable_l4_reversal_ablation,
+        )
 
-        # 完全未知のテスト月を推論＋1,000回MC試走
+        # 完全未知のテスト月を推論＋5,000回MC試走
         test_l3 = bundle.predict_base_probabilities(test_df, guard=guard)
         test_l4_in, test_meta, mkt_ref = prepare_layer4_input_frame(test_l3, db, pos_extractor)
+        test_l4_in, test_attr_map = _attach_reversal_features(test_l4_in)
         sim = Layer4MonteCarloSimulator(
             guard=guard,
             track_bias_table=bias_table,
@@ -337,7 +416,11 @@ def run_walk_forward_backtest(
             n_trials=settings.simulation.n_trials,
             random_seed=settings.simulation.random_seed,
         )
-        test_l4_df, sim_res_map = sim.simulate_batch(test_l4_in, test_meta)
+        test_l4_df, sim_res_map = sim.simulate_batch(
+            test_l4_in,
+            test_meta,
+            course_attrition_map=test_attr_map if enable_l4_reversal_ablation else None,
+        )
         all_sim_results.update(sim_res_map)
 
         merged = (
@@ -509,10 +592,16 @@ def run_walk_forward_backtest(
     }
 
     # (B) EV閾値感度分析 × 全券種比較（メイン① ワイド◎軸流し3点・メイン② 3連複5頭BOX・他券種）
+    wn3_thr = float(settings.strategy.wide_nagashi3_ev_threshold)
+    wn3_unit = int(settings.strategy.wide_nagashi3_unit_yen)
+    box5_thr = float(settings.strategy.sanrenpuku_box5_ev_threshold)
+
     strategy_matrix: list[dict[str, Any]] = []
-    cached_wn3_120: dict[str, RaceBetDecision] = {}
+    cached_wn3_main: dict[str, RaceBetDecision] = {}
+    cached_box5_l3_110: dict[str, RaceBetDecision] = {}
     cached_box5_l3_140: dict[str, RaceBetDecision] = {}
     cached_box5_l3_180: dict[str, RaceBetDecision] = {}
+    cached_box5_l4_110: dict[str, RaceBetDecision] = {}
     cached_box5_l4_140: dict[str, RaceBetDecision] = {}
     cached_box5_l4_180: dict[str, RaceBetDecision] = {}
 
@@ -525,7 +614,7 @@ def run_walk_forward_backtest(
                 all_sim_results[rid],
                 odds_map.get(rid, {}).get("wide", {}),
                 ev_threshold=ev_th,
-                unit_yen=300,
+                unit_yen=wn3_unit,
                 place_probs_override=l3_place_by_race.get(rid),
                 strategy_name="wide_nagashi3_ev",
             )
@@ -555,8 +644,11 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        if abs(ev_th - 1.20) < 1e-6:
-            cached_wn3_120 = dec_wn3_ev
+        if abs(ev_th - wn3_thr) < 1e-6:
+            cached_wn3_main = dec_wn3_ev
+        if abs(ev_th - 1.10) < 1e-6:
+            cached_box5_l3_110 = dec_box5_ev_l3
+            cached_box5_l4_110 = dec_box5_ev
         if abs(ev_th - 1.40) < 1e-6:
             cached_box5_l3_140 = dec_box5_ev_l3
             cached_box5_l4_140 = dec_box5_ev
@@ -645,12 +737,14 @@ def run_walk_forward_backtest(
                 combined[rid] = RaceBetDecision(rid, name, "BUY", None, [], tix, stk, ev_w, 0.0)
         return combined
 
-    if cached_wn3_120 and cached_box5_l3_180:
+    if cached_wn3_main:
         for d_name, d_thr, d_box in (
-            ("dual_main_wide120_box180", 1.80, cached_box5_l3_180),
+            ("dual_main_wide120_box110", 1.10, cached_box5_l3_110),
+            ("dual_main_wide120_box110_l4", 1.10, cached_box5_l4_110),
             ("dual_main_wide120_box140", 1.40, cached_box5_l3_140),
-            ("dual_main_wide120_box180_l4", 1.80, cached_box5_l4_180),
             ("dual_main_wide120_box140_l4", 1.40, cached_box5_l4_140),
+            ("dual_main_wide120_box180", 1.80, cached_box5_l3_180),
+            ("dual_main_wide120_box180_l4", 1.80, cached_box5_l4_180),
         ):
             if d_box:
                 strategy_matrix.append(
@@ -659,7 +753,7 @@ def run_walk_forward_backtest(
                         d_thr,
                         ordered_race_ids,
                         race_date_map,
-                        _combine_dual(d_name, cached_wn3_120, d_box),
+                        _combine_dual(d_name, cached_wn3_main, d_box),
                         payouts_map,
                     ).to_dict()
                 )
@@ -671,7 +765,8 @@ def run_walk_forward_backtest(
         shap_report["place"] = compute_global_shap_summary(latest_bundle.place_model, latest_train_df, feature_cols)
 
     return {
-        "schema_version": "3.1",
+        "schema_version": "3.2",
+        "model_version": settings.project_version,
         "walk_forward_summary": {
             "granularity": granularity,
             "test_start_month": test_start_month,
@@ -682,20 +777,33 @@ def run_walk_forward_backtest(
             "oos_date_range": [str(oos_df["race_date"].min()), str(oos_df["race_date"].max())],
             "oos_races": len(ordered_race_ids),
             "oos_rows": int(len(oos_df)),
+            "n_trials": settings.simulation.n_trials,
+            "min_runners": settings.strategy.min_valid_runners,
+            "ev_shrinkage": DEFAULT_EV_SHRINKAGE.to_dict(),
             "odds_coverage": odds_coverage,
+            "l4_extension_policy": {
+                "split_mode": "4-way_temporal_split (core/val/cal/mc_val)",
+                "mc_bias_isolated": True,
+                "enable_l4_reversal_ablation": enable_l4_reversal_ablation,
+                "beta_reversal_default": 0.0,
+                "note": "OOS検証でbeta_reversal加算は精度悪化のため不採用（穴馬ヒモ抽出・UIバッジは維持）",
+            },
             "dual_main_strategies": [
                 {
                     "strategy": "wide_nagashi3_ev",
-                    "ev_threshold": 1.20,
-                    "label": "ワイド ◎軸流し3点（300円×3点＝900円・EV≧1.20）",
-                    "unit_yen": 300,
+                    "ev_threshold": wn3_thr,
+                    "label": (
+                        f"ワイド ◎軸流し3点（{wn3_unit}円×3点＝{wn3_unit * 3:,}円・"
+                        f"EV≧{wn3_thr:.2f}）"
+                    ),
+                    "unit_yen": wn3_unit,
                     "points": 3,
-                    "stake_per_race_yen": 900,
+                    "stake_per_race_yen": wn3_unit * 3,
                 },
                 {
                     "strategy": "sanrenpuku_box5_ev_l3_place",
-                    "ev_threshold": 1.80,
-                    "label": "3連複 5頭BOX（100円×10点＝1,000円・EV≧1.80）",
+                    "ev_threshold": box5_thr,
+                    "label": f"3連複 5頭BOX（100円×10点＝1,000円・EV≧{box5_thr:.2f}）",
                     "unit_yen": 100,
                     "points": 10,
                     "stake_per_race_yen": 1000,

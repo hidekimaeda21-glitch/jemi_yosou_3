@@ -271,6 +271,20 @@ def parse_race_result(
     field_size = len(entries) if entries else None
     is_finished = 1 if any(e["finish_pos"] == 1 for e in entries) else 0
 
+    is_canceled = False
+    if is_finished == 0:
+        # 個別馬の競走中止（table#All_Result_Table 内）を誤検知しないよう結果テーブルを除外して本文判定する
+        soup_copy = BeautifulSoup(html, "lxml")
+        for tbl in soup_copy.select("table#All_Result_Table"):
+            tbl.decompose()
+        non_table_text = soup_copy.get_text(" ", strip=True)
+        if re.search(
+            r"開催中止|レース中止|競走中止|開催取[り]?やめ|競走取[り]?やめ|中止となりました|取止め",
+            non_table_text,
+        ):
+            is_canceled = True
+    race_status = "FINISHED" if is_finished == 1 else ("CANCELED" if is_canceled else "UPCOMING")
+
     race = {
         "race_id": race_id,
         "race_date": resolved_date,
@@ -289,7 +303,125 @@ def parse_race_result(
         "field_size": field_size,
         "is_win5_leg": is_win5_leg,
         "is_finished": is_finished,
+        "race_status": race_status,
         "source_url": source_url,
     }
 
     return {"race": race, "entries": entries, "payouts": payouts}
+
+
+def parse_japanese_yen(text: str) -> Optional[int]:
+    """'620万1500円' / '11万9790円' / '1億234万5600円' / '54,320円' / '-円' を整数円へ変換する。"""
+    cleaned = re.sub(r"[\s,]", "", str(text or ""))
+    m = re.search(r"(?:(\d+)億)?(?:(\d+)万)?(\d+)?円", cleaned)
+    if not m:
+        return None
+    oku_s, man_s, rem_s = m.group(1), m.group(2), m.group(3)
+    if oku_s is None and man_s is None and rem_s is None:
+        return None
+    total = (
+        (int(oku_s) * 100_000_000 if oku_s else 0)
+        + (int(man_s) * 10_000 if man_s else 0)
+        + (int(rem_s) if rem_s else 0)
+    )
+    return int(total) if total > 0 else None
+
+
+def parse_win5_result(html: str, race_date: str) -> dict[str, Any]:
+    """race.netkeiba.com/top/win5.html?date=YYYYMMDD から対象5レースIDとWIN5払戻金を抽出する。"""
+    soup = BeautifulSoup(html, "lxml")
+
+    leg_race_ids: list[str] = []
+    seen_leg_ids: set[str] = set()
+    for a in soup.select("table.win5raceresult2 a[href*='race_id=']"):
+        m_id = re.search(r"race_id=(\d{12})", str(a.get("href", "")))
+        if m_id:
+            rid = m_id.group(1)
+            if rid not in seen_leg_ids:
+                seen_leg_ids.add(rid)
+                leg_race_ids.append(rid)
+                if len(leg_race_ids) >= 5:
+                    break
+
+    combos: list[str] = []
+    pay_values: list[int] = []
+    win5_table_text_parts: list[str] = []
+    zero_winning_tickets = False
+
+    for tr in soup.select("table.Win5_Table tr"):
+        win5_table_text_parts.append(tr.get_text(" ", strip=True))
+        th = tr.select_one("th")
+        td = tr.select_one("td")
+        if not th or not td:
+            continue
+        header = th.get_text("", strip=True)
+
+        if "的中馬番" in header:
+            uls = td.select("div.Win5_UmabanWrap ul") or td.select("ul")
+            for ul in uls:
+                nums: list[str] = []
+                for li in ul.select("li"):
+                    t = li.get_text("", strip=True)
+                    if t.isdigit():
+                        nums.append(str(int(t)))
+                # WIN5の組番は1R〜5Rのレース順が必須（ソート禁止）
+                if len(nums) == 5:
+                    combos.append("-".join(nums))
+
+        elif "払戻金" in header:
+            pay_html = td.decode_contents()
+            parts = re.split(r"<br\s*/?>|</li>|</p>", pay_html, flags=re.IGNORECASE)
+            for part in parts:
+                part_txt = BeautifulSoup(part, "lxml").get_text("", strip=True)
+                yen = parse_japanese_yen(part_txt)
+                if yen is not None:
+                    pay_values.append(yen)
+
+        elif "的中票数" in header:
+            ticket_txt = re.sub(r"[\s,]", "", td.get_text("", strip=True))
+            if re.search(r"(?:^|\D)0票", ticket_txt):
+                zero_winning_tickets = True
+
+    table_text = " ".join(win5_table_text_parts)
+    is_carryover = bool(
+        (not pay_values) and (
+            "キャリーオーバー" in table_text or "的中なし" in table_text or zero_winning_tickets
+        )
+    )
+    body_text = soup.get_text(" ", strip=True)
+    is_canceled = bool(
+        (not pay_values)
+        and (not is_carryover)
+        and re.search(r"開催中止|不成立|発売取[り]?やめ|取止め", body_text)
+    )
+
+    payouts: list[dict[str, Any]] = []
+    if combos and pay_values:
+        for combo, yen in zip(combos, pay_values):
+            payouts.append(
+                {
+                    "bet_type": "win5",
+                    "combination": combo,
+                    "payout_yen": int(yen),
+                    "popularity": None,
+                }
+            )
+    elif pay_values:
+        for yen in pay_values:
+            payouts.append(
+                {
+                    "bet_type": "win5",
+                    "combination": "WIN5",
+                    "payout_yen": int(yen),
+                    "popularity": None,
+                }
+            )
+
+    return {
+        "race_date": race_date,
+        "leg_race_ids": leg_race_ids,
+        "payouts": payouts,
+        "is_carryover": is_carryover,
+        "is_canceled": is_canceled,
+        "is_finished": bool(payouts) or is_carryover,
+    }

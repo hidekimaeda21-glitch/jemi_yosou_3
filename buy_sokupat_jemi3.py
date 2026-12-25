@@ -110,6 +110,7 @@ class RacePurchaseOrder:
     axis_horse_num: Optional[int] = None
     partner_horse_nums: list[int] = field(default_factory=list)
     combinations: list[str] = field(default_factory=list)
+    ticket_stakes: dict[str, int] = field(default_factory=dict)
     bet_label: str = ""
 
 
@@ -330,30 +331,81 @@ def build_race_orders(
 
         race_orders_here: list[RacePurchaseOrder] = []
 
-        # メイン①：ワイド ◎軸流し3点（300円×3点＝900円固定・EV≧1.20）
+        # メイン①：ワイド ◎軸流し3点（通常300円×3点＝900円 / トリガミ回避配分時はtickets[]の金額・点数を使用）
         if want_wide:
             axis_raw = wn3.get("axis_horse_num")
             partners_raw = [int(x) for x in (wn3.get("partner_horse_nums") or [])]
+            wn3_tickets_raw = wn3.get("tickets") or []
             unit_yen = int(wn3.get("unit_yen") or WIDE_NAGASHI3_UNIT_YEN)
             valid_axis = axis_raw is not None and 1 <= int(axis_raw) <= 18
+            dedup_key = f"race:{race_id}:wide_nagashi_3"
+
+            ticket_stakes: dict[str, int] = {}
+            combos: list[str] = []
+            ticket_err: Optional[str] = None
+            if wn3_tickets_raw:
+                parsed_partners: list[int] = []
+                for t_raw in wn3_tickets_raw:
+                    c_str = str(t_raw.get("combination") or "").strip()
+                    s_yen = int(t_raw.get("stake_yen") or unit_yen)
+                    parts = c_str.split("-")
+                    if len(parts) != 2 or not all(pt.isdigit() for pt in parts):
+                        ticket_err = f"不正な組番 {c_str}"
+                        break
+                    a_n, b_n = int(parts[0]), int(parts[1])
+                    if not (1 <= a_n <= 18 and 1 <= b_n <= 18 and a_n != b_n):
+                        ticket_err = f"不正な馬番 {c_str}"
+                        break
+                    if s_yen <= 0 or s_yen % 100 != 0:
+                        ticket_err = f"不正金額 stake_yen={s_yen}"
+                        break
+                    norm_c = f"{min(a_n, b_n)}-{max(a_n, b_n)}"
+                    if norm_c in ticket_stakes:
+                        ticket_err = f"重複組番 {norm_c}"
+                        break
+                    ticket_stakes[norm_c] = s_yen
+                    combos.append(norm_c)
+                    if valid_axis:
+                        ax_i = int(axis_raw)
+                        if ax_i not in (a_n, b_n):
+                            ticket_err = f"軸馬不一致 axis={ax_i}, combo={norm_c}"
+                            break
+                        parsed_partners.append(b_n if a_n == ax_i else a_n)
+                if not ticket_err and (len(combos) < 1 or len(combos) > 3):
+                    ticket_err = f"点数範囲外 points={len(combos)}"
+                if not ticket_err and not partners_raw:
+                    partners_raw = parsed_partners
+                elif not ticket_err and parsed_partners:
+                    partners_raw = parsed_partners
+
             valid_partners = (
-                len(partners_raw) == 3
-                and len(set(partners_raw)) == 3
+                1 <= len(partners_raw) <= 3
+                and len(set(partners_raw)) == len(partners_raw)
                 and all(1 <= p <= 18 for p in partners_raw)
                 and (not valid_axis or int(axis_raw) not in partners_raw)
             )
-            dedup_key = f"race:{race_id}:wide_nagashi_3"
             if not (valid_axis and valid_partners):
                 skipped.append(f"SKIP (ワイド◎軸流し {label}): 不正な馬番 axis={axis_raw}, partners={partners_raw}")
-            elif unit_yen <= 0 or unit_yen % 100 != 0:
+            elif ticket_err:
+                skipped.append(f"SKIP (ワイド◎軸流し {label}): {ticket_err}")
+            elif not ticket_stakes and (unit_yen <= 0 or unit_yen % 100 != 0):
                 skipped.append(f"SKIP (ワイド◎軸流し {label}): 不正金額 unit_yen={unit_yen}")
             elif dedup_key in bought_keys:
                 skipped.append(f"SKIP (ワイド◎軸流し {label}): 既に購入済み ({dedup_key})")
             else:
                 axis_hn = int(axis_raw)
-                points = len(partners_raw)
-                total_yen = points * unit_yen
-                combos = [f"{min(axis_hn, p)}-{max(axis_hn, p)}" for p in partners_raw]
+                if not ticket_stakes:
+                    combos = [f"{min(axis_hn, p)}-{max(axis_hn, p)}" for p in partners_raw]
+                    ticket_stakes = {c: unit_yen for c in combos}
+                points = len(combos)
+                total_yen = sum(ticket_stakes.values())
+                unique_stakes = set(ticket_stakes.values())
+                eff_unit = next(iter(unique_stakes)) if len(unique_stakes) == 1 else unit_yen
+                bet_lbl = (
+                    f"メイン① ワイド◎軸流し（傾斜配分 {points}点計{total_yen:,}円）"
+                    if len(unique_stakes) > 1 or points != 3
+                    else f"メイン① ワイド◎軸流し3点（{eff_unit}円×{points}点）"
+                )
                 ev_w = float(wn3.get("expected_value") or 0.0)
                 race_orders_here.append(
                     RacePurchaseOrder(
@@ -368,14 +420,15 @@ def build_race_orders(
                         box_numbers=sorted(box_numbers),
                         bet_type="wide_nagashi_3",
                         points=points,
-                        unit_yen=unit_yen,
+                        unit_yen=eff_unit,
                         total_yen=total_yen,
                         expected_ev=ev_w,
                         race_id=race_id,
                         axis_horse_num=axis_hn,
                         partner_horse_nums=partners_raw,
                         combinations=combos,
-                        bet_label=f"メイン① ワイド◎軸流し3点（{unit_yen}円×{points}点）",
+                        ticket_stakes=ticket_stakes,
+                        bet_label=bet_lbl,
                     )
                 )
 
@@ -725,10 +778,17 @@ class SokuPatExecutor:
     def _place_main_race_order(self, page: Any, order: RacePurchaseOrder, history_dir: Path) -> None:
         """標準メイン2本立て（ワイド◎軸流し3点 900円 / 3連複5頭BOX 1,000円）の入力＆安全停止フック。"""
         if order.bet_type == "wide_nagashi_3":
-            desc = (
-                f"ワイド◎軸流し3点 ◎{order.axis_horse_num}→{order.partner_horse_nums} "
-                f"({', '.join(order.combinations)}) | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
-            )
+            if order.ticket_stakes and len(set(order.ticket_stakes.values())) > 1:
+                combo_desc = ", ".join(f"{c}:{order.ticket_stakes[c]}円" for c in order.combinations)
+                desc = (
+                    f"ワイド◎軸流し({order.points}点・傾斜配分) ◎{order.axis_horse_num}→{order.partner_horse_nums} "
+                    f"({combo_desc}) | 計{order.total_yen:,}円"
+                )
+            else:
+                desc = (
+                    f"ワイド◎軸流し{order.points}点 ◎{order.axis_horse_num}→{order.partner_horse_nums} "
+                    f"({', '.join(order.combinations)}) | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
+                )
             dedup_key = f"race:{order.race_id}:wide_nagashi_3"
         else:
             desc = f"3連複5頭BOX {order.box_numbers} | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
@@ -823,7 +883,10 @@ def print_plan_summary(plan: ExecutionPlan) -> None:
             f"\n[メイン① ワイド ◎軸流し3点（300円×3点＝900円 / EV≧1.20）: {len(wide_orders)}レース / 合計 {w_sum:,}円]"
         )
         for o in wide_orders:
-            combos = ", ".join(o.combinations) if o.combinations else str(o.partner_horse_nums)
+            if o.ticket_stakes and len(set(o.ticket_stakes.values())) > 1:
+                combos = ", ".join(f"{c}:{o.ticket_stakes[c]}円" for c in o.combinations)
+            else:
+                combos = ", ".join(o.combinations) if o.combinations else str(o.partner_horse_nums)
             print(
                 f"  - {o.venue}{o.race_no:2d}R ({o.start_time or '--:--'}) {o.race_name:<16s} "
                 f"| Rank {o.rank} | EV {o.expected_ev:5.2f} "

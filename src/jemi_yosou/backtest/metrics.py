@@ -110,8 +110,9 @@ def normalize_race_probabilities(
     race_ids: np.ndarray,
     target_sum: float = 1.0,
     cap_prob: float = 0.98,
+    jra_place_rule: bool = False,
 ) -> np.ndarray:
-    """レース内確率の合計を物理整合（1着=1.0、3着内=min(3.0, 出走頭数)）へ正規化する。"""
+    """レース内確率の合計を物理整合（1着=1.0、3着内=JRA複勝圏規則）へ正規化する。"""
     probs = np.clip(np.asarray(raw_probs, dtype=float), 1e-6, 1.0 - 1e-6)
     out = np.empty_like(probs)
 
@@ -120,10 +121,15 @@ def normalize_race_probabilities(
     for idx in range(len(unique_rids)):
         mask = inverse == idx
         sub = probs[mask]
-        desired = min(target_sum, float(len(sub)) * cap_prob)
+        n = len(sub)
+        if jra_place_rule and target_sum >= 2.99:
+            eff_target = 3.0 if n >= 8 else (2.0 if n >= 5 else 1.0)
+        else:
+            eff_target = target_sum
+        desired = min(eff_target, float(n) * cap_prob)
         s = float(sub.sum())
         if s <= 0:
-            scaled = np.full(len(sub), desired / len(sub))
+            scaled = np.full(n, desired / n)
         else:
             scaled = sub * (desired / s)
         # 上限クリップ後に必要なら残余を反復再配分（最大5回）

@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS races (
     field_size INTEGER,
     is_win5_leg INTEGER NOT NULL DEFAULT 0,
     is_finished INTEGER NOT NULL DEFAULT 0,
+    race_status TEXT NOT NULL DEFAULT 'UPCOMING',  -- UPCOMING / FINISHED / CANCELED
     source_url TEXT,
     updated_at TEXT NOT NULL
 );
