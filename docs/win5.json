@@ -7,6 +7,9 @@
   "race_date": "2026-12-26",
   "generated_at": "2026-12-26T03:14:21.120067+00:00",
   "is_complete_win5": false,
+  "status": "COMPLETE",
+  "incomplete_reason": null,
+  "missing_legs": [],
   "default_preset": "middle",
   "preset_order": [
     "ultra_light",
