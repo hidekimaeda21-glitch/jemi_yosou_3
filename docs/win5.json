@@ -5,7 +5,7 @@
   "is_production_prediction": true,
   "target_date": "2026-12-27",
   "race_date": "2026-12-27",
-  "generated_at": "2026-12-26T10:31:16.709626+00:00",
+  "generated_at": "2026-12-26T11:06:32.256561+00:00",
   "is_complete_win5": true,
   "status": "COMPLETE",
   "incomplete_reason": null,
@@ -253,8 +253,8 @@
           "jockey_name": "横山武",
           "l4_final_win_prob": 0.20795,
           "l3_base_win_prob": 0.17828,
-          "win_odds": 5.2,
-          "win_ev": 1.0813,
+          "win_odds": 4.8,
+          "win_ev": 0.9981,
           "running_style": "SASHI"
         },
         {
@@ -264,8 +264,8 @@
           "jockey_name": "丹内",
           "l4_final_win_prob": 0.20655,
           "l3_base_win_prob": 0.19293,
-          "win_odds": 8.7,
-          "win_ev": 1.797,
+          "win_odds": 6.6,
+          "win_ev": 1.3632,
           "running_style": "OIKOMI"
         },
         {
@@ -275,8 +275,8 @@
           "jockey_name": "スミヨン",
           "l4_final_win_prob": 0.12658,
           "l3_base_win_prob": 0.1381,
-          "win_odds": 1.7,
-          "win_ev": 0.2152,
+          "win_odds": 4.8,
+          "win_ev": 0.6076,
           "running_style": "NIGE"
         },
         {
@@ -286,8 +286,8 @@
           "jockey_name": "横山和",
           "l4_final_win_prob": 0.10979,
           "l3_base_win_prob": 0.12079,
-          "win_odds": 9.8,
-          "win_ev": 1.0759,
+          "win_odds": 10.5,
+          "win_ev": 1.1528,
           "running_style": "NIGE"
         },
         {
@@ -297,8 +297,8 @@
           "jockey_name": "荻野極",
           "l4_final_win_prob": 0.0808,
           "l3_base_win_prob": 0.07447,
-          "win_odds": 55.9,
-          "win_ev": 4.5166,
+          "win_odds": 18.9,
+          "win_ev": 1.5271,
           "running_style": "SASHI"
         },
         {
@@ -308,8 +308,8 @@
           "jockey_name": "菊沢",
           "l4_final_win_prob": 0.0762,
           "l3_base_win_prob": 0.06548,
-          "win_odds": 48.2,
-          "win_ev": 3.6729,
+          "win_odds": 7.4,
+          "win_ev": 0.5639,
           "running_style": "SENKO"
         },
         {
@@ -319,8 +319,8 @@
           "jockey_name": "大野",
           "l4_final_win_prob": 0.04561,
           "l3_base_win_prob": 0.05816,
-          "win_odds": 10.3,
-          "win_ev": 0.4698,
+          "win_odds": 40.5,
+          "win_ev": 1.8473,
           "running_style": "SENKO"
         },
         {
@@ -330,8 +330,8 @@
           "jockey_name": "佐々木",
           "l4_final_win_prob": 0.03462,
           "l3_base_win_prob": 0.04524,
-          "win_odds": 35.8,
-          "win_ev": 1.2393,
+          "win_odds": 25.8,
+          "win_ev": 0.8931,
           "running_style": "SASHI"
         }
       ]
@@ -463,8 +463,8 @@
           "jockey_name": "川田",
           "l4_final_win_prob": 0.12138,
           "l3_base_win_prob": 0.11862,
-          "win_odds": 21.2,
-          "win_ev": 2.5732,
+          "win_odds": 21.0,
+          "win_ev": 2.5489,
           "running_style": "OIKOMI"
         },
         {
@@ -474,8 +474,8 @@
           "jockey_name": "松山",
           "l4_final_win_prob": 0.11958,
           "l3_base_win_prob": 0.14561,
-          "win_odds": 9.2,
-          "win_ev": 1.1001,
+          "win_odds": 9.1,
+          "win_ev": 1.0882,
           "running_style": "SASHI"
         },
         {
@@ -496,8 +496,8 @@
           "jockey_name": "Ｃデムーロ",
           "l4_final_win_prob": 0.08519,
           "l3_base_win_prob": 0.07313,
-          "win_odds": 4.6,
-          "win_ev": 0.3919,
+          "win_odds": 4.5,
+          "win_ev": 0.3834,
           "running_style": "SENKO"
         },
         {
@@ -507,8 +507,8 @@
           "jockey_name": "今村",
           "l4_final_win_prob": 0.07799,
           "l3_base_win_prob": 0.08159,
-          "win_odds": 13.5,
-          "win_ev": 1.0529,
+          "win_odds": 13.9,
+          "win_ev": 1.0841,
           "running_style": "OIKOMI"
         },
         {
@@ -518,8 +518,8 @@
           "jockey_name": "岩田望",
           "l4_final_win_prob": 0.0738,
           "l3_base_win_prob": 0.07579,
-          "win_odds": 5.9,
-          "win_ev": 0.4354,
+          "win_odds": 6.0,
+          "win_ev": 0.4428,
           "running_style": "SASHI"
         },
         {
@@ -529,8 +529,8 @@
           "jockey_name": "ルメール",
           "l4_final_win_prob": 0.071,
           "l3_base_win_prob": 0.05884,
-          "win_odds": 7.0,
-          "win_ev": 0.497,
+          "win_odds": 6.9,
+          "win_ev": 0.4899,
           "running_style": "SASHI"
         },
         {
@@ -540,8 +540,8 @@
           "jockey_name": "マーカンド",
           "l4_final_win_prob": 0.0684,
           "l3_base_win_prob": 0.06526,
-          "win_odds": 84.6,
-          "win_ev": 5.7864,
+          "win_odds": 86.0,
+          "win_ev": 5.8822,
           "running_style": "SASHI"
         }
       ]

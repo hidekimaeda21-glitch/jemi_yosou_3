@@ -8,8 +8,8 @@
     "2026-12-26",
     "2026-12-27"
   ],
-  "generated_at": "2026-12-26T10:31:16.687395+00:00",
-  "odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+  "generated_at": "2026-12-26T11:06:32.226662+00:00",
+  "odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
   "ev_policy": {
     "main_strategy": "dual_wide_nagashi3_and_box5",
     "wide_nagashi3_ev_threshold": 1.2,
@@ -6032,12 +6032,12 @@
       "track_condition": null,
       "field_size": 13,
       "is_win5_leg": true,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+      "skip_reason": "期待値不足(EV=0.17 < 1.10)",
       "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -6060,33 +6060,33 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 0.2823,
         "hit_prob": 0.313,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=0.28 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "8-14",
             "prob": 0.149,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.31,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "5-14",
             "prob": 0.1426,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.3011,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "3-14",
             "prob": 0.0986,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2357,
             "stake_yen": 300
           }
         ]
@@ -6095,13 +6095,140 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 0.1663,
         "hit_prob": 0.1852,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "期待値不足(EV=0.17 < 1.10)",
         "tickets": []
       },
-      "optimal_bets": [],
+      "optimal_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "6-8",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0842,
+          "odds": 9999.9,
+          "ev": 841.9916,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "8-11",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 11,
+          "upset_horse_name": "ヴァイザーバルコ",
+          "prob": 0.041,
+          "odds": 9999.9,
+          "ev": 409.9959,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-6-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0184,
+          "odds": 99999.9,
+          "ev": 1839.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-8-14",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.016,
+          "odds": 99999.9,
+          "ev": 1599.9984,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "3-6-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0126,
+          "odds": 99999.9,
+          "ev": 1259.9987,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-11-14",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 11,
+          "upset_horse_name": "ヴァイザーバルコ",
+          "prob": 0.0092,
+          "odds": 99999.9,
+          "ev": 919.9991,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "simulation_summary": {
         "n_trials": 5000,
         "n_nige": 1,
@@ -6169,7 +6296,134 @@
           "summary": "ハイペース想定＋同条件上がり2位実績(2回) / 同条件連対実績1回"
         }
       ],
-      "upset_bets": [],
+      "upset_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "6-8",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0842,
+          "odds": 9999.9,
+          "ev": 841.9916,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "8-11",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 11,
+          "upset_horse_name": "ヴァイザーバルコ",
+          "prob": 0.041,
+          "odds": 9999.9,
+          "ev": 409.9959,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-6-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0184,
+          "odds": 99999.9,
+          "ev": 1839.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-8-14",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.016,
+          "odds": 99999.9,
+          "ev": 1599.9984,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "3-6-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 6,
+          "upset_horse_name": "カレンラップスター",
+          "prob": 0.0126,
+          "odds": 99999.9,
+          "ev": 1259.9987,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-11-14",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 11,
+          "upset_horse_name": "ヴァイザーバルコ",
+          "prob": 0.0092,
+          "odds": 99999.9,
+          "ev": 919.9991,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -6607,9 +6861,9 @@
       "venue": "中山",
       "race_name": "フェアウェルS",
       "start_time": "14:50",
-      "rank": "C",
-      "confidence": 35.0,
-      "action": "SKIP",
+      "rank": "A",
+      "confidence": 92.0,
+      "action": "BUY",
       "box_numbers": [
         1,
         3,
@@ -6626,17 +6880,17 @@
       "track_condition": null,
       "field_size": 13,
       "is_win5_leg": true,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
-      "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "skip_reason": null,
+      "main_action": "BUY",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
-        "label": "ワイド ◎軸流し3点（300円×3点＝900円）",
+        "label": "ワイド ◎軸流し（トリガミ回避配分・3点計900円）",
         "action": "SKIP",
         "axis_horse_num": 6,
         "axis_horse_name": "イノセントキャット",
@@ -6653,61 +6907,239 @@
         "points": 3,
         "unit_yen": 300,
         "cost_yen": 900,
-        "torigami_guarded": false,
-        "expected_value": 0.0,
+        "torigami_guarded": true,
+        "expected_value": 0.7334,
         "hit_prob": 0.4776,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=0.73 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "6-13",
             "prob": 0.2758,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 3.7,
+            "ev": 0.913,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "3-6",
             "prob": 0.1954,
-            "odds": 0.0,
-            "ev": 0.0,
-            "stake_yen": 300
+            "odds": 2.6,
+            "ev": 0.578,
+            "stake_yen": 400
           },
           {
             "bet_type": "wide",
             "combination": "1-6",
             "prob": 0.1666,
-            "odds": 0.0,
-            "ev": 0.0,
-            "stake_yen": 300
+            "odds": 4.8,
+            "ev": 0.7748,
+            "stake_yen": 200
           }
         ]
       },
       "baseline_bet": {
         "type": "sanrenpuku_box_5",
-        "action": "SKIP",
+        "action": "BUY",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 1.1046,
         "hit_prob": 0.3108,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
-        "tickets": []
+        "skip_reason": null,
+        "tickets": [
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-3-6",
+            "prob": 0.0336,
+            "odds": 16.4,
+            "ev": 0.5843,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-3-10",
+            "prob": 0.0094,
+            "odds": 428.6,
+            "ev": 0.7124,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-3-13",
+            "prob": 0.029,
+            "odds": 28.5,
+            "ev": 0.7575,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-6-10",
+            "prob": 0.0188,
+            "odds": 171.4,
+            "ev": 1.5842,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-6-13",
+            "prob": 0.0582,
+            "odds": 19.9,
+            "ev": 0.9586,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "1-10-13",
+            "prob": 0.0178,
+            "odds": 857.2,
+            "ev": 0.8687,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "3-6-10",
+            "prob": 0.0196,
+            "odds": 107.1,
+            "ev": 1.372,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "3-6-13",
+            "prob": 0.0684,
+            "odds": 11.5,
+            "ev": 0.7477,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "3-10-13",
+            "prob": 0.0208,
+            "odds": 214.3,
+            "ev": 1.5698,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "6-10-13",
+            "prob": 0.0352,
+            "odds": 95.2,
+            "ev": 1.8911,
+            "stake_yen": 100
+          }
+        ]
       },
       "optimal_bets": [
         {
-          "bet_type": "tansho",
-          "combination": "13",
-          "prob": 0.20655,
-          "odds": 8.7,
-          "ev": 1.3295,
-          "stake_yen": 1000,
+          "bet_type": "wide",
+          "combination": "3-13",
+          "prob": 0.1914,
+          "odds": 25.7,
+          "ev": 2.5278,
+          "stake_yen": 500,
           "source_strategies": [
-            "quant_tansho"
+            "quant_wide"
           ],
           "is_quant_bet": true,
           "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "1-13",
+          "prob": 0.1556,
+          "odds": 13.9,
+          "ev": 1.4781,
+          "stake_yen": 500,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-10-13",
+          "prob": 0.0352,
+          "odds": 95.2,
+          "ev": 1.8911,
+          "stake_yen": 100,
+          "source_strategies": [
+            "quant_formation",
+            "upset_overlay"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": true,
+          "role": "sanrenpuku_3rd_himo",
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "upset_stake_yen": 100
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "1-6-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "ショウナンハクウン",
+          "prob": 0.0188,
+          "odds": 171.4,
+          "ev": 3.2223,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "3-6-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "ショウナンハクウン",
+          "prob": 0.0196,
+          "odds": 107.1,
+          "ev": 2.0992,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-8-13",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "ロサンゼルス",
+          "prob": 0.0182,
+          "odds": 85.7,
+          "ev": 1.5597,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
         }
       ],
       "simulation_summary": {
@@ -6742,8 +7174,8 @@
           "horse_num": 10,
           "horse_id": "2020103670",
           "horse_name": "ショウナンハクウン",
-          "win_odds": 55.9,
-          "popularity": 10,
+          "win_odds": 18.9,
+          "popularity": 7,
           "running_style": "SASHI",
           "l4_final_win_prob": 0.0808,
           "l4_final_place_prob": 0.25019,
@@ -6761,8 +7193,8 @@
           "horse_num": 8,
           "horse_id": "2021103711",
           "horse_name": "ロサンゼルス",
-          "win_odds": 35.8,
-          "popularity": 8,
+          "win_odds": 25.8,
+          "popularity": 11,
           "running_style": "SASHI",
           "l4_final_win_prob": 0.03462,
           "l4_final_place_prob": 0.10985,
@@ -6777,7 +7209,92 @@
           "summary": "ハイペース想定＋同条件上がり1位実績(3回) / 同条件連対実績4回"
         }
       ],
-      "upset_bets": [],
+      "upset_bets": [
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-10-13",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "ショウナンハクウン",
+          "prob": 0.0352,
+          "odds": 95.2,
+          "ev": 3.351,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "1-6-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "ショウナンハクウン",
+          "prob": 0.0188,
+          "odds": 171.4,
+          "ev": 3.2223,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "3-6-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "ショウナンハクウン",
+          "prob": 0.0196,
+          "odds": 107.1,
+          "ev": 2.0992,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-8-13",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "ロサンゼルス",
+          "prob": 0.0182,
+          "odds": 85.7,
+          "ev": 1.5597,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(3回)・同条件連対実績4回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -6794,8 +7311,8 @@
           "l3_base_place_prob": 0.35404,
           "l4_final_win_prob": 0.10979,
           "l4_final_place_prob": 0.34136,
-          "win_odds": 9.8,
-          "win_ev": 1.0759,
+          "win_odds": 10.5,
+          "win_ev": 1.1528,
           "running_style": "NIGE",
           "early_speed_index": 0.0167,
           "traffic_risk": 0.015,
@@ -6826,8 +7343,8 @@
           "l3_base_place_prob": 0.03806,
           "l4_final_win_prob": 0.01243,
           "l4_final_place_prob": 0.03788,
-          "win_odds": 179.8,
-          "win_ev": 2.2342,
+          "win_odds": 25.8,
+          "win_ev": 0.3206,
           "running_style": "OIKOMI",
           "early_speed_index": 0.9121,
           "traffic_risk": 0.0675,
@@ -6858,8 +7375,8 @@
           "l3_base_place_prob": 0.40109,
           "l4_final_win_prob": 0.12658,
           "l4_final_place_prob": 0.40773,
-          "win_odds": 1.7,
-          "win_ev": 0.2152,
+          "win_odds": 4.8,
+          "win_ev": 0.6076,
           "running_style": "NIGE",
           "early_speed_index": 0.1152,
           "traffic_risk": 0.015,
@@ -6890,8 +7407,8 @@
           "l3_base_place_prob": 0.11744,
           "l4_final_win_prob": 0.02982,
           "l4_final_place_prob": 0.09565,
-          "win_odds": 97.5,
-          "win_ev": 2.9073,
+          "win_odds": 4.5,
+          "win_ev": 0.1342,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7131,
           "traffic_risk": 0.0263,
@@ -6922,8 +7439,8 @@
           "l3_base_place_prob": 0.10896,
           "l4_final_win_prob": 0.03182,
           "l4_final_place_prob": 0.12084,
-          "win_odds": 34.0,
-          "win_ev": 1.0818,
+          "win_odds": 23.6,
+          "win_ev": 0.7509,
           "running_style": "SENKO",
           "early_speed_index": 0.3911,
           "traffic_risk": 0.0163,
@@ -6954,8 +7471,8 @@
           "l3_base_place_prob": 0.57174,
           "l4_final_win_prob": 0.20795,
           "l4_final_place_prob": 0.56986,
-          "win_odds": 5.2,
-          "win_ev": 1.0813,
+          "win_odds": 4.8,
+          "win_ev": 0.9981,
           "running_style": "SASHI",
           "early_speed_index": 0.6498,
           "traffic_risk": 0.015,
@@ -6986,8 +7503,8 @@
           "l3_base_place_prob": 0.28297,
           "l4_final_win_prob": 0.0762,
           "l4_final_place_prob": 0.2386,
-          "win_odds": 48.2,
-          "win_ev": 3.6729,
+          "win_odds": 7.4,
+          "win_ev": 0.5639,
           "running_style": "SENKO",
           "early_speed_index": 0.3798,
           "traffic_risk": 0.015,
@@ -7018,8 +7535,8 @@
           "l3_base_place_prob": 0.07462,
           "l4_final_win_prob": 0.03462,
           "l4_final_place_prob": 0.10985,
-          "win_odds": 35.8,
-          "win_ev": 1.2393,
+          "win_odds": 25.8,
+          "win_ev": 0.8931,
           "running_style": "SASHI",
           "early_speed_index": 0.5144,
           "traffic_risk": 0.015,
@@ -7056,8 +7573,8 @@
           "l3_base_place_prob": 0.08075,
           "l4_final_win_prob": 0.01562,
           "l4_final_place_prob": 0.05407,
-          "win_odds": 35.6,
-          "win_ev": 0.5562,
+          "win_odds": 284.0,
+          "win_ev": 4.4374,
           "running_style": "SENKO",
           "early_speed_index": 0.3211,
           "traffic_risk": 0.015,
@@ -7088,8 +7605,8 @@
           "l3_base_place_prob": 0.28518,
           "l4_final_win_prob": 0.0808,
           "l4_final_place_prob": 0.25019,
-          "win_odds": 55.9,
-          "win_ev": 4.5166,
+          "win_odds": 18.9,
+          "win_ev": 1.5271,
           "running_style": "SASHI",
           "early_speed_index": 0.4057,
           "traffic_risk": 0.015,
@@ -7126,8 +7643,8 @@
           "l3_base_place_prob": 0.06744,
           "l4_final_win_prob": 0.02222,
           "l4_final_place_prob": 0.07046,
-          "win_odds": 164.7,
-          "win_ev": 3.6599,
+          "win_odds": 23.6,
+          "win_ev": 0.5244,
           "running_style": "SENKO",
           "early_speed_index": 0.3003,
           "traffic_risk": 0.015,
@@ -7158,8 +7675,8 @@
           "l3_base_place_prob": 0.14041,
           "l4_final_win_prob": 0.04561,
           "l4_final_place_prob": 0.15583,
-          "win_odds": 10.3,
-          "win_ev": 0.4698,
+          "win_odds": 40.5,
+          "win_ev": 1.8473,
           "running_style": "SENKO",
           "early_speed_index": 0.2014,
           "traffic_risk": 0.015,
@@ -7190,8 +7707,8 @@
           "l3_base_place_prob": 0.47729,
           "l4_final_win_prob": 0.20655,
           "l4_final_place_prob": 0.54767,
-          "win_odds": 8.7,
-          "win_ev": 1.797,
+          "win_odds": 6.6,
+          "win_ev": 1.3632,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7449,
           "traffic_risk": 0.015,
@@ -7239,7 +7756,7 @@
       "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -7262,17 +7779,17 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 1.0747,
+        "expected_value": 1.0795,
         "hit_prob": 0.2182,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=1.07 < 1.20)",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=1.08 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "2-15",
             "prob": 0.0886,
-            "odds": 10.8,
-            "ev": 0.8629,
+            "odds": 11.0,
+            "ev": 0.8733,
             "stake_yen": 300
           },
           {
@@ -7287,8 +7804,8 @@
             "bet_type": "wide",
             "combination": "1-15",
             "prob": 0.0704,
-            "odds": 14.5,
-            "ev": 0.8965,
+            "odds": 14.6,
+            "ev": 0.9005,
             "stake_yen": 300
           }
         ]
@@ -7297,7 +7814,7 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.5651,
+        "expected_value": 0.5652,
         "hit_prob": 0.0892,
         "ev_threshold": 1.1,
         "skip_reason": "期待値不足(EV=0.57 < 1.10)",
@@ -7321,8 +7838,8 @@
           "bet_type": "tansho",
           "combination": "15",
           "prob": 0.12138,
-          "odds": 21.2,
-          "ev": 1.6677,
+          "odds": 21.0,
+          "ev": 1.6575,
           "stake_yen": 1000,
           "source_strategies": [
             "quant_tansho"
@@ -7338,8 +7855,8 @@
           "upset_horse_num": 4,
           "upset_horse_name": "アドマイヤテラ",
           "prob": 0.04,
-          "odds": 124.2,
-          "ev": 4.968,
+          "odds": 117.9,
+          "ev": 4.716,
           "stake_yen": 200,
           "badges": [
             "展開逆転穴",
@@ -7359,14 +7876,14 @@
           "upset_horse_num": 14,
           "upset_horse_name": "ジュウリョクピエロ",
           "prob": 0.0644,
-          "odds": 30.7,
-          "ev": 1.9771,
-          "stake_yen": 100,
+          "odds": 31.6,
+          "ev": 2.035,
+          "stake_yen": 200,
           "badges": [
             "展開逆転穴",
             "上がり最速実績"
           ],
-          "reason": "ハイペース想定＋同条件上がり1位実績(1回)・前走11着も上がり2位で脚余しによりワイド相手(100円抑え)に追加",
+          "reason": "ハイペース想定＋同条件上がり1位実績(1回)・前走11着も上がり2位で脚余しによりワイド相手(200円抑え)に追加",
           "source_strategies": [
             "upset_overlay"
           ],
@@ -7380,8 +7897,8 @@
           "upset_horse_num": 14,
           "upset_horse_name": "ジュウリョクピエロ",
           "prob": 0.0094,
-          "odds": 321.2,
-          "ev": 3.0193,
+          "odds": 325.0,
+          "ev": 3.055,
           "stake_yen": 100,
           "badges": [
             "展開逆転穴",
@@ -7426,7 +7943,7 @@
           "horse_num": 14,
           "horse_id": "2023102979",
           "horse_name": "ジュウリョクピエロ",
-          "win_odds": 13.5,
+          "win_odds": 13.9,
           "popularity": 8,
           "running_style": "OIKOMI",
           "l4_final_win_prob": 0.07799,
@@ -7446,7 +7963,7 @@
           "horse_num": 4,
           "horse_id": "2021105369",
           "horse_name": "アドマイヤテラ",
-          "win_odds": 69.8,
+          "win_odds": 72.1,
           "popularity": 12,
           "running_style": "SASHI",
           "l4_final_win_prob": 0.04541,
@@ -7471,8 +7988,8 @@
           "upset_horse_num": 4,
           "upset_horse_name": "アドマイヤテラ",
           "prob": 0.04,
-          "odds": 124.2,
-          "ev": 4.968,
+          "odds": 117.9,
+          "ev": 4.716,
           "stake_yen": 200,
           "badges": [
             "展開逆転穴",
@@ -7492,14 +8009,14 @@
           "upset_horse_num": 14,
           "upset_horse_name": "ジュウリョクピエロ",
           "prob": 0.0644,
-          "odds": 30.7,
-          "ev": 1.9771,
-          "stake_yen": 100,
+          "odds": 31.6,
+          "ev": 2.035,
+          "stake_yen": 200,
           "badges": [
             "展開逆転穴",
             "上がり最速実績"
           ],
-          "reason": "ハイペース想定＋同条件上がり1位実績(1回)・前走11着も上がり2位で脚余しによりワイド相手(100円抑え)に追加",
+          "reason": "ハイペース想定＋同条件上がり1位実績(1回)・前走11着も上がり2位で脚余しによりワイド相手(200円抑え)に追加",
           "source_strategies": [
             "upset_overlay"
           ],
@@ -7513,8 +8030,8 @@
           "upset_horse_num": 14,
           "upset_horse_name": "ジュウリョクピエロ",
           "prob": 0.0094,
-          "odds": 321.2,
-          "ev": 3.0193,
+          "odds": 325.0,
+          "ev": 3.055,
           "stake_yen": 100,
           "badges": [
             "展開逆転穴",
@@ -7543,8 +8060,8 @@
           "l3_base_place_prob": 0.28352,
           "l4_final_win_prob": 0.08519,
           "l4_final_place_prob": 0.24778,
-          "win_odds": 4.6,
-          "win_ev": 0.3919,
+          "win_odds": 4.5,
+          "win_ev": 0.3834,
           "running_style": "SENKO",
           "early_speed_index": 0.2502,
           "traffic_risk": 0.015,
@@ -7607,8 +8124,8 @@
           "l3_base_place_prob": 0.07433,
           "l4_final_win_prob": 0.03581,
           "l4_final_place_prob": 0.11783,
-          "win_odds": 80.6,
-          "win_ev": 2.8863,
+          "win_odds": 80.8,
+          "win_ev": 2.8935,
           "running_style": "NIGE",
           "early_speed_index": 0.1503,
           "traffic_risk": 0.015,
@@ -7639,8 +8156,8 @@
           "l3_base_place_prob": 0.16214,
           "l4_final_win_prob": 0.04541,
           "l4_final_place_prob": 0.14382,
-          "win_odds": 69.8,
-          "win_ev": 3.1694,
+          "win_odds": 72.1,
+          "win_ev": 3.2738,
           "running_style": "SASHI",
           "early_speed_index": 0.4749,
           "traffic_risk": 0.0337,
@@ -7677,8 +8194,8 @@
           "l3_base_place_prob": 0.10375,
           "l4_final_win_prob": 0.03621,
           "l4_final_place_prob": 0.11883,
-          "win_odds": 32.0,
-          "win_ev": 1.1587,
+          "win_odds": 31.7,
+          "win_ev": 1.1479,
           "running_style": "SENKO",
           "early_speed_index": 0.2627,
           "traffic_risk": 0.015,
@@ -7709,8 +8226,8 @@
           "l3_base_place_prob": 0.06991,
           "l4_final_win_prob": 0.01542,
           "l4_final_place_prob": 0.05205,
-          "win_odds": 91.1,
-          "win_ev": 1.4047,
+          "win_odds": 93.7,
+          "win_ev": 1.4447,
           "running_style": "OIKOMI",
           "early_speed_index": 0.9091,
           "traffic_risk": 0.0707,
@@ -7741,8 +8258,8 @@
           "l3_base_place_prob": 0.0623,
           "l4_final_win_prob": 0.02442,
           "l4_final_place_prob": 0.07325,
-          "win_odds": 52.8,
-          "win_ev": 1.2891,
+          "win_odds": 52.7,
+          "win_ev": 1.2867,
           "running_style": "NIGE",
           "early_speed_index": 0.1241,
           "traffic_risk": 0.015,
@@ -7773,8 +8290,8 @@
           "l3_base_place_prob": 0.16032,
           "l4_final_win_prob": 0.04781,
           "l4_final_place_prob": 0.15161,
-          "win_odds": 7.9,
-          "win_ev": 0.3777,
+          "win_odds": 8.1,
+          "win_ev": 0.3872,
           "running_style": "NIGE",
           "early_speed_index": 0.0433,
           "traffic_risk": 0.015,
@@ -7805,8 +8322,8 @@
           "l3_base_place_prob": 0.17682,
           "l4_final_win_prob": 0.0684,
           "l4_final_place_prob": 0.1952,
-          "win_odds": 84.6,
-          "win_ev": 5.7864,
+          "win_odds": 86.0,
+          "win_ev": 5.8822,
           "running_style": "SASHI",
           "early_speed_index": 0.6265,
           "traffic_risk": 0.015,
@@ -7837,8 +8354,8 @@
           "l3_base_place_prob": 0.26284,
           "l4_final_win_prob": 0.071,
           "l4_final_place_prob": 0.21039,
-          "win_odds": 7.0,
-          "win_ev": 0.497,
+          "win_odds": 6.9,
+          "win_ev": 0.4899,
           "running_style": "SASHI",
           "early_speed_index": 0.5797,
           "traffic_risk": 0.015,
@@ -7869,8 +8386,8 @@
           "l3_base_place_prob": 0.19774,
           "l4_final_win_prob": 0.0738,
           "l4_final_place_prob": 0.21279,
-          "win_odds": 5.9,
-          "win_ev": 0.4354,
+          "win_odds": 6.0,
+          "win_ev": 0.4428,
           "running_style": "SASHI",
           "early_speed_index": 0.5203,
           "traffic_risk": 0.015,
@@ -7933,8 +8450,8 @@
           "l3_base_place_prob": 0.30324,
           "l4_final_win_prob": 0.11958,
           "l4_final_place_prob": 0.35993,
-          "win_odds": 9.2,
-          "win_ev": 1.1001,
+          "win_odds": 9.1,
+          "win_ev": 1.0882,
           "running_style": "SASHI",
           "early_speed_index": 0.479,
           "traffic_risk": 0.015,
@@ -7965,8 +8482,8 @@
           "l3_base_place_prob": 0.20378,
           "l4_final_win_prob": 0.07799,
           "l4_final_place_prob": 0.22998,
-          "win_odds": 13.5,
-          "win_ev": 1.0529,
+          "win_odds": 13.9,
+          "win_ev": 1.0841,
           "running_style": "OIKOMI",
           "early_speed_index": 0.8124,
           "traffic_risk": 0.015,
@@ -8004,8 +8521,8 @@
           "l3_base_place_prob": 0.34729,
           "l4_final_win_prob": 0.12138,
           "l4_final_place_prob": 0.34694,
-          "win_odds": 21.2,
-          "win_ev": 2.5732,
+          "win_odds": 21.0,
+          "win_ev": 2.5489,
           "running_style": "OIKOMI",
           "early_speed_index": 0.931,
           "traffic_risk": 0.015,
@@ -8036,8 +8553,8 @@
           "l3_base_place_prob": 0.13966,
           "l4_final_win_prob": 0.03261,
           "l4_final_place_prob": 0.11203,
-          "win_odds": 13.1,
-          "win_ev": 0.4272,
+          "win_odds": 12.7,
+          "win_ev": 0.4142,
           "running_style": "SASHI",
           "early_speed_index": 0.5955,
           "traffic_risk": 0.015,
@@ -8080,12 +8597,12 @@
       "track_condition": null,
       "field_size": 16,
       "is_win5_leg": false,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+      "skip_reason": "期待値不足(EV=0.12 < 1.10)",
       "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -8108,33 +8625,33 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 0.2316,
         "hit_prob": 0.2444,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=0.23 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "8-12",
             "prob": 0.104,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2442,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "12-13",
             "prob": 0.095,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2299,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "2-12",
             "prob": 0.0894,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2208,
             "stake_yen": 300
           }
         ]
@@ -8143,10 +8660,10 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 0.1216,
         "hit_prob": 0.1158,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "期待値不足(EV=0.12 < 1.10)",
         "tickets": []
       },
       "optimal_bets": [],
@@ -8700,8 +9217,8 @@
       "venue": "阪神",
       "race_name": "フォーチュンC",
       "start_time": "14:00",
-      "rank": "C",
-      "confidence": 34.8,
+      "rank": "B",
+      "confidence": 65.2,
       "action": "SKIP",
       "box_numbers": [
         2,
@@ -8719,18 +9236,18 @@
       "track_condition": null,
       "field_size": 14,
       "is_win5_leg": false,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
-      "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "skip_reason": null,
+      "main_action": "BUY",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
         "label": "ワイド ◎軸流し3点（300円×3点＝900円）",
-        "action": "SKIP",
+        "action": "BUY",
         "axis_horse_num": 10,
         "axis_horse_name": "サーディンラン",
         "partner_horse_nums": [
@@ -8747,33 +9264,33 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 1.2474,
         "hit_prob": 0.348,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": null,
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "5-10",
             "prob": 0.151,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 11.3,
+            "ev": 1.2665,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "4-10",
             "prob": 0.1656,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 12.9,
+            "ev": 1.4674,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "9-10",
             "prob": 0.113,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 10.7,
+            "ev": 1.0084,
             "stake_yen": 300
           }
         ]
@@ -8782,13 +9299,150 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 0.5754,
         "hit_prob": 0.1764,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "期待値不足(EV=0.58 < 1.10)",
         "tickets": []
       },
-      "optimal_bets": [],
+      "optimal_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "4-10",
+          "prob": 0.1656,
+          "odds": 12.9,
+          "ev": 1.4674,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "4-5",
+          "prob": 0.119,
+          "odds": 15.2,
+          "ev": 1.3112,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "5-10",
+          "prob": 0.151,
+          "odds": 11.3,
+          "ev": 1.2665,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "tansho",
+          "combination": "10",
+          "prob": 0.18935,
+          "odds": 12.2,
+          "ev": 1.5637,
+          "stake_yen": 1000,
+          "source_strategies": [
+            "quant_tansho"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "8-10",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0568,
+          "odds": 88.9,
+          "ev": 5.0495,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しによりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "4-8-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0094,
+          "odds": 391.5,
+          "ev": 3.6801,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0102,
+          "odds": 234.9,
+          "ev": 2.396,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-9-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.008,
+          "odds": 234.9,
+          "ev": 1.8792,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "simulation_summary": {
         "n_trials": 5000,
         "n_nige": 3,
@@ -8821,7 +9475,7 @@
           "horse_num": 8,
           "horse_id": "2022101241",
           "horse_name": "アジュマン",
-          "win_odds": 30.9,
+          "win_odds": 20.6,
           "popularity": 11,
           "running_style": "OIKOMI",
           "l4_final_win_prob": 0.04761,
@@ -8841,8 +9495,8 @@
           "horse_num": 2,
           "horse_id": "2022100080",
           "horse_name": "リカントロポ",
-          "win_odds": 13.1,
-          "popularity": 6,
+          "win_odds": 14.3,
+          "popularity": 9,
           "running_style": "SASHI",
           "l4_final_win_prob": 0.08619,
           "l4_final_place_prob": 0.26458,
@@ -8857,7 +9511,92 @@
           "summary": "ハイペース想定＋同条件上がり2位実績(5回) / 同条件連対実績4回"
         }
       ],
-      "upset_bets": [],
+      "upset_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "8-10",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0568,
+          "odds": 88.9,
+          "ev": 5.0495,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しによりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "4-8-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0094,
+          "odds": 391.5,
+          "ev": 3.6801,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.0102,
+          "odds": 234.9,
+          "ev": 2.396,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-9-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 8,
+          "upset_horse_name": "アジュマン",
+          "prob": 0.008,
+          "odds": 234.9,
+          "ev": 1.8792,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・前走10着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -8874,8 +9613,8 @@
           "l3_base_place_prob": 0.22878,
           "l4_final_win_prob": 0.05121,
           "l4_final_place_prob": 0.16562,
-          "win_odds": 10.4,
-          "win_ev": 0.5326,
+          "win_odds": 11.3,
+          "win_ev": 0.5787,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7456,
           "traffic_risk": 0.0594,
@@ -8906,8 +9645,8 @@
           "l3_base_place_prob": 0.26016,
           "l4_final_win_prob": 0.08619,
           "l4_final_place_prob": 0.26458,
-          "win_odds": 13.1,
-          "win_ev": 1.1291,
+          "win_odds": 14.3,
+          "win_ev": 1.2326,
           "running_style": "SASHI",
           "early_speed_index": 0.4508,
           "traffic_risk": 0.0235,
@@ -8944,8 +9683,8 @@
           "l3_base_place_prob": 0.05681,
           "l4_final_win_prob": 0.01582,
           "l4_final_place_prob": 0.05426,
-          "win_odds": 104.7,
-          "win_ev": 1.6566,
+          "win_odds": 82.4,
+          "win_ev": 1.3038,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7524,
           "traffic_risk": 0.0376,
@@ -8976,8 +9715,8 @@
           "l3_base_place_prob": 0.36291,
           "l4_final_win_prob": 0.14077,
           "l4_final_place_prob": 0.39433,
-          "win_odds": 6.4,
-          "win_ev": 0.9009,
+          "win_odds": 9.1,
+          "win_ev": 1.281,
           "running_style": "SASHI",
           "early_speed_index": 0.443,
           "traffic_risk": 0.0202,
@@ -9008,8 +9747,8 @@
           "l3_base_place_prob": 0.38251,
           "l4_final_win_prob": 0.12138,
           "l4_final_place_prob": 0.36534,
-          "win_odds": 7.0,
-          "win_ev": 0.8497,
+          "win_odds": 6.5,
+          "win_ev": 0.789,
           "running_style": "SASHI",
           "early_speed_index": 0.6731,
           "traffic_risk": 0.0241,
@@ -9040,8 +9779,8 @@
           "l3_base_place_prob": 0.21915,
           "l4_final_win_prob": 0.0736,
           "l4_final_place_prob": 0.2216,
-          "win_odds": 17.2,
-          "win_ev": 1.2659,
+          "win_odds": 5.6,
+          "win_ev": 0.4122,
           "running_style": "NIGE",
           "early_speed_index": 0.0288,
           "traffic_risk": 0.015,
@@ -9072,8 +9811,8 @@
           "l3_base_place_prob": 0.09902,
           "l4_final_win_prob": 0.02842,
           "l4_final_place_prob": 0.08085,
-          "win_odds": 16.6,
-          "win_ev": 0.4717,
+          "win_odds": 11.3,
+          "win_ev": 0.3211,
           "running_style": "SASHI",
           "early_speed_index": 0.438,
           "traffic_risk": 0.015,
@@ -9104,8 +9843,8 @@
           "l3_base_place_prob": 0.13798,
           "l4_final_win_prob": 0.04761,
           "l4_final_place_prob": 0.14683,
-          "win_odds": 30.9,
-          "win_ev": 1.4711,
+          "win_odds": 20.6,
+          "win_ev": 0.9808,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7859,
           "traffic_risk": 0.015,
@@ -9143,8 +9882,8 @@
           "l3_base_place_prob": 0.28247,
           "l4_final_win_prob": 0.08639,
           "l4_final_place_prob": 0.28017,
-          "win_odds": 3.6,
-          "win_ev": 0.311,
+          "win_odds": 4.8,
+          "win_ev": 0.4147,
           "running_style": "NIGE",
           "early_speed_index": 0.1523,
           "traffic_risk": 0.015,
@@ -9175,8 +9914,8 @@
           "l3_base_place_prob": 0.40061,
           "l4_final_win_prob": 0.18935,
           "l4_final_place_prob": 0.49549,
-          "win_odds": 5.3,
-          "win_ev": 1.0036,
+          "win_odds": 12.2,
+          "win_ev": 2.3101,
           "running_style": "SASHI",
           "early_speed_index": 0.4584,
           "traffic_risk": 0.015,
@@ -9207,8 +9946,8 @@
           "l3_base_place_prob": 0.17156,
           "l4_final_win_prob": 0.05601,
           "l4_final_place_prob": 0.18321,
-          "win_odds": 17.3,
-          "win_ev": 0.9689,
+          "win_odds": 36.6,
+          "win_ev": 2.0498,
           "running_style": "NIGE",
           "early_speed_index": 0.0949,
           "traffic_risk": 0.015,
@@ -9239,8 +9978,8 @@
           "l3_base_place_prob": 0.16893,
           "l4_final_win_prob": 0.05081,
           "l4_final_place_prob": 0.15662,
-          "win_odds": 53.3,
-          "win_ev": 2.7081,
+          "win_odds": 8.6,
+          "win_ev": 0.437,
           "running_style": "OIKOMI",
           "early_speed_index": 0.8491,
           "traffic_risk": 0.015,
@@ -9271,8 +10010,8 @@
           "l3_base_place_prob": 0.15691,
           "l4_final_win_prob": 0.03022,
           "l4_final_place_prob": 0.11884,
-          "win_odds": 17.1,
-          "win_ev": 0.5167,
+          "win_odds": 15.6,
+          "win_ev": 0.4714,
           "running_style": "SASHI",
           "early_speed_index": 0.4508,
           "traffic_risk": 0.015,
@@ -9303,8 +10042,8 @@
           "l3_base_place_prob": 0.07219,
           "l4_final_win_prob": 0.02222,
           "l4_final_place_prob": 0.07226,
-          "win_odds": 71.8,
-          "win_ev": 1.5954,
+          "win_odds": 82.4,
+          "win_ev": 1.8309,
           "running_style": "SASHI",
           "early_speed_index": 0.6122,
           "traffic_risk": 0.015,
@@ -9347,12 +10086,12 @@
       "track_condition": null,
       "field_size": 12,
       "is_win5_leg": true,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+      "skip_reason": "期待値不足(EV=0.26 < 1.10)",
       "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -9375,33 +10114,33 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 0.4408,
         "hit_prob": 0.5846,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=0.44 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "8-12",
             "prob": 0.3102,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.5035,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "1-8",
             "prob": 0.2036,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.3812,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "8-9",
             "prob": 0.251,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.4378,
             "stake_yen": 300
           }
         ]
@@ -9410,13 +10149,140 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 0.2629,
         "hit_prob": 0.3738,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "期待値不足(EV=0.26 < 1.10)",
         "tickets": []
       },
-      "optimal_bets": [],
+      "optimal_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "5-8",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.07,
+          "odds": 9999.9,
+          "ev": 699.993,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "8-10",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "イケイケドンドン",
+          "prob": 0.0464,
+          "odds": 9999.9,
+          "ev": 463.9954,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・前走後方から展開不向きで8着敗退（見直し可）によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-12",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0178,
+          "odds": 99999.9,
+          "ev": 1779.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-9",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0144,
+          "odds": 99999.9,
+          "ev": 1439.9986,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-10-12",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "イケイケドンドン",
+          "prob": 0.012,
+          "odds": 99999.9,
+          "ev": 1199.9988,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・前走後方から展開不向きで8着敗退（見直し可）により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "1-5-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0108,
+          "odds": 99999.9,
+          "ev": 1079.9989,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "simulation_summary": {
         "n_trials": 5000,
         "n_nige": 1,
@@ -9485,7 +10351,134 @@
           "summary": "ハイペース想定＋同条件上がり1位実績(4回) / 同条件連対実績1回"
         }
       ],
-      "upset_bets": [],
+      "upset_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "5-8",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.07,
+          "odds": 9999.9,
+          "ev": 699.993,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "8-10",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "イケイケドンドン",
+          "prob": 0.0464,
+          "odds": 9999.9,
+          "ev": 463.9954,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・前走後方から展開不向きで8着敗退（見直し可）によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-12",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0178,
+          "odds": 99999.9,
+          "ev": 1779.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-8-9",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0144,
+          "odds": 99999.9,
+          "ev": 1439.9986,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "8-10-12",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 10,
+          "upset_horse_name": "イケイケドンドン",
+          "prob": 0.012,
+          "odds": 99999.9,
+          "ev": 1199.9988,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり2位実績(2回)・前走後方から展開不向きで8着敗退（見直し可）により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "1-5-8",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 5,
+          "upset_horse_name": "テーオーダグラス",
+          "prob": 0.0108,
+          "odds": 99999.9,
+          "ev": 1079.9989,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(4回)・同条件連対実績1回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -9911,12 +10904,12 @@
       "track_condition": null,
       "field_size": 15,
       "is_win5_leg": true,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+      "skip_reason": "期待値不足(EV=0.12 < 1.10)",
       "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -9939,33 +10932,33 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 0.2751,
         "hit_prob": 0.3246,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "ワイド◎軸流し3点 期待値不足(EV=0.28 < 1.20)",
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "5-11",
             "prob": 0.1238,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2742,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "5-9",
             "prob": 0.1392,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2963,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "5-10",
             "prob": 0.1108,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 9999.9,
+            "ev": 0.2547,
             "stake_yen": 300
           }
         ]
@@ -9974,13 +10967,140 @@
         "type": "sanrenpuku_box_5",
         "action": "SKIP",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 0.121,
         "hit_prob": 0.1208,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": "期待値不足(EV=0.12 < 1.10)",
         "tickets": []
       },
-      "optimal_bets": [],
+      "optimal_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "2-5",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.1476,
+          "odds": 9999.9,
+          "ev": 1475.9852,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しによりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "5-9",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.1392,
+          "odds": 9999.9,
+          "ev": 1391.9861,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-9-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.0182,
+          "odds": 99999.9,
+          "ev": 1819.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-9-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.0174,
+          "odds": 99999.9,
+          "ev": 1739.9983,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-5-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.017,
+          "odds": 99999.9,
+          "ev": 1699.9983,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-5-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.0158,
+          "odds": 99999.9,
+          "ev": 1579.9984,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "simulation_summary": {
         "n_trials": 5000,
         "n_nige": 2,
@@ -10049,7 +11169,134 @@
           "summary": "ハイペース想定＋同条件上がり1位実績(8回) / 同条件連対実績5回"
         }
       ],
-      "upset_bets": [],
+      "upset_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "2-5",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.1476,
+          "odds": 9999.9,
+          "ev": 1475.9852,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しによりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "5-9",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.1392,
+          "odds": 9999.9,
+          "ev": 1391.9861,
+          "stake_yen": 200,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回によりワイド相手(200円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-9-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.0182,
+          "odds": 99999.9,
+          "ev": 1819.9982,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "5-9-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 9,
+          "upset_horse_name": "ドンレパルス",
+          "prob": 0.0174,
+          "odds": 99999.9,
+          "ev": 1739.9983,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(8回)・同条件連対実績5回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-5-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.017,
+          "odds": 99999.9,
+          "ev": 1699.9983,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-5-10",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ナイトアクアリウム",
+          "prob": 0.0158,
+          "odds": 99999.9,
+          "ev": 1579.9984,
+          "stake_yen": 100,
+          "badges": [
+            "展開逆転穴",
+            "上がり最速実績"
+          ],
+          "reason": "ハイペース想定＋同条件上がり1位実績(14回)・前走7着も上がり1位で脚余しにより3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -10552,9 +11799,9 @@
       "venue": "阪神",
       "race_name": "カウントダウンS",
       "start_time": "16:05",
-      "rank": "C",
-      "confidence": 35.0,
-      "action": "SKIP",
+      "rank": "A",
+      "confidence": 76.0,
+      "action": "BUY",
       "box_numbers": [
         4,
         6,
@@ -10571,18 +11818,18 @@
       "track_condition": null,
       "field_size": 12,
       "is_win5_leg": false,
-      "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
-      "main_action": "SKIP",
-      "odds_status": "PARTIAL",
+      "skip_reason": null,
+      "main_action": "BUY",
+      "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
+      "race_odds_updated_at": "2026-12-26T11:06:32.226662+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
         "type": "wide_nagashi_3",
         "label": "ワイド ◎軸流し3点（300円×3点＝900円）",
-        "action": "SKIP",
+        "action": "BUY",
         "axis_horse_num": 9,
         "axis_horse_name": "ゼロヴィジビリティ",
         "partner_horse_nums": [
@@ -10599,55 +11846,214 @@
         "unit_yen": 300,
         "cost_yen": 900,
         "torigami_guarded": false,
-        "expected_value": 0.0,
+        "expected_value": 1.5132,
         "hit_prob": 0.4564,
         "ev_threshold": 1.2,
-        "skip_reason": "ワイドオッズ未取得（前売り前／当日オッズ更新待ち）",
+        "skip_reason": null,
         "tickets": [
           {
             "bet_type": "wide",
             "combination": "9-11",
             "prob": 0.2102,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 35.5,
+            "ev": 2.8038,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "6-9",
             "prob": 0.2116,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 3.9,
+            "ev": 0.793,
             "stake_yen": 300
           },
           {
             "bet_type": "wide",
             "combination": "4-9",
             "prob": 0.1592,
-            "odds": 0.0,
-            "ev": 0.0,
+            "odds": 6.8,
+            "ev": 0.9429,
             "stake_yen": 300
           }
         ]
       },
       "baseline_bet": {
         "type": "sanrenpuku_box_5",
-        "action": "SKIP",
+        "action": "BUY",
         "cost_yen": 1000,
-        "expected_value": 0.0,
+        "expected_value": 1.5197,
         "hit_prob": 0.2848,
         "ev_threshold": 1.1,
-        "skip_reason": "3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
-        "tickets": []
+        "skip_reason": null,
+        "tickets": [
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-6-9",
+            "prob": 0.035,
+            "odds": 19.4,
+            "ev": 0.6699,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-6-11",
+            "prob": 0.0192,
+            "odds": 89.3,
+            "ev": 1.2021,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-6-12",
+            "prob": 0.0156,
+            "odds": 44.6,
+            "ev": 0.664,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-9-11",
+            "prob": 0.036,
+            "odds": 141.9,
+            "ev": 2.4887,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-9-12",
+            "prob": 0.025,
+            "odds": 100.5,
+            "ev": 1.5538,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "4-11-12",
+            "prob": 0.0168,
+            "odds": 344.6,
+            "ev": 1.1487,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "6-9-11",
+            "prob": 0.0536,
+            "odds": 141.9,
+            "ev": 3.2525,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "6-9-12",
+            "prob": 0.0338,
+            "odds": 96.5,
+            "ev": 1.8563,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "6-11-12",
+            "prob": 0.0162,
+            "odds": 301.5,
+            "ev": 1.174,
+            "stake_yen": 100
+          },
+          {
+            "bet_type": "sanrenpuku",
+            "combination": "9-11-12",
+            "prob": 0.0336,
+            "odds": 1206.3,
+            "ev": 1.1872,
+            "stake_yen": 100
+          }
+        ]
       },
       "optimal_bets": [
         {
+          "bet_type": "wide",
+          "combination": "9-12",
+          "prob": 0.1524,
+          "odds": 20.8,
+          "ev": 1.8945,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "6-11",
+          "prob": 0.145,
+          "odds": 16.4,
+          "ev": 1.5706,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "6-12",
+          "prob": 0.099,
+          "odds": 19.4,
+          "ev": 1.3596,
+          "stake_yen": 300,
+          "source_strategies": [
+            "quant_wide"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-9-11",
+          "prob": 0.0536,
+          "odds": 141.9,
+          "ev": 3.2525,
+          "stake_yen": 100,
+          "source_strategies": [
+            "quant_formation"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "4-9-11",
+          "prob": 0.036,
+          "odds": 141.9,
+          "ev": 2.4887,
+          "stake_yen": 100,
+          "source_strategies": [
+            "quant_formation"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "6-9-12",
+          "prob": 0.0338,
+          "odds": 96.5,
+          "ev": 1.8563,
+          "stake_yen": 100,
+          "source_strategies": [
+            "quant_formation"
+          ],
+          "is_quant_bet": true,
+          "is_upset_bet": false
+        },
+        {
           "bet_type": "tansho",
-          "combination": "12",
-          "prob": 0.09759,
-          "odds": 24.8,
-          "ev": 1.5975,
-          "stake_yen": 500,
+          "combination": "9",
+          "prob": 0.22055,
+          "odds": 10.0,
+          "ev": 1.5199,
+          "stake_yen": 1000,
           "source_strategies": [
             "quant_tansho"
           ],
@@ -10655,17 +12061,59 @@
           "is_upset_bet": false
         },
         {
-          "bet_type": "tansho",
-          "combination": "11",
-          "prob": 0.14657,
-          "odds": 16.3,
-          "ev": 1.5932,
-          "stake_yen": 500,
+          "bet_type": "umaren",
+          "combination": "9-12",
+          "prob": 0.0536,
+          "odds": 67.8,
+          "ev": 2.0357,
+          "stake_yen": 1000,
           "source_strategies": [
-            "quant_tansho"
+            "quant_umaren"
           ],
           "is_quant_bet": true,
           "is_upset_bet": false
+        },
+        {
+          "bet_type": "wide",
+          "combination": "2-9",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ルーフ",
+          "prob": 0.0594,
+          "odds": 25.7,
+          "ev": 1.5266,
+          "stake_yen": 100,
+          "badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "reason": "前走5着も上がり2位で脚余し・同条件連対実績2回によりワイド相手(100円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-9-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ルーフ",
+          "prob": 0.0148,
+          "odds": 402.1,
+          "ev": 5.9511,
+          "stake_yen": 100,
+          "badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "reason": "前走5着も上がり2位で脚余し・同条件連対実績2回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
         }
       ],
       "simulation_summary": {
@@ -10695,8 +12143,71 @@
         "attrition_index": 0.4581,
         "summary_text": "阪神芝1200m 過去38R: 先行3着内率63% （先行・インコース粘り込み優勢）"
       },
-      "upset_candidates": [],
-      "upset_bets": [],
+      "upset_candidates": [
+        {
+          "horse_num": 2,
+          "horse_id": "2020104194",
+          "horse_name": "ルーフ",
+          "win_odds": 10.2,
+          "popularity": 6,
+          "running_style": "OIKOMI",
+          "l4_final_win_prob": 0.04262,
+          "l4_final_place_prob": 0.13844,
+          "badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "reasons": [
+            "前走5着も上がり2位で脚余し",
+            "同条件連対実績2回"
+          ],
+          "summary": "前走5着も上がり2位で脚余し / 同条件連対実績2回"
+        }
+      ],
+      "upset_bets": [
+        {
+          "bet_type": "wide",
+          "combination": "2-9",
+          "role": "wide_osae",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ルーフ",
+          "prob": 0.0594,
+          "odds": 25.7,
+          "ev": 1.5266,
+          "stake_yen": 100,
+          "badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "reason": "前走5着も上がり2位で脚余し・同条件連対実績2回によりワイド相手(100円抑え)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        },
+        {
+          "bet_type": "sanrenpuku",
+          "combination": "2-9-11",
+          "role": "sanrenpuku_3rd_himo",
+          "is_upset_bet": true,
+          "upset_horse_num": 2,
+          "upset_horse_name": "ルーフ",
+          "prob": 0.0148,
+          "odds": 402.1,
+          "ev": 5.9511,
+          "stake_yen": 100,
+          "badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "reason": "前走5着も上がり2位で脚余し・同条件連対実績2回により3連複3列目ヒモ(100円)に追加",
+          "source_strategies": [
+            "upset_overlay"
+          ],
+          "is_quant_bet": false
+        }
+      ],
       "horses": [
         {
           "frame_num": 1,
@@ -10713,8 +12224,8 @@
           "l3_base_place_prob": 0.21575,
           "l4_final_win_prob": 0.04442,
           "l4_final_place_prob": 0.15724,
-          "win_odds": 25.1,
-          "win_ev": 1.1148,
+          "win_odds": 11.0,
+          "win_ev": 0.4886,
           "running_style": "SASHI",
           "early_speed_index": 0.421,
           "traffic_risk": 0.0203,
@@ -10745,16 +12256,22 @@
           "l3_base_place_prob": 0.16106,
           "l4_final_win_prob": 0.04262,
           "l4_final_place_prob": 0.13844,
-          "win_odds": 13.9,
-          "win_ev": 0.5924,
+          "win_odds": 10.2,
+          "win_ev": 0.4347,
           "running_style": "OIKOMI",
           "early_speed_index": 0.7417,
           "traffic_risk": 0.037,
           "draw_bias": 0.0817,
           "in_box5": false,
-          "upset_flag": false,
-          "upset_badges": [],
-          "upset_reasons": [],
+          "upset_flag": true,
+          "upset_badges": [
+            "上がり最速実績",
+            "展開逆転穴"
+          ],
+          "upset_reasons": [
+            "前走5着も上がり2位で脚余し",
+            "同条件連対実績2回"
+          ],
           "visual_note_decay": {
             "active": false,
             "weight": 0.0,
@@ -10777,8 +12294,8 @@
           "l3_base_place_prob": 0.07244,
           "l4_final_win_prob": 0.01823,
           "l4_final_place_prob": 0.06347,
-          "win_odds": 30.0,
-          "win_ev": 0.5468,
+          "win_odds": 12.4,
+          "win_ev": 0.226,
           "running_style": "SASHI",
           "early_speed_index": 0.4581,
           "traffic_risk": 0.019,
@@ -10809,8 +12326,8 @@
           "l3_base_place_prob": 0.33071,
           "l4_final_win_prob": 0.11139,
           "l4_final_place_prob": 0.33737,
-          "win_odds": 6.9,
-          "win_ev": 0.7686,
+          "win_odds": 4.8,
+          "win_ev": 0.5347,
           "running_style": "SASHI",
           "early_speed_index": 0.4629,
           "traffic_risk": 0.0171,
@@ -10841,8 +12358,8 @@
           "l3_base_place_prob": 0.12214,
           "l4_final_win_prob": 0.04342,
           "l4_final_place_prob": 0.15684,
-          "win_odds": 11.7,
-          "win_ev": 0.508,
+          "win_odds": 6.0,
+          "win_ev": 0.2605,
           "running_style": "SASHI",
           "early_speed_index": 0.447,
           "traffic_risk": 0.015,
@@ -10873,8 +12390,8 @@
           "l3_base_place_prob": 0.38345,
           "l4_final_win_prob": 0.15357,
           "l4_final_place_prob": 0.42433,
-          "win_odds": 3.3,
-          "win_ev": 0.5068,
+          "win_odds": 7.9,
+          "win_ev": 1.2132,
           "running_style": "SASHI",
           "early_speed_index": 0.4711,
           "traffic_risk": 0.015,
@@ -10905,8 +12422,8 @@
           "l3_base_place_prob": 0.26167,
           "l4_final_win_prob": 0.06841,
           "l4_final_place_prob": 0.22101,
-          "win_odds": 33.0,
-          "win_ev": 2.2574,
+          "win_odds": 5.2,
+          "win_ev": 0.3557,
           "running_style": "SENKO",
           "early_speed_index": 0.398,
           "traffic_risk": 0.015,
@@ -10937,8 +12454,8 @@
           "l3_base_place_prob": 0.11603,
           "l4_final_win_prob": 0.03182,
           "l4_final_place_prob": 0.10226,
-          "win_odds": 36.6,
-          "win_ev": 1.1646,
+          "win_odds": 16.8,
+          "win_ev": 0.5346,
           "running_style": "SASHI",
           "early_speed_index": 0.4453,
           "traffic_risk": 0.015,
@@ -10969,8 +12486,8 @@
           "l3_base_place_prob": 0.51538,
           "l4_final_win_prob": 0.22055,
           "l4_final_place_prob": 0.57387,
-          "win_odds": 2.9,
-          "win_ev": 0.6396,
+          "win_odds": 10.0,
+          "win_ev": 2.2055,
           "running_style": "SENKO",
           "early_speed_index": 0.2685,
           "traffic_risk": 0.015,
@@ -11001,8 +12518,8 @@
           "l3_base_place_prob": 0.06836,
           "l4_final_win_prob": 0.02142,
           "l4_final_place_prob": 0.08127,
-          "win_odds": 15.1,
-          "win_ev": 0.3235,
+          "win_odds": 16.8,
+          "win_ev": 0.3599,
           "running_style": "SENKO",
           "early_speed_index": 0.3562,
           "traffic_risk": 0.015,
@@ -11033,8 +12550,8 @@
           "l3_base_place_prob": 0.43621,
           "l4_final_win_prob": 0.14657,
           "l4_final_place_prob": 0.42513,
-          "win_odds": 16.3,
-          "win_ev": 2.3892,
+          "win_odds": 104.3,
+          "win_ev": 15.2877,
           "running_style": "SASHI",
           "early_speed_index": 0.5584,
           "traffic_risk": 0.015,
@@ -11065,8 +12582,8 @@
           "l3_base_place_prob": 0.3168,
           "l4_final_win_prob": 0.09759,
           "l4_final_place_prob": 0.31877,
-          "win_odds": 24.8,
-          "win_ev": 2.4203,
+          "win_odds": 15.3,
+          "win_ev": 1.4932,
           "running_style": "SASHI",
           "early_speed_index": 0.5126,
           "traffic_risk": 0.015,
