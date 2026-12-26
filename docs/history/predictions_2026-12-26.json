@@ -7,8 +7,8 @@
   "available_dates": [
     "2026-12-26"
   ],
-  "generated_at": "2026-12-26T08:29:09.643838+00:00",
-  "odds_updated_at": "2026-12-26T08:29:09.643838+00:00",
+  "generated_at": "2026-12-26T09:14:16.424092+00:00",
+  "odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
   "ev_policy": {
     "main_strategy": "dual_wide_nagashi3_and_box5",
     "wide_nagashi3_ev_threshold": 1.2,
@@ -21,9 +21,9 @@
     "upset_ev_threshold": 1.5
   },
   "win5_summary": {
-    "target_date": "2026-12-26",
-    "is_complete_win5": false,
-    "status": "INCOMPLETE_WIN5",
+    "target_date": "2026-12-27",
+    "is_complete_win5": true,
+    "status": "COMPLETE",
     "incomplete_reason": null,
     "missing_legs": [],
     "default_preset": "middle",
@@ -46,28 +46,31 @@
         "counts_per_leg": [
           2,
           1,
+          2,
           1,
-          4
+          2
         ],
         "selections": [
           [
-            2,
+            5,
             8
           ],
           [
-            9
+            8
+          ],
+          [
+            6,
+            13
           ],
           [
             5
           ],
           [
-            1,
-            2,
-            4,
-            12
+            13,
+            15
           ]
         ],
-        "est_hit_prob": 0.01272
+        "est_hit_prob": 0.00222
       },
       "light": {
         "label": "省エネ (最大16点)",
@@ -79,28 +82,32 @@
           2,
           1,
           2,
+          1,
           4
         ],
         "selections": [
           [
-            2,
+            5,
             8
           ],
           [
-            9
+            8
           ],
           [
-            1,
+            6,
+            13
+          ],
+          [
             5
           ],
           [
             1,
             2,
-            4,
-            12
+            13,
+            15
           ]
         ],
-        "est_hit_prob": 0.02126
+        "est_hit_prob": 0.00404
       },
       "entry": {
         "label": "ライト (最大24点)",
@@ -109,33 +116,36 @@
         "budget_yen": 2400,
         "points": 24,
         "counts_per_leg": [
-          2,
+          3,
           1,
           2,
-          6
+          1,
+          4
         ],
         "selections": [
           [
-            2,
+            5,
+            8,
+            14
+          ],
+          [
             8
           ],
           [
-            9
+            6,
+            13
           ],
           [
-            1,
             5
           ],
           [
             1,
             2,
-            4,
-            11,
-            12,
+            13,
             15
           ]
         ],
-        "est_hit_prob": 0.02893
+        "est_hit_prob": 0.00595
       },
       "middle": {
         "label": "ミドル (最大32点)",
@@ -144,32 +154,37 @@
         "budget_yen": 3200,
         "points": 32,
         "counts_per_leg": [
+          4,
+          1,
           2,
-          2,
-          2,
+          1,
           4
         ],
         "selections": [
           [
-            2,
+            3,
+            5,
+            8,
+            14
+          ],
+          [
             8
           ],
           [
-            4,
-            9
+            6,
+            13
           ],
           [
-            1,
             5
           ],
           [
             1,
             2,
-            4,
-            12
+            13,
+            15
           ]
         ],
-        "est_hit_prob": 0.03434
+        "est_hit_prob": 0.00731
       },
       "standard": {
         "label": "標準 (最大48点)",
@@ -178,34 +193,39 @@
         "budget_yen": 4800,
         "points": 48,
         "counts_per_leg": [
+          4,
+          1,
           2,
-          2,
-          2,
+          1,
           6
         ],
         "selections": [
           [
-            2,
+            3,
+            5,
+            8,
+            14
+          ],
+          [
             8
           ],
           [
-            4,
-            9
+            6,
+            13
           ],
           [
-            1,
             5
           ],
           [
             1,
             2,
-            4,
             11,
-            12,
+            13,
+            14,
             15
           ]
         ],
-        "est_hit_prob": 0.04673
+        "est_hit_prob": 0.00984
       },
       "semi_high": {
         "label": "準勝負 (最大64点)",
@@ -215,33 +235,38 @@
         "points": 64,
         "counts_per_leg": [
           4,
-          2,
-          2,
+          1,
+          4,
+          1,
           4
         ],
         "selections": [
           [
-            2,
-            4,
+            3,
+            5,
             8,
-            9
+            14
           ],
           [
-            4,
-            9
+            8
           ],
           [
             1,
+            3,
+            6,
+            13
+          ],
+          [
             5
           ],
           [
             1,
             2,
-            4,
-            12
+            13,
+            15
           ]
         ],
-        "est_hit_prob": 0.05434
+        "est_hit_prob": 0.01148
       },
       "high": {
         "label": "勝負 (最大96点)",
@@ -251,35 +276,40 @@
         "points": 96,
         "counts_per_leg": [
           4,
-          2,
-          2,
+          1,
+          4,
+          1,
           6
         ],
         "selections": [
           [
-            2,
-            4,
+            3,
+            5,
             8,
-            9
+            14
           ],
           [
-            4,
-            9
+            8
           ],
           [
             1,
+            3,
+            6,
+            13
+          ],
+          [
             5
           ],
           [
             1,
             2,
-            4,
             11,
-            12,
+            13,
+            14,
             15
           ]
         ],
-        "est_hit_prob": 0.07395
+        "est_hit_prob": 0.01546
       }
     }
   },
@@ -1029,6 +1059,340 @@
             "weight": 0.0,
             "summary": null,
             "target_conditions": null
+          }
+        }
+      ]
+    },
+    {
+      "race_date": "2026-12-26",
+      "race_no": 10,
+      "venue": "中山",
+      "race_name": "中山大障害",
+      "start_time": "15:01",
+      "rank": "C",
+      "confidence": 5.0,
+      "action": "SKIP",
+      "box_numbers": [],
+      "race_id": "202606050710",
+      "race_num": 10,
+      "venue_code": "06",
+      "surface": "obstacle",
+      "distance": 4100,
+      "grade_class": "OP",
+      "track_condition": "重",
+      "field_size": 9,
+      "is_win5_leg": true,
+      "skip_reason": "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）",
+      "main_action": "SKIP",
+      "odds_status": "LOCKED_POST_RACE",
+      "is_locked_after_post": true,
+      "locked_reason": "確定済みレースのため予想ロック",
+      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "prob_source": "market_fallback_obstacle",
+      "prob_source_label": "障害戦・オッズ基準フォールバック",
+      "wide_nagashi3_bet": {
+        "type": "wide_nagashi_3",
+        "label": "ワイド ◎軸流し3点（障害戦対象外）",
+        "action": "SKIP",
+        "points": 0,
+        "cost_yen": 0,
+        "expected_value": 0.0,
+        "hit_prob": 0.0,
+        "skip_reason": "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）",
+        "tickets": []
+      },
+      "baseline_bet": {
+        "type": "sanrenpuku_box_5",
+        "action": "SKIP",
+        "cost_yen": 0,
+        "expected_value": 0.0,
+        "hit_prob": 0.0,
+        "skip_reason": "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）",
+        "tickets": []
+      },
+      "optimal_bets": [],
+      "simulation_summary": {},
+      "course_pace_history": {},
+      "upset_candidates": [],
+      "upset_bets": [],
+      "horses": [
+        {
+          "frame_num": 1,
+          "horse_num": 1,
+          "horse_id": "2018105731",
+          "horse_name": "メイショウアツイタ",
+          "sex_age": "牡8",
+          "weight_carried": 63.0,
+          "jockey_name": "難波",
+          "trainer_name": "栗東 高橋忠",
+          "horse_weight": 512,
+          "weight_diff": 2,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 2,
+          "horse_num": 2,
+          "horse_id": "2019101614",
+          "horse_name": "エコロデュエル",
+          "sex_age": "牡7",
+          "weight_carried": 63.0,
+          "jockey_name": "草野",
+          "trainer_name": "美浦 岩戸",
+          "horse_weight": 478,
+          "weight_diff": -10,
+          "l3_base_win_prob": 0.49722,
+          "l3_base_place_prob": 0.95,
+          "l4_final_win_prob": 0.49722,
+          "l4_final_place_prob": 0.95,
+          "win_odds": 1.6,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 3,
+          "horse_num": 3,
+          "horse_id": "2019101507",
+          "horse_name": "ディナースタ",
+          "sex_age": "牡7",
+          "weight_carried": 63.0,
+          "jockey_name": "高田",
+          "trainer_name": "栗東 辻野",
+          "horse_weight": 486,
+          "weight_diff": 2,
+          "l3_base_win_prob": 0.49722,
+          "l3_base_place_prob": 0.95,
+          "l4_final_win_prob": 0.49722,
+          "l4_final_place_prob": 0.95,
+          "win_odds": 1.6,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 4,
+          "horse_num": 4,
+          "horse_id": "2020110020",
+          "horse_name": "コレクテイニア",
+          "sex_age": "牡6",
+          "weight_carried": 63.0,
+          "jockey_name": "上野",
+          "trainer_name": "美浦 戸田",
+          "horse_weight": 476,
+          "weight_diff": 2,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 5,
+          "horse_num": 5,
+          "horse_id": "2021104800",
+          "horse_name": "フォージドブリック",
+          "sex_age": "牡5",
+          "weight_carried": 63.0,
+          "jockey_name": "大江圭",
+          "trainer_name": "美浦 西田",
+          "horse_weight": 570,
+          "weight_diff": 20,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 6,
+          "horse_num": 6,
+          "horse_id": "2020104328",
+          "horse_name": "パープルアドミラル",
+          "sex_age": "牡6",
+          "weight_carried": 63.0,
+          "jockey_name": "金子",
+          "trainer_name": "美浦 堀内",
+          "horse_weight": 448,
+          "weight_diff": -4,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 7,
+          "horse_num": 7,
+          "horse_id": "2022103255",
+          "horse_name": "メイショウソウセキ",
+          "sex_age": "牡4",
+          "weight_carried": 63.0,
+          "jockey_name": "小野寺",
+          "trainer_name": "栗東 松永幹",
+          "horse_weight": 508,
+          "weight_diff": 4,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 7,
+          "horse_num": 8,
+          "horse_id": "2020103446",
+          "horse_name": "スマイルスルー",
+          "sex_age": "セ6",
+          "weight_carried": 63.0,
+          "jockey_name": "小牧加",
+          "trainer_name": "栗東 斉藤崇",
+          "horse_weight": 520,
+          "weight_diff": 4,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
+          }
+        },
+        {
+          "frame_num": 8,
+          "horse_num": 9,
+          "horse_id": "2018106474",
+          "horse_name": "タイキフロリゼル",
+          "sex_age": "牡8",
+          "weight_carried": 63.0,
+          "jockey_name": "坂口",
+          "trainer_name": "栗東 谷",
+          "horse_weight": 478,
+          "weight_diff": -2,
+          "l3_base_win_prob": 0.0008,
+          "l3_base_place_prob": 0.00199,
+          "l4_final_win_prob": 0.0008,
+          "l4_final_place_prob": 0.00199,
+          "win_odds": 999.9,
+          "win_ev": 0.7955,
+          "running_style": "",
+          "early_speed_index": 0.0,
+          "traffic_risk": 0.0,
+          "draw_bias": 0.0,
+          "in_box5": false,
+          "upset_flag": false,
+          "upset_badges": [],
+          "upset_reasons": [],
+          "visual_note_decay": {
+            "active": false,
+            "weight": 0.0,
+            "summary": null
           }
         }
       ]

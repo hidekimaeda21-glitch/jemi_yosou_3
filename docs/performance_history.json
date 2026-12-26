@@ -1,10 +1,10 @@
 {
   "schema_version": "3.2",
   "model_version": "3.2.0",
-  "generated_at": "2026-12-26T08:29:09.687239+00:00",
+  "generated_at": "2026-12-26T09:14:16.480022+00:00",
   "date_range": [
     "2026-09-05",
-    "2026-12-20"
+    "2026-12-26"
   ],
   "categories": [
     {
@@ -1297,6 +1297,60 @@
         "202609050611"
       ],
       "model_version": "3.0"
+    },
+    {
+      "date": "2026-12-26",
+      "category": "quant_formation",
+      "buy_races": 2,
+      "hit_races": 0,
+      "stake_yen": 200,
+      "return_yen": 0,
+      "refund_yen": 0,
+      "source": "settled_live_prediction",
+      "archive_file": "history/predictions_2026-12-26.json",
+      "settled_race_ids": [
+        "202609050710",
+        "202609050711"
+      ],
+      "model_version": "3.2.0"
+    },
+    {
+      "date": "2026-12-26",
+      "category": "quant_wide",
+      "buy_races": 4,
+      "hit_races": 1,
+      "stake_yen": 4000,
+      "return_yen": 16600,
+      "refund_yen": 0,
+      "source": "settled_live_prediction",
+      "archive_file": "history/predictions_2026-12-26.json",
+      "settled_race_ids": [
+        "202606050709",
+        "202609050710",
+        "202609050711",
+        "202609050712"
+      ],
+      "model_version": "3.2.0"
+    },
+    {
+      "date": "2026-12-26",
+      "category": "upset_overlay",
+      "buy_races": 6,
+      "hit_races": 0,
+      "stake_yen": 1200,
+      "return_yen": 0,
+      "refund_yen": 0,
+      "source": "settled_live_prediction",
+      "archive_file": "history/predictions_2026-12-26.json",
+      "settled_race_ids": [
+        "202606050709",
+        "202606050712",
+        "202609050709",
+        "202609050710",
+        "202609050711",
+        "202609050712"
+      ],
+      "model_version": "3.2.0"
     }
   ],
   "pending_payout_records": []

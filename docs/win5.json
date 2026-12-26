@@ -3,10 +3,10 @@
   "model_version": "3.2.0",
   "prediction_mode": "PRODUCTION",
   "is_production_prediction": true,
-  "target_date": "2026-12-26",
-  "race_date": "2026-12-26",
-  "generated_at": "2026-12-26T03:14:21.120067+00:00",
-  "is_complete_win5": false,
+  "target_date": "2026-12-27",
+  "race_date": "2026-12-27",
+  "generated_at": "2026-12-26T09:14:16.441182+00:00",
+  "is_complete_win5": true,
   "status": "COMPLETE",
   "incomplete_reason": null,
   "missing_legs": [],
@@ -23,408 +23,525 @@
   "legs": [
     {
       "leg_index": 1,
-      "race_id": "202606050709",
-      "race_date": "2026-12-26",
+      "race_id": "202606050809",
+      "race_date": "2026-12-27",
       "race_no": 9,
       "race_num": 9,
       "venue": "中山",
-      "race_name": "ベストウィッシュC",
-      "start_time": "14:20",
+      "race_name": "グッドラックHC",
+      "start_time": "14:15",
       "surface": "turf",
-      "distance": 1200,
+      "distance": 2500,
+      "prob_source": "flat_l4_model",
+      "prob_source_label": "",
+      "is_obstacle_fallback": false,
       "candidates": [
         {
-          "horse_num": 2,
-          "frame_num": 1,
-          "horse_name": "フェルミアーク",
-          "jockey_name": "ルメール",
-          "l4_final_win_prob": 0.18276,
-          "l3_base_win_prob": 0.17035,
-          "win_odds": 7.2,
-          "win_ev": 1.3159,
-          "running_style": "SENKO"
-        },
-        {
           "horse_num": 8,
-          "frame_num": 4,
-          "horse_name": "ガラベイヤ",
-          "jockey_name": "武豊",
-          "l4_final_win_prob": 0.17577,
-          "l3_base_win_prob": 0.16353,
-          "win_odds": 3.8,
-          "win_ev": 0.6679,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 4,
-          "frame_num": 2,
-          "horse_name": "ドリーミングアップ",
-          "jockey_name": "小林美",
-          "l4_final_win_prob": 0.10591,
-          "l3_base_win_prob": 0.09041,
-          "win_odds": 9.1,
-          "win_ev": 0.9638,
+          "frame_num": 5,
+          "horse_name": "イブキ",
+          "jockey_name": "岩田望",
+          "l4_final_win_prob": 0.15837,
+          "l3_base_win_prob": 0.1481,
+          "win_odds": 4.6,
+          "win_ev": 0.7285,
           "running_style": "OIKOMI"
         },
         {
-          "horse_num": 9,
-          "frame_num": 5,
-          "horse_name": "マキシマムドライブ",
-          "jockey_name": "菅原明",
-          "l4_final_win_prob": 0.10292,
-          "l3_base_win_prob": 0.11535,
-          "win_odds": 4.8,
-          "win_ev": 0.494,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 5,
-          "frame_num": 3,
-          "horse_name": "スミッコディスコ",
-          "jockey_name": "横山和",
-          "l4_final_win_prob": 0.09294,
-          "l3_base_win_prob": 0.09332,
-          "win_odds": 16.5,
-          "win_ev": 1.5335,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 1,
-          "frame_num": 1,
-          "horse_name": "ララバニュルス",
-          "jockey_name": "津村",
-          "l4_final_win_prob": 0.08595,
-          "l3_base_win_prob": 0.09007,
-          "win_odds": 7.2,
-          "win_ev": 0.6189,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 12,
-          "frame_num": 6,
-          "horse_name": "アイルドリアン",
-          "jockey_name": "西村淳",
-          "l4_final_win_prob": 0.07897,
-          "l3_base_win_prob": 0.08483,
-          "win_odds": 9.0,
-          "win_ev": 0.7107,
-          "running_style": "NIGE"
-        },
-        {
-          "horse_num": 15,
-          "frame_num": 8,
-          "horse_name": "イスラコラソン",
-          "jockey_name": "杉原",
-          "l4_final_win_prob": 0.03705,
-          "l3_base_win_prob": 0.03856,
-          "win_odds": 96.8,
-          "win_ev": 3.5865,
-          "running_style": "NIGE"
-        }
-      ]
-    },
-    {
-      "leg_index": 2,
-      "race_id": "202609050710",
-      "race_date": "2026-12-26",
-      "race_no": 10,
-      "race_num": 10,
-      "venue": "阪神",
-      "race_name": "摩耶S",
-      "start_time": "14:45",
-      "surface": "dirt",
-      "distance": 1800,
-      "candidates": [
-        {
-          "horse_num": 9,
-          "frame_num": 7,
-          "horse_name": "ジャイアンバローズ",
-          "jockey_name": "川田",
-          "l4_final_win_prob": 0.30356,
-          "l3_base_win_prob": 0.27004,
-          "win_odds": 5.2,
-          "win_ev": 1.5785,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 4,
-          "frame_num": 4,
-          "horse_name": "タガノアニマシオン",
-          "jockey_name": "マーカンド",
-          "l4_final_win_prob": 0.18679,
-          "l3_base_win_prob": 0.18404,
-          "win_odds": 10.4,
-          "win_ev": 1.9426,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 11,
-          "frame_num": 8,
-          "horse_name": "レッドイステル",
-          "jockey_name": "荻野極",
-          "l4_final_win_prob": 0.1339,
-          "l3_base_win_prob": 0.14521,
-          "win_odds": 6.5,
-          "win_ev": 0.8703,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 5,
-          "frame_num": 5,
-          "horse_name": "ルクスフレンジー",
-          "jockey_name": "酒井",
-          "l4_final_win_prob": 0.10396,
-          "l3_base_win_prob": 0.10391,
-          "win_odds": 6.2,
-          "win_ev": 0.6445,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 6,
-          "frame_num": 5,
-          "horse_name": "タガノアバンドーネ",
-          "jockey_name": "岩田康",
-          "l4_final_win_prob": 0.09597,
-          "l3_base_win_prob": 0.09486,
-          "win_odds": 4.5,
-          "win_ev": 0.4319,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 8,
-          "frame_num": 6,
-          "horse_name": "サンライズケヴィン",
-          "jockey_name": "松若",
-          "l4_final_win_prob": 0.07901,
-          "l3_base_win_prob": 0.09062,
-          "win_odds": 5.2,
-          "win_ev": 0.4108,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 3,
-          "frame_num": 3,
-          "horse_name": "メイショウコガシラ",
-          "jockey_name": "高倉",
-          "l4_final_win_prob": 0.03011,
-          "l3_base_win_prob": 0.03524,
-          "win_odds": 29.6,
-          "win_ev": 0.8912,
-          "running_style": "OIKOMI"
-        },
-        {
-          "horse_num": 7,
-          "frame_num": 6,
-          "horse_name": "オリーブグリーン",
-          "jockey_name": "富田",
-          "l4_final_win_prob": 0.02212,
-          "l3_base_win_prob": 0.02906,
-          "win_odds": 16.8,
-          "win_ev": 0.3717,
-          "running_style": "SENKO"
-        }
-      ]
-    },
-    {
-      "leg_index": 3,
-      "race_id": "202609050711",
-      "race_date": "2026-12-26",
-      "race_no": 11,
-      "race_num": 11,
-      "venue": "阪神",
-      "race_name": "阪神C",
-      "start_time": "15:20",
-      "surface": "turf",
-      "distance": 1400,
-      "candidates": [
-        {
           "horse_num": 5,
           "frame_num": 4,
-          "horse_name": "ダイヤモンドノット",
-          "jockey_name": "川田",
-          "l4_final_win_prob": 0.26062,
-          "l3_base_win_prob": 0.24068,
-          "win_odds": 2.6,
-          "win_ev": 0.6776,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 1,
-          "frame_num": 1,
-          "horse_name": "カヴァレリッツォ",
-          "jockey_name": "マーカンド",
-          "l4_final_win_prob": 0.17479,
-          "l3_base_win_prob": 0.17536,
-          "win_odds": 5.6,
-          "win_ev": 0.9788,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 11,
-          "frame_num": 7,
-          "horse_name": "トライアンフパス",
-          "jockey_name": "斎藤",
-          "l4_final_win_prob": 0.12489,
-          "l3_base_win_prob": 0.12954,
-          "win_odds": 38.0,
-          "win_ev": 4.7459,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 9,
-          "frame_num": 6,
-          "horse_name": "マイネルチケット",
-          "jockey_name": "Ｍデムーロ",
-          "l4_final_win_prob": 0.07499,
-          "l3_base_win_prob": 0.07847,
-          "win_odds": 22.1,
-          "win_ev": 1.6573,
+          "horse_name": "エーデルゼーレ",
+          "jockey_name": "Ｃデムーロ",
+          "l4_final_win_prob": 0.15517,
+          "l3_base_win_prob": 0.16069,
+          "win_odds": 2.3,
+          "win_ev": 0.3569,
           "running_style": "SENKO"
         },
         {
           "horse_num": 14,
           "frame_num": 8,
-          "horse_name": "ヤブサメ",
-          "jockey_name": "田山",
-          "l4_final_win_prob": 0.06302,
-          "l3_base_win_prob": 0.06406,
-          "win_odds": 17.3,
-          "win_ev": 1.0902,
-          "running_style": "OIKOMI"
-        },
-        {
-          "horse_num": 12,
-          "frame_num": 7,
-          "horse_name": "ダノンマッキンリー",
-          "jockey_name": "横山典",
-          "l4_final_win_prob": 0.04605,
-          "l3_base_win_prob": 0.03869,
-          "win_odds": 27.5,
-          "win_ev": 1.2664,
-          "running_style": "OIKOMI"
-        },
-        {
-          "horse_num": 4,
-          "frame_num": 3,
-          "horse_name": "エーティーマクフィ",
-          "jockey_name": "城戸",
-          "l4_final_win_prob": 0.04405,
-          "l3_base_win_prob": 0.04473,
-          "win_odds": 23.7,
-          "win_ev": 1.0441,
-          "running_style": "SASHI"
+          "horse_name": "ヤマニンヘルシェ",
+          "jockey_name": "石川",
+          "l4_final_win_prob": 0.14837,
+          "l3_base_win_prob": 0.13524,
+          "win_odds": 4.5,
+          "win_ev": 0.6677,
+          "running_style": "NIGE"
         },
         {
           "horse_num": 3,
           "frame_num": 3,
-          "horse_name": "ヤマニンアルリフラ",
-          "jockey_name": "幸",
-          "l4_final_win_prob": 0.04206,
-          "l3_base_win_prob": 0.03445,
-          "win_odds": 37.0,
-          "win_ev": 1.5562,
+          "horse_name": "ピックデムッシュ",
+          "jockey_name": "ルメール",
+          "l4_final_win_prob": 0.10559,
+          "l3_base_win_prob": 0.10002,
+          "win_odds": 6.2,
+          "win_ev": 0.6546,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "ラーシャローム",
+          "jockey_name": "岩田康",
+          "l4_final_win_prob": 0.0872,
+          "l3_base_win_prob": 0.07902,
+          "win_odds": 19.5,
+          "win_ev": 1.7003,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 6,
+          "frame_num": 4,
+          "horse_name": "カレンラップスター",
+          "jockey_name": "松山",
+          "l4_final_win_prob": 0.084,
+          "l3_base_win_prob": 0.07956,
+          "win_odds": 44.3,
+          "win_ev": 3.7211,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 12,
+          "frame_num": 7,
+          "horse_name": "ジュンライデン",
+          "jockey_name": "戸崎圭",
+          "l4_final_win_prob": 0.082,
+          "l3_base_win_prob": 0.08911,
+          "win_odds": 40.1,
+          "win_ev": 3.2881,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 9,
+          "frame_num": 6,
+          "horse_name": "シャドウマスター",
+          "jockey_name": "菅原明",
+          "l4_final_win_prob": 0.04221,
+          "l3_base_win_prob": 0.05004,
+          "win_odds": 23.7,
+          "win_ev": 1.0005,
+          "running_style": "SENKO"
+        }
+      ]
+    },
+    {
+      "leg_index": 2,
+      "race_id": "202609050810",
+      "race_date": "2026-12-27",
+      "race_no": 10,
+      "race_num": 10,
+      "venue": "阪神",
+      "race_name": "サンクフルS",
+      "start_time": "14:35",
+      "surface": "turf",
+      "distance": 2000,
+      "prob_source": "flat_l4_model",
+      "prob_source_label": "",
+      "is_obstacle_fallback": false,
+      "candidates": [
+        {
+          "horse_num": 8,
+          "frame_num": 6,
+          "horse_name": "ミュージシャン",
+          "jockey_name": "泉谷",
+          "l4_final_win_prob": 0.30371,
+          "l3_base_win_prob": 0.2829,
+          "win_odds": 3.3,
+          "win_ev": 1.0022,
+          "running_style": "NIGE"
+        },
+        {
+          "horse_num": 12,
+          "frame_num": 8,
+          "horse_name": "クルミナーレ",
+          "jockey_name": "坂井",
+          "l4_final_win_prob": 0.15837,
+          "l3_base_win_prob": 0.15721,
+          "win_odds": 4.6,
+          "win_ev": 0.7285,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 9,
+          "frame_num": 7,
+          "horse_name": "パフュームセント",
+          "jockey_name": "池添",
+          "l4_final_win_prob": 0.12039,
+          "l3_base_win_prob": 0.14261,
+          "win_odds": 7.9,
+          "win_ev": 0.951,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "リンクスティップ",
+          "jockey_name": "西村淳",
+          "l4_final_win_prob": 0.10659,
+          "l3_base_win_prob": 0.08688,
+          "win_odds": 4.9,
+          "win_ev": 0.5223,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 7,
+          "frame_num": 6,
+          "horse_name": "ゴッドエスパーダ",
+          "jockey_name": "角田和",
+          "l4_final_win_prob": 0.09659,
+          "l3_base_win_prob": 0.10718,
+          "win_odds": 9.7,
+          "win_ev": 0.937,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "スウィートハピネス",
+          "jockey_name": "松若",
+          "l4_final_win_prob": 0.05501,
+          "l3_base_win_prob": 0.05544,
+          "win_odds": 8.0,
+          "win_ev": 0.4401,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 6,
+          "frame_num": 5,
+          "horse_name": "レジェンドシップ",
+          "jockey_name": "浜中",
+          "l4_final_win_prob": 0.04142,
+          "l3_base_win_prob": 0.04784,
+          "win_odds": 10.2,
+          "win_ev": 0.4225,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 5,
+          "frame_num": 5,
+          "horse_name": "テーオーダグラス",
+          "jockey_name": "田山",
+          "l4_final_win_prob": 0.03602,
+          "l3_base_win_prob": 0.03812,
+          "win_odds": 41.2,
+          "win_ev": 1.484,
+          "running_style": "OIKOMI"
+        }
+      ]
+    },
+    {
+      "leg_index": 3,
+      "race_id": "202606050810",
+      "race_date": "2026-12-27",
+      "race_no": 10,
+      "race_num": 10,
+      "venue": "中山",
+      "race_name": "フェアウェルS",
+      "start_time": "14:50",
+      "surface": "dirt",
+      "distance": 1200,
+      "prob_source": "flat_l4_model",
+      "prob_source_label": "",
+      "is_obstacle_fallback": false,
+      "candidates": [
+        {
+          "horse_num": 6,
+          "frame_num": 5,
+          "horse_name": "イノセントキャット",
+          "jockey_name": "横山武",
+          "l4_final_win_prob": 0.20795,
+          "l3_base_win_prob": 0.17828,
+          "win_odds": 5.2,
+          "win_ev": 1.0813,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 13,
+          "frame_num": 8,
+          "horse_name": "ワンダラー",
+          "jockey_name": "丹内",
+          "l4_final_win_prob": 0.20655,
+          "l3_base_win_prob": 0.19293,
+          "win_odds": 8.7,
+          "win_ev": 1.797,
+          "running_style": "OIKOMI"
+        },
+        {
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "ハードセルツァー",
+          "jockey_name": "スミヨン",
+          "l4_final_win_prob": 0.12658,
+          "l3_base_win_prob": 0.1381,
+          "win_odds": 1.7,
+          "win_ev": 0.2152,
+          "running_style": "NIGE"
+        },
+        {
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "タカネノハナコサン",
+          "jockey_name": "横山和",
+          "l4_final_win_prob": 0.10979,
+          "l3_base_win_prob": 0.12079,
+          "win_odds": 9.8,
+          "win_ev": 1.0759,
+          "running_style": "NIGE"
+        },
+        {
+          "horse_num": 10,
+          "frame_num": 7,
+          "horse_name": "ショウナンハクウン",
+          "jockey_name": "荻野極",
+          "l4_final_win_prob": 0.0808,
+          "l3_base_win_prob": 0.07447,
+          "win_odds": 55.9,
+          "win_ev": 4.5166,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 7,
+          "frame_num": 5,
+          "horse_name": "キャリーグレイス",
+          "jockey_name": "菊沢",
+          "l4_final_win_prob": 0.0762,
+          "l3_base_win_prob": 0.06548,
+          "win_odds": 48.2,
+          "win_ev": 3.6729,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 12,
+          "frame_num": 8,
+          "horse_name": "フウセツ",
+          "jockey_name": "大野",
+          "l4_final_win_prob": 0.04561,
+          "l3_base_win_prob": 0.05816,
+          "win_odds": 10.3,
+          "win_ev": 0.4698,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 8,
+          "frame_num": 6,
+          "horse_name": "ロサンゼルス",
+          "jockey_name": "佐々木",
+          "l4_final_win_prob": 0.03462,
+          "l3_base_win_prob": 0.04524,
+          "win_odds": 35.8,
+          "win_ev": 1.2393,
           "running_style": "SASHI"
         }
       ]
     },
     {
       "leg_index": 4,
-      "race_id": "202606050711",
-      "race_date": "2026-12-26",
+      "race_id": "202609050811",
+      "race_date": "2026-12-27",
       "race_no": 11,
       "race_num": 11,
-      "venue": "中山",
-      "race_name": "ホープフルS",
-      "start_time": "15:45",
-      "surface": "turf",
-      "distance": 2000,
+      "venue": "阪神",
+      "race_name": "ギャラクシーS",
+      "start_time": "15:15",
+      "surface": "dirt",
+      "distance": 1400,
+      "prob_source": "flat_l4_model",
+      "prob_source_label": "",
+      "is_obstacle_fallback": false,
       "candidates": [
         {
-          "horse_num": 2,
-          "frame_num": 1,
-          "horse_name": "オンユアマークス",
-          "jockey_name": "武豊",
-          "l4_final_win_prob": 0.13385,
-          "l3_base_win_prob": 0.11057,
-          "win_odds": 3.0,
-          "win_ev": 0.4015,
-          "running_style": "SASHI"
-        },
-        {
-          "horse_num": 4,
-          "frame_num": 2,
-          "horse_name": "ショウナンガレオン",
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "トウカイマシェリ",
           "jockey_name": "鮫島駿",
-          "l4_final_win_prob": 0.12287,
-          "l3_base_win_prob": 0.14108,
-          "win_odds": 2.8,
-          "win_ev": 0.344,
+          "l4_final_win_prob": 0.23333,
+          "l3_base_win_prob": 0.20542,
+          "win_odds": 7.1,
+          "win_ev": 1.6567,
           "running_style": "SASHI"
         },
         {
-          "horse_num": 12,
-          "frame_num": 6,
-          "horse_name": "ショウナンバトレニ",
-          "jockey_name": "松山",
-          "l4_final_win_prob": 0.09892,
-          "l3_base_win_prob": 0.10414,
-          "win_odds": 55.3,
-          "win_ev": 5.4703,
-          "running_style": "SENKO"
+          "horse_num": 2,
+          "frame_num": 2,
+          "horse_name": "ナイトアクアリウム",
+          "jockey_name": "長岡",
+          "l4_final_win_prob": 0.09579,
+          "l3_base_win_prob": 0.10459,
+          "win_odds": 17.7,
+          "win_ev": 1.6955,
+          "running_style": "OIKOMI"
         },
         {
-          "horse_num": 1,
-          "frame_num": 1,
-          "horse_name": "ノヴァヴェローチェ",
-          "jockey_name": "北村友",
-          "l4_final_win_prob": 0.09293,
-          "l3_base_win_prob": 0.09992,
-          "win_odds": 8.4,
-          "win_ev": 0.7806,
-          "running_style": "SENKO"
-        },
-        {
-          "horse_num": 15,
-          "frame_num": 8,
-          "horse_name": "ソブリオ",
-          "jockey_name": "Ｃデムーロ",
-          "l4_final_win_prob": 0.08495,
-          "l3_base_win_prob": 0.07845,
-          "win_odds": 6.2,
-          "win_ev": 0.5267,
+          "horse_num": 9,
+          "frame_num": 5,
+          "horse_name": "ドンレパルス",
+          "jockey_name": "斎藤",
+          "l4_final_win_prob": 0.08859,
+          "l3_base_win_prob": 0.08484,
+          "win_odds": 31.3,
+          "win_ev": 2.7729,
           "running_style": "SASHI"
         },
         {
           "horse_num": 11,
           "frame_num": 6,
-          "horse_name": "スタースポット",
-          "jockey_name": "ルメール",
-          "l4_final_win_prob": 0.07696,
-          "l3_base_win_prob": 0.06417,
-          "win_odds": 12.7,
-          "win_ev": 0.9774,
+          "horse_name": "エストレヤデベレン",
+          "jockey_name": "西村淳",
+          "l4_final_win_prob": 0.08679,
+          "l3_base_win_prob": 0.09062,
+          "win_odds": 7.3,
+          "win_ev": 0.6336,
           "running_style": "SENKO"
         },
         {
           "horse_num": 10,
-          "frame_num": 5,
-          "horse_name": "キャピタルストーン",
-          "jockey_name": "大野",
-          "l4_final_win_prob": 0.06399,
-          "l3_base_win_prob": 0.06371,
-          "win_odds": 41.6,
-          "win_ev": 2.662,
-          "running_style": "NIGE"
+          "frame_num": 6,
+          "horse_name": "ヨリノレジェンド",
+          "jockey_name": "城戸",
+          "l4_final_win_prob": 0.0738,
+          "l3_base_win_prob": 0.07319,
+          "win_odds": 6.0,
+          "win_ev": 0.4428,
+          "running_style": "SASHI"
         },
         {
           "horse_num": 13,
           "frame_num": 7,
-          "horse_name": "アゴルディーノ",
-          "jockey_name": "横山和",
-          "l4_final_win_prob": 0.058,
-          "l3_base_win_prob": 0.05634,
-          "win_odds": 33.2,
-          "win_ev": 1.9257,
+          "horse_name": "ヒルノドゴール",
+          "jockey_name": "丸山",
+          "l4_final_win_prob": 0.0678,
+          "l3_base_win_prob": 0.06284,
+          "win_odds": 18.7,
+          "win_ev": 1.2679,
+          "running_style": "OIKOMI"
+        },
+        {
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "シゲルショウグン",
+          "jockey_name": "太宰",
+          "l4_final_win_prob": 0.0608,
+          "l3_base_win_prob": 0.05902,
+          "win_odds": 7.5,
+          "win_ev": 0.456,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 6,
+          "frame_num": 4,
+          "horse_name": "タガノエルピーダ",
+          "jockey_name": "幸",
+          "l4_final_win_prob": 0.0594,
+          "l3_base_win_prob": 0.0575,
+          "win_odds": 6.2,
+          "win_ev": 0.3683,
+          "running_style": "NIGE"
+        }
+      ]
+    },
+    {
+      "leg_index": 5,
+      "race_id": "202606050811",
+      "race_date": "2026-12-27",
+      "race_no": 11,
+      "race_num": 11,
+      "venue": "中山",
+      "race_name": "有馬記念",
+      "start_time": "15:40",
+      "surface": "turf",
+      "distance": 2500,
+      "prob_source": "flat_l4_model",
+      "prob_source_label": "",
+      "is_obstacle_fallback": false,
+      "candidates": [
+        {
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "バステール",
+          "jockey_name": "川田",
+          "l4_final_win_prob": 0.12138,
+          "l3_base_win_prob": 0.11862,
+          "win_odds": 21.2,
+          "win_ev": 2.5732,
+          "running_style": "OIKOMI"
+        },
+        {
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "ロブチェン",
+          "jockey_name": "松山",
+          "l4_final_win_prob": 0.11958,
+          "l3_base_win_prob": 0.14561,
+          "win_odds": 9.2,
+          "win_ev": 1.1001,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "ダノンデサイル",
+          "jockey_name": "戸崎圭",
+          "l4_final_win_prob": 0.11258,
+          "l3_base_win_prob": 0.1017,
+          "win_odds": 5.4,
+          "win_ev": 0.6079,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "クロワデュノール",
+          "jockey_name": "Ｃデムーロ",
+          "l4_final_win_prob": 0.08519,
+          "l3_base_win_prob": 0.07313,
+          "win_odds": 4.6,
+          "win_ev": 0.3919,
+          "running_style": "SENKO"
+        },
+        {
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "ジュウリョクピエロ",
+          "jockey_name": "今村",
+          "l4_final_win_prob": 0.07799,
+          "l3_base_win_prob": 0.08159,
+          "win_odds": 13.5,
+          "win_ev": 1.0529,
+          "running_style": "OIKOMI"
+        },
+        {
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "レガレイラ",
+          "jockey_name": "岩田望",
+          "l4_final_win_prob": 0.0738,
+          "l3_base_win_prob": 0.07579,
+          "win_odds": 5.9,
+          "win_ev": 0.4354,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 10,
+          "frame_num": 5,
+          "horse_name": "マスカレードボール",
+          "jockey_name": "ルメール",
+          "l4_final_win_prob": 0.071,
+          "l3_base_win_prob": 0.05884,
+          "win_odds": 7.0,
+          "win_ev": 0.497,
+          "running_style": "SASHI"
+        },
+        {
+          "horse_num": 9,
+          "frame_num": 5,
+          "horse_name": "スティンガーグラス",
+          "jockey_name": "マーカンド",
+          "l4_final_win_prob": 0.0684,
+          "l3_base_win_prob": 0.06526,
+          "win_odds": 84.6,
+          "win_ev": 5.7864,
           "running_style": "SASHI"
         }
       ]
@@ -440,28 +557,31 @@
       "counts_per_leg": [
         2,
         1,
+        2,
         1,
-        4
+        2
       ],
       "selections": [
         [
-          2,
+          5,
           8
         ],
         [
-          9
+          8
+        ],
+        [
+          6,
+          13
         ],
         [
           5
         ],
         [
-          1,
-          2,
-          4,
-          12
+          13,
+          15
         ]
       ],
-      "est_hit_prob": 0.01272
+      "est_hit_prob": 0.00222
     },
     "light": {
       "label": "省エネ (最大16点)",
@@ -473,28 +593,32 @@
         2,
         1,
         2,
+        1,
         4
       ],
       "selections": [
         [
-          2,
+          5,
           8
         ],
         [
-          9
+          8
         ],
         [
-          1,
+          6,
+          13
+        ],
+        [
           5
         ],
         [
           1,
           2,
-          4,
-          12
+          13,
+          15
         ]
       ],
-      "est_hit_prob": 0.02126
+      "est_hit_prob": 0.00404
     },
     "entry": {
       "label": "ライト (最大24点)",
@@ -503,33 +627,36 @@
       "budget_yen": 2400,
       "points": 24,
       "counts_per_leg": [
-        2,
+        3,
         1,
         2,
-        6
+        1,
+        4
       ],
       "selections": [
         [
-          2,
+          5,
+          8,
+          14
+        ],
+        [
           8
         ],
         [
-          9
+          6,
+          13
         ],
         [
-          1,
           5
         ],
         [
           1,
           2,
-          4,
-          11,
-          12,
+          13,
           15
         ]
       ],
-      "est_hit_prob": 0.02893
+      "est_hit_prob": 0.00595
     },
     "middle": {
       "label": "ミドル (最大32点)",
@@ -538,32 +665,37 @@
       "budget_yen": 3200,
       "points": 32,
       "counts_per_leg": [
+        4,
+        1,
         2,
-        2,
-        2,
+        1,
         4
       ],
       "selections": [
         [
-          2,
+          3,
+          5,
+          8,
+          14
+        ],
+        [
           8
         ],
         [
-          4,
-          9
+          6,
+          13
         ],
         [
-          1,
           5
         ],
         [
           1,
           2,
-          4,
-          12
+          13,
+          15
         ]
       ],
-      "est_hit_prob": 0.03434
+      "est_hit_prob": 0.00731
     },
     "standard": {
       "label": "標準 (最大48点)",
@@ -572,34 +704,39 @@
       "budget_yen": 4800,
       "points": 48,
       "counts_per_leg": [
+        4,
+        1,
         2,
-        2,
-        2,
+        1,
         6
       ],
       "selections": [
         [
-          2,
+          3,
+          5,
+          8,
+          14
+        ],
+        [
           8
         ],
         [
-          4,
-          9
+          6,
+          13
         ],
         [
-          1,
           5
         ],
         [
           1,
           2,
-          4,
           11,
-          12,
+          13,
+          14,
           15
         ]
       ],
-      "est_hit_prob": 0.04673
+      "est_hit_prob": 0.00984
     },
     "semi_high": {
       "label": "準勝負 (最大64点)",
@@ -609,33 +746,38 @@
       "points": 64,
       "counts_per_leg": [
         4,
-        2,
-        2,
+        1,
+        4,
+        1,
         4
       ],
       "selections": [
         [
-          2,
-          4,
+          3,
+          5,
           8,
-          9
+          14
         ],
         [
-          4,
-          9
+          8
         ],
         [
           1,
+          3,
+          6,
+          13
+        ],
+        [
           5
         ],
         [
           1,
           2,
-          4,
-          12
+          13,
+          15
         ]
       ],
-      "est_hit_prob": 0.05434
+      "est_hit_prob": 0.01148
     },
     "high": {
       "label": "勝負 (最大96点)",
@@ -645,35 +787,40 @@
       "points": 96,
       "counts_per_leg": [
         4,
-        2,
-        2,
+        1,
+        4,
+        1,
         6
       ],
       "selections": [
         [
-          2,
-          4,
+          3,
+          5,
           8,
-          9
+          14
         ],
         [
-          4,
-          9
+          8
         ],
         [
           1,
+          3,
+          6,
+          13
+        ],
+        [
           5
         ],
         [
           1,
           2,
-          4,
           11,
-          12,
+          13,
+          14,
           15
         ]
       ],
-      "est_hit_prob": 0.07395
+      "est_hit_prob": 0.01546
     }
   }
 }
