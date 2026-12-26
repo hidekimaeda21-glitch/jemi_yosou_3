@@ -160,6 +160,8 @@ export interface RacePrediction {
   course_pace_history?: CoursePaceHistory
   upset_candidates?: UpsetCandidate[]
   upset_bets?: BetTicket[]
+  prob_source?: string
+  prob_source_label?: string
   horses: HorsePrediction[]
 }
 
@@ -188,6 +190,16 @@ export interface Win5Candidate {
   running_style?: string;
 }
 
+export interface Win5MissingLeg {
+  race_id: string;
+  race_date?: string;
+  race_no?: number;
+  venue?: string;
+  race_name?: string;
+  surface?: string;
+  reason?: string;
+}
+
 export interface Win5Leg {
   leg_index: number;
   race_id: string;
@@ -198,6 +210,9 @@ export interface Win5Leg {
   start_time: string;
   surface?: string;
   distance?: number | null;
+  prob_source?: string;
+  prob_source_label?: string;
+  is_obstacle_fallback?: boolean;
   candidates: Win5Candidate[];
 }
 
@@ -221,6 +236,9 @@ export interface Win5Document {
   race_date: string;
   generated_at: string;
   is_complete_win5: boolean;
+  status?: string;
+  incomplete_reason?: string | null;
+  missing_legs?: Win5MissingLeg[];
   default_preset?: string;
   preset_order?: string[];
   legs: Win5Leg[];

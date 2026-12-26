@@ -40,7 +40,7 @@ export function optimizeWin5Formation(
 
   const targetLegs = legs.slice(0, 5)
   const nLegs = targetLegs.length
-  if (nLegs === 0) {
+  if (nLegs !== 5) {
     return {
       label,
       short_label: shortLabel,

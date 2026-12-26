@@ -1457,6 +1457,59 @@ body {
   background: hsl(204, 72%, 97%);
 }
 
+/* WIN5 未充足警告＆障害戦フォールバック表示 */
+.win5-incomplete-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-lg);
+  background: hsl(28, 95%, 94%);
+  border: 1px solid hsl(28, 82%, 68%);
+  color: hsl(22, 82%, 26%);
+  box-shadow: var(--shadow-sm);
+}
+
+.win5-missing-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.win5-control-panel.is-disabled {
+  opacity: 0.72;
+}
+
+.win5-preset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.win5-preset-btn:disabled:hover {
+  border-color: var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.win5-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.badge-obstacle-fallback {
+  background: hsl(38, 92%, 91%);
+  color: hsl(32, 86%, 28%);
+  border: 1px solid hsl(36, 78%, 68%);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.win5-leg.is-obstacle-fallback {
+  border-color: hsl(36, 74%, 72%);
+  background: linear-gradient(180deg, hsl(42, 92%, 97%) 0%, var(--bg-surface) 84px);
+}
+
 
 
 

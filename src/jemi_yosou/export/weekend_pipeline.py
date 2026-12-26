@@ -69,7 +69,10 @@ from jemi_yosou.strategy.upset_strategy import (
     build_upset_overlay_bets,
     extract_upset_candidates,
 )
-from jemi_yosou.strategy.win5_engine import build_win5_payload
+from jemi_yosou.strategy.win5_engine import (
+    build_win5_payload,
+    compute_market_fallback_win_probs,
+)
 
 logger = logging.getLogger(__name__)
 JST = timezone(timedelta(hours=9))
@@ -212,6 +215,180 @@ class SimulationSnapshot:
     course_patterns: dict[str, CoursePacePattern] = field(default_factory=dict)
     reversal_evidence_by_race: dict[str, dict[int, HorseReversalEvidence]] = field(default_factory=dict)
     l2_match_by_race: dict[str, dict[int, dict[str, Any]]] = field(default_factory=dict)
+    obstacle_win5_race_meta: dict[str, dict[str, Any]] = field(default_factory=dict)
+    all_win5_db_races_by_date: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+
+
+OBSTACLE_SKIP_REASON = "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）"
+OBSTACLE_FALLBACK_LABEL = "障害戦・オッズ基準フォールバック"
+_SCRATCH_STATUS_TOKENS = ("取消", "除外", "中止", "SCRATCH", "CANCEL", "EXCLUD")
+
+
+def _build_obstacle_win5_race_object(
+    meta: dict[str, Any],
+    hinfo_map: dict[int, dict[str, Any]],
+    tansho_odds: dict[str, float],
+    now_iso: str,
+    locked: bool = False,
+    lock_reason: Optional[str] = None,
+    allow_post_race_overwrite: bool = False,
+) -> dict[str, Any]:
+    """障害戦WIN5対象レース用の市場勝率フォールバック予測オブジェクトを生成する（通常馬券は強制SKIP）。"""
+    rid = str(meta["race_id"])
+    r_date_norm = normalize_race_date(str(meta["race_date"]))
+    r_start_time = str(meta.get("start_time") or "")
+
+    active_horse_nums: list[int] = []
+    merged_odds: dict[int, float] = {}
+    for hn in sorted(int(k) for k in hinfo_map.keys()):
+        hi = hinfo_map[hn]
+        f_status = str(hi.get("finish_status") or "").strip().upper()
+        if f_status and any(tok in f_status for tok in _SCRATCH_STATUS_TOKENS):
+            continue
+        active_horse_nums.append(hn)
+        raw_o = tansho_odds.get(str(hn))
+        if raw_o is None:
+            raw_o = hi.get("win_odds") or hi.get("tansho_odds") or 0.0
+        try:
+            merged_odds[hn] = float(raw_o or 0.0)
+        except (TypeError, ValueError):
+            merged_odds[hn] = 0.0
+
+    win_probs = compute_market_fallback_win_probs(active_horse_nums, merged_odds)
+    has_any_odds = any(merged_odds.get(hn, 0.0) > 1.0 for hn in active_horse_nums)
+
+    horses_json: list[dict[str, Any]] = []
+    for hn in active_horse_nums:
+        hi = hinfo_map[hn]
+        wp = float(win_probs.get(hn, 0.0))
+        pp = min(wp * 2.5, 0.95)
+        w_odds = float(merged_odds.get(hn, 0.0))
+        horses_json.append(
+            {
+                "frame_num": hi.get("frame_num"),
+                "horse_num": hn,
+                "horse_id": str(hi.get("horse_id") or ""),
+                "horse_name": str(hi.get("horse_name") or ""),
+                "sex_age": f"{hi.get('sex') or ''}{hi.get('age') or ''}",
+                "weight_carried": hi.get("weight_carried"),
+                "jockey_name": hi.get("jockey_name") or "",
+                "trainer_name": hi.get("trainer_name") or "",
+                "horse_weight": hi.get("horse_weight"),
+                "weight_diff": hi.get("weight_diff"),
+                "l3_base_win_prob": round(wp, 5),
+                "l3_base_place_prob": round(pp, 5),
+                "l4_final_win_prob": round(wp, 5),
+                "l4_final_place_prob": round(pp, 5),
+                "win_odds": round(w_odds, 1) if w_odds > 0 else 0.0,
+                "win_ev": round(wp * w_odds, 4) if w_odds > 0 else 0.0,
+                "running_style": "",
+                "early_speed_index": 0.0,
+                "traffic_risk": 0.0,
+                "draw_bias": 0.0,
+                "in_box5": False,
+                "upset_flag": False,
+                "upset_badges": [],
+                "upset_reasons": [],
+                "visual_note_decay": {"active": False, "weight": 0.0, "summary": None},
+            }
+        )
+
+    is_locked_flag = bool(locked and not allow_post_race_overwrite)
+    odds_status = (
+        "LOCKED_POST_RACE" if is_locked_flag else ("AVAILABLE" if has_any_odds else "PENDING_ODDS")
+    )
+    skip_msg = OBSTACLE_SKIP_REASON
+    return {
+        "race_date": r_date_norm,
+        "race_no": int(meta["race_num"]),
+        "venue": str(meta["venue_name"]),
+        "race_name": str(meta["race_name"]),
+        "start_time": r_start_time,
+        "rank": "C",
+        "confidence": 5.0,
+        "action": "SKIP",
+        "box_numbers": [],
+        "main_action": "SKIP",
+        "odds_status": odds_status,
+        "is_locked_after_post": is_locked_flag,
+        "locked_reason": lock_reason if is_locked_flag else None,
+        "race_odds_updated_at": now_iso if has_any_odds else None,
+        "prob_source": "market_fallback_obstacle",
+        "prob_source_label": OBSTACLE_FALLBACK_LABEL,
+        "wide_nagashi3_bet": {
+            "type": "wide_nagashi_3",
+            "label": "ワイド ◎軸流し3点（障害戦対象外）",
+            "action": "SKIP",
+            "points": 0,
+            "cost_yen": 0,
+            "expected_value": 0.0,
+            "hit_prob": 0.0,
+            "skip_reason": skip_msg,
+            "tickets": [],
+        },
+        "race_id": rid,
+        "race_num": int(meta["race_num"]),
+        "venue_code": str(meta.get("venue_code") or ""),
+        "surface": "obstacle",
+        "distance": meta.get("distance"),
+        "grade_class": str(meta.get("grade_class") or ""),
+        "track_condition": meta.get("track_condition"),
+        "field_size": len(active_horse_nums),
+        "is_win5_leg": True,
+        "skip_reason": skip_msg,
+        "baseline_bet": {
+            "type": "sanrenpuku_box_5",
+            "action": "SKIP",
+            "cost_yen": 0,
+            "expected_value": 0.0,
+            "hit_prob": 0.0,
+            "skip_reason": skip_msg,
+            "tickets": [],
+        },
+        "optimal_bets": [],
+        "simulation_summary": {},
+        "course_pace_history": {},
+        "upset_candidates": [],
+        "upset_bets": [],
+        "horses": horses_json,
+    }
+
+
+def _compute_missing_win5_legs(
+    win5_date: str,
+    win5_races: list[dict[str, Any]],
+    all_win5_db_races_by_date: dict[str, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    """DB上の本来のWIN5対象レースと予測済みWIN5レースを比較し、欠落レース一覧と理由を返す。"""
+    if not win5_date:
+        return []
+    present_ids = {str(r.get("race_id") or "") for r in win5_races}
+    db_legs = all_win5_db_races_by_date.get(win5_date, [])
+    missing: list[dict[str, Any]] = []
+    for m in db_legs:
+        m_rid = str(m.get("race_id") or "")
+        if not m_rid or m_rid in present_ids:
+            continue
+        status_txt = str(m.get("race_status") or "").upper()
+        surface = str(m.get("surface") or "")
+        if status_txt == "CANCELED":
+            reason = "競走中止・取消のため除外"
+        elif surface == "obstacle":
+            reason = "障害レース（平地AIモデル対象外）"
+        else:
+            reason = "予測データ未生成のため欠落"
+        missing.append(
+            {
+                "race_id": m_rid,
+                "race_date": win5_date,
+                "race_no": int(m.get("race_num") or 0),
+                "venue": str(m.get("venue_name") or ""),
+                "race_name": str(m.get("race_name") or ""),
+                "surface": surface,
+                "reason": reason,
+            }
+        )
+    return missing
 
 
 def _backfill_start_time_from_http_cache(repo: DatabaseRepository, race_ids: list[str]) -> dict[str, str]:
@@ -657,6 +834,54 @@ def _compose_outputs_from_snapshot(
         if race_obj["is_win5_leg"]:
             win5_by_date.setdefault(race_obj["race_date"], []).append(race_obj)
 
+    # 障害戦WIN5対象レースは平地AIモデルに通さず、市場勝率フォールバック（通常買い目は強制SKIP）として組み込む
+    obstacle_meta_map: dict[str, dict[str, Any]] = getattr(snapshot, "obstacle_win5_race_meta", {}) or {}
+    ordered_obstacle_rids = sorted(
+        obstacle_meta_map.keys(),
+        key=lambda rid: (
+            str(obstacle_meta_map[rid]["race_date"]),
+            str(obstacle_meta_map[rid].get("venue_code", "")),
+            int(obstacle_meta_map[rid]["race_num"]),
+        ),
+    )
+    for rid in ordered_obstacle_rids:
+        meta = obstacle_meta_map[rid]
+        r_date_norm = normalize_race_date(str(meta["race_date"]))
+        r_start_time = str(meta.get("start_time") or "")
+        is_fin_meta = bool(meta.get("is_finished", 0))
+        locked, lock_reason = is_race_started_or_finished(
+            race_date=r_date_norm,
+            start_time=r_start_time,
+            is_finished=is_fin_meta,
+            now_jst=now_ref,
+        )
+        if locked and not allow_post_race_overwrite and rid in existing_map:
+            frozen = copy.deepcopy(existing_map[rid])
+            frozen["race_date"] = normalize_race_date(str(frozen.get("race_date") or r_date_norm))
+            frozen["is_locked_after_post"] = True
+            frozen["locked_reason"] = frozen.get("locked_reason") or lock_reason
+            frozen["action"] = "SKIP"
+            frozen["main_action"] = "SKIP"
+            frozen["optimal_bets"] = []
+            frozen["upset_bets"] = []
+            races_out.append(frozen)
+            if frozen.get("is_win5_leg"):
+                win5_by_date.setdefault(str(frozen["race_date"]), []).append(frozen)
+            continue
+
+        obs_obj = _build_obstacle_win5_race_object(
+            meta=meta,
+            hinfo_map=snapshot.horse_info_by_race.get(rid, {}),
+            tansho_odds=odds_map.get(rid, {}).get("tansho", {}),
+            now_iso=now_iso,
+            locked=locked,
+            lock_reason=lock_reason,
+            allow_post_race_overwrite=allow_post_race_overwrite,
+        )
+        races_out.append(obs_obj)
+        if obs_obj["is_win5_leg"]:
+            win5_by_date.setdefault(obs_obj["race_date"], []).append(obs_obj)
+
     # 既存 predictions.json / history に含まれる直近連続開催日（土日・3日間開催）は
     # 勝手に削除せず凍結保持する（3日以上前の過去週レースは画面上から自動除外しつつ history に永続保存）
     norm_snap_dates = sorted({normalize_race_date(d) for d in snapshot.dates})
@@ -702,6 +927,12 @@ def _compose_outputs_from_snapshot(
 
     # WIN5 発走済みロック：対象日の第1レース発走時刻を既に過ぎている場合、既存 win5.json を凍結維持
     win5_races = win5_by_date.get(win5_date, [])
+    all_win5_db_map: dict[str, list[dict[str, Any]]] = getattr(snapshot, "all_win5_db_races_by_date", {}) or {}
+    missing_legs = _compute_missing_win5_legs(
+        win5_date=win5_date,
+        win5_races=win5_races,
+        all_win5_db_races_by_date=all_win5_db_map,
+    )
     win5_leg1_time = min((str(r.get("start_time") or "") for r in win5_races if r.get("start_time")), default="")
     win5_locked, _ = (
         is_race_started_or_finished(
@@ -724,6 +955,7 @@ def _compose_outputs_from_snapshot(
         win5_payload = build_win5_payload(
             target_date=win5_date,
             win5_race_objects=win5_races,
+            missing_legs=missing_legs,
         )
 
     win5_payload["schema_version"] = "3.2"
@@ -752,6 +984,9 @@ def _compose_outputs_from_snapshot(
         "win5_summary": {
             "target_date": win5_payload["target_date"],
             "is_complete_win5": win5_payload["is_complete_win5"],
+            "status": win5_payload.get("status", "COMPLETE" if win5_payload["is_complete_win5"] else "INCOMPLETE_WIN5"),
+            "incomplete_reason": win5_payload.get("incomplete_reason"),
+            "missing_legs": win5_payload.get("missing_legs", []),
             "default_preset": win5_payload["default_preset"],
             "preset_order": win5_payload["preset_order"],
             "presets": win5_payload["presets"],
@@ -829,7 +1064,7 @@ def run_weekend_prediction(
                         only_finished=False,
                     )
 
-    # 2. 対象レース一覧をDBから抽出
+    # 2. 対象レース一覧をDBから抽出（平地レース＋WIN5対象の障害レース）
     placeholders_d = ",".join("?" for _ in target_dates)
     with db.connect() as conn:
         race_rows = conn.execute(
@@ -837,14 +1072,32 @@ def run_weekend_prediction(
             SELECT * FROM races
             WHERE race_date IN ({placeholders_d})
               AND race_num >= ? AND race_num <= ?
-              AND surface != 'obstacle'
+              AND (surface != 'obstacle' OR is_win5_leg = 1)
             ORDER BY race_date ASC, venue_code ASC, race_num ASC;
             """,
             [*target_dates, min_race_num, max_race_num],
         ).fetchall()
+        win5_db_rows = conn.execute(
+            f"""
+            SELECT race_id, race_date, venue_code, venue_name, race_num, race_name,
+                   surface, distance, start_time, race_status, is_finished
+            FROM races
+            WHERE race_date IN ({placeholders_d})
+              AND is_win5_leg = 1
+            ORDER BY race_date ASC, start_time ASC, race_num ASC;
+            """,
+            target_dates,
+        ).fetchall()
 
     if not race_rows:
         raise RuntimeError(f"対象開催日 {target_dates} のレースが見つかりません。")
+
+    all_win5_db_races_by_date: dict[str, list[dict[str, Any]]] = {}
+    for wr in win5_db_rows:
+        wd = dict(wr)
+        w_date_norm = normalize_race_date(str(wd["race_date"]))
+        wd["race_date"] = w_date_norm
+        all_win5_db_races_by_date.setdefault(w_date_norm, []).append(wd)
 
     target_race_ids = [str(r["race_id"]) for r in race_rows]
     # start_time が未格納の既存キャッシュレースから発走時刻をネットワーク送信ゼロで補完
@@ -860,6 +1113,13 @@ def run_weekend_prediction(
         if not d.get("start_time") and d["race_id"] in backfilled:
             d["start_time"] = backfilled[d["race_id"]]
         race_meta[str(d["race_id"])] = d
+
+    flat_race_ids = [rid for rid in target_race_ids if str(race_meta[rid].get("surface") or "") != "obstacle"]
+    obstacle_win5_race_meta = {
+        rid: race_meta[rid]
+        for rid in target_race_ids
+        if str(race_meta[rid].get("surface") or "") == "obstacle" and bool(race_meta[rid].get("is_win5_leg", 0))
+    }
 
     # 3. --refresh-odds 指定時は「未発走レースのみ」最新オッズを force_refresh=True で再取得
     #    （発走済み・確定済みレースの確定オッズ上書きによる後出しBUYを構造的に完全禁止）
@@ -909,9 +1169,9 @@ def run_weekend_prediction(
             ).fetchall()
         }
     train_df = train_df[train_df["race_id"].isin(fin_ids)].copy()
-    pred_df = all_df[all_df["race_id"].isin(set(target_race_ids))].copy()
+    pred_df = all_df[all_df["race_id"].isin(set(flat_race_ids))].copy()
 
-    if train_df.empty or pred_df.empty:
+    if train_df.empty or (pred_df.empty and not obstacle_win5_race_meta):
         raise RuntimeError(f"学習データ({len(train_df)}行)または予測対象データ({len(pred_df)}行)が不足しています。")
 
     # 5. Layer 3 学習（過去確定データのみ）＆ 推論
@@ -1072,6 +1332,8 @@ def run_weekend_prediction(
         course_patterns=course_patterns,
         reversal_evidence_by_race=reversal_evidence_by_race,
         l2_match_by_race=l2_match_by_race,
+        obstacle_win5_race_meta=obstacle_win5_race_meta,
+        all_win5_db_races_by_date=all_win5_db_races_by_date,
     )
     snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
     snap_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1164,7 +1426,8 @@ def refresh_live_odds_and_recompute(
     with snap_path.open("rb") as f:
         snapshot: SimulationSnapshot = pickle.load(f)
 
-    race_ids = list(snapshot.sim_results.keys())
+    obstacle_meta_map: dict[str, dict[str, Any]] = getattr(snapshot, "obstacle_win5_race_meta", {}) or {}
+    race_ids = list(dict.fromkeys(list(snapshot.sim_results.keys()) + list(obstacle_meta_map.keys())))
 
     # SQLite上の最新 is_finished / start_time も確認して発走済みロック対象を厳密判定
     if race_ids:
@@ -1179,11 +1442,15 @@ def refresh_live_odds_and_recompute(
                     snapshot.race_meta[rid_db]["is_finished"] = int(row["is_finished"] or 0)
                     if row["start_time"]:
                         snapshot.race_meta[rid_db]["start_time"] = str(row["start_time"])
+                if rid_db in obstacle_meta_map:
+                    obstacle_meta_map[rid_db]["is_finished"] = int(row["is_finished"] or 0)
+                    if row["start_time"]:
+                        obstacle_meta_map[rid_db]["start_time"] = str(row["start_time"])
 
     mutable_race_ids: list[str] = []
     locked_race_ids: list[str] = []
     for rid in race_ids:
-        rm = snapshot.race_meta[rid]
+        rm = snapshot.race_meta.get(rid) or obstacle_meta_map[rid]
         locked, lock_reason = is_race_started_or_finished(
             race_date=str(rm["race_date"]),
             start_time=str(rm.get("start_time") or ""),

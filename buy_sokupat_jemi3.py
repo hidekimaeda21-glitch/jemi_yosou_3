@@ -571,6 +571,8 @@ def optimize_win5_custom_points(
     """win5.json の legs 候補（L4最終1着確率）から、任意の上限点数（1〜96点）の厳密大域最適解を算出する。"""
     if max_points < 1 or max_points > 96:
         raise SafetyAbortError(f"--win5-max-points は 1〜96 の範囲で指定してください: {max_points}")
+    if len(legs) != 5:
+        raise SafetyAbortError(f"WIN5対象レース数が5レース揃っていません ({len(legs)}R)。")
 
     cum_probs: list[list[float]] = []
     leg_sorted_nums: list[list[int]] = []
@@ -646,6 +648,10 @@ def build_win5_order(
         return target_date, None, skipped
 
     legs = win5_payload.get("legs", [])
+    if not win5_payload.get("is_complete_win5", False):
+        reason = str(win5_payload.get("incomplete_reason") or f"対象レース未充足 ({len(legs)}R)")
+        skipped.append(f"SKIP (WIN5): 不完全なWIN5データ (is_complete_win5=False / {reason})")
+        return w5_date, None, skipped
     if len(legs) != 5:
         skipped.append(f"SKIP (WIN5): 対象レース数が5未満 ({len(legs)}R)")
         return w5_date, None, skipped

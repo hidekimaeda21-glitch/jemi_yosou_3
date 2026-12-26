@@ -48,6 +48,8 @@ class CompatibleRacePrediction(BaseModel):
     is_locked_after_post: bool = False
     locked_reason: Optional[str] = None
     race_odds_updated_at: Optional[str] = None
+    prob_source: Optional[str] = None
+    prob_source_label: Optional[str] = None
     wide_nagashi3_bet: dict[str, Any] = Field(default_factory=dict)
     baseline_bet: dict[str, Any] = Field(default_factory=dict)
     optimal_bets: list[dict[str, Any]] = Field(default_factory=list)
@@ -95,6 +97,9 @@ class CompatibleWin5Document(BaseModel):
     race_date: str
     generated_at: str
     is_complete_win5: bool
+    status: str = "COMPLETE"
+    incomplete_reason: Optional[str] = None
+    missing_legs: list[dict[str, Any]] = Field(default_factory=list)
     default_preset: str = "middle"
     preset_order: list[str] = Field(default_factory=list)
     legs: list[dict[str, Any]]

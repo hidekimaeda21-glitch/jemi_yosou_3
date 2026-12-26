@@ -31,6 +31,72 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
 
     preds = mod.load_json_source(ROOT / "docs" / "predictions.json")
     live_date = str(preds["race_date"])
+    live_rdate, live_orders, live_skipped = mod.build_race_orders(
+        preds,
+        target_date=live_date,
+        check_post_time=False,
+        history_dir=tmp_path,
+    )
+    assert live_rdate == live_date
+    assert len(live_skipped) >= 1
+    if not live_orders:
+        live_races_on_date = [r for r in preds.get("races", []) if r.get("race_date") == live_date]
+        assert len(live_skipped) >= len(live_races_on_date)
+        preds = {
+            "prediction_mode": "PRODUCTION",
+            "is_production_prediction": True,
+            "race_date": live_date,
+            "races": [
+                {
+                    "race_id": "202612260609",
+                    "race_date": live_date,
+                    "race_no": 9,
+                    "venue": "中山",
+                    "race_name": "テストBUYレース",
+                    "start_time": "14:20",
+                    "rank": "A",
+                    "confidence": 75.0,
+                    "action": "BUY",
+                    "main_action": "BUY",
+                    "box_numbers": [1, 2, 3, 4, 5],
+                    "wide_nagashi3_bet": {
+                        "action": "BUY",
+                        "axis_horse_num": 1,
+                        "partner_horse_nums": [2, 3, 4],
+                        "points": 3,
+                        "unit_yen": 300,
+                        "cost_yen": 900,
+                        "expected_value": 1.35,
+                        "hit_prob": 0.45,
+                        "tickets": [
+                            {"combination": "1-2", "odds": 3.0, "stake_yen": 300},
+                            {"combination": "1-3", "odds": 4.0, "stake_yen": 300},
+                            {"combination": "1-4", "odds": 5.0, "stake_yen": 300},
+                        ],
+                    },
+                    "baseline_bet": {
+                        "action": "BUY",
+                        "cost_yen": 1000,
+                        "expected_value": 1.85,
+                        "hit_prob": 0.15,
+                    },
+                },
+                {
+                    "race_id": "202612260610",
+                    "race_date": live_date,
+                    "race_no": 10,
+                    "venue": "中山",
+                    "race_name": "テストSKIPレース",
+                    "start_time": "15:01",
+                    "rank": "C",
+                    "confidence": 5.0,
+                    "action": "SKIP",
+                    "main_action": "SKIP",
+                    "box_numbers": [],
+                },
+            ],
+        }
+
     rdate, orders, skipped = mod.build_race_orders(
         preds,
         target_date=live_date,
@@ -70,6 +136,45 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
 
     w5 = mod.load_json_source(ROOT / "docs" / "win5.json")
     live_w5_date = str(w5["target_date"])
+    if not w5.get("is_complete_win5") or len(w5.get("legs", [])) != 5:
+        w5_date_live, w5_order_live, w5_skipped_live = mod.build_win5_order(
+            w5, preset_key="standard", history_dir=tmp_path
+        )
+        assert w5_date_live == live_w5_date
+        assert w5_order_live is None
+        assert any("SKIP (WIN5)" in s for s in w5_skipped_live)
+        from jemi_yosou.strategy.win5_engine import build_win5_payload
+
+        sample_races = [
+            {
+                "race_id": f"2026122600{i:02d}",
+                "race_date": "2026-12-26",
+                "race_no": 8 + i,
+                "venue": "中山",
+                "race_name": f"WIN5テスト{i}R",
+                "start_time": f"14:{20 + i * 15:02d}",
+                "surface": "turf",
+                "distance": 1600,
+                "horses": [
+                    {
+                        "horse_num": h,
+                        "frame_num": h,
+                        "horse_name": f"馬{h}",
+                        "jockey_name": "騎手A",
+                        "l4_final_win_prob": p,
+                        "l3_base_win_prob": p,
+                        "win_odds": round(0.8 / p, 1),
+                        "win_ev": 0.9,
+                        "running_style": "SENKO",
+                    }
+                    for h, p in enumerate([0.32, 0.24, 0.16, 0.12, 0.09, 0.07], start=1)
+                ],
+            }
+            for i in range(1, 6)
+        ]
+        w5 = build_win5_payload("2026-12-26", sample_races)
+        live_w5_date = "2026-12-26"
+
     w5_date, w5_order, _ = mod.build_win5_order(w5, preset_key="standard", history_dir=tmp_path)
     assert w5_date == live_w5_date
     assert w5_order is not None

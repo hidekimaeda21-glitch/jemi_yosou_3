@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Minus, Plus, SlidersHorizontal, Trophy } from 'lucide-react'
+import { AlertTriangle, Minus, Plus, SlidersHorizontal, Trophy } from 'lucide-react'
 import type { Win5Document, Win5Preset } from '../types'
 import { WIN5_SEVEN_TIERS, optimizeWin5Formation } from '../utils/win5Optimizer'
 
@@ -20,9 +20,11 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
   const [selectedPresetKey, setSelectedPresetKey] = useState<string>(defaultKey)
   const [customMaxPoints, setCustomMaxPoints] = useState<number>(32)
 
-  // 7段階プリセットを必ず用意（JSONに存在すればそれを採用、なければTypeScriptソルバーで補完）
+  const isCompleteWin5 = Boolean(data && data.is_complete_win5 && data.legs.length === 5)
+
+  // 7段階プリセットを必ず用意（5レース完備時のみ採用／TypeScriptソルバーで補完）
   const sevenTierPresets = useMemo(() => {
-    if (!data || data.legs.length === 0) return []
+    if (!data || !isCompleteWin5) return []
     return WIN5_SEVEN_TIERS.map((tier) => {
       const fromJson = data.presets[tier.key]
       const preset: Win5Preset = fromJson
@@ -37,49 +39,88 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
           })
       return { tier, preset }
     })
-  }, [data])
+  }, [data, isCompleteWin5])
 
-  // カスタム刻み調整時のリアルタイム大域最適化計算（1ms未満）
+  // カスタム刻み調整時のリアルタイム大域最適化計算（1ms未満・5レース完備時のみ）
   const customPreset = useMemo(() => {
-    if (!data || data.legs.length === 0) return null
+    if (!data || !isCompleteWin5) return null
     return optimizeWin5Formation(data.legs, customMaxPoints, {
       label: `カスタム（最大${customMaxPoints}点）`,
       shortLabel: 'カスタム',
     })
-  }, [data, customMaxPoints])
+  }, [data, isCompleteWin5, customMaxPoints])
 
   if (!data || data.legs.length === 0) {
     return (
       <div className="panel empty-state">
-        <p>WIN5 対象レースデータ（win5.json）がありません。日曜開催日を含めて予測を実行してください。</p>
+        <p>WIN5 対象レースデータ（win5.json）がありません。WIN5開催日を含めて予測を実行してください。</p>
       </div>
     )
   }
 
-  const matchedTier =
-    sevenTierPresets.find((x) => x.tier.key === selectedPresetKey) ||
-    sevenTierPresets.find((x) => x.tier.key === 'middle') ||
-    sevenTierPresets[0]
+  const matchedTier = isCompleteWin5
+    ? sevenTierPresets.find((x) => x.tier.key === selectedPresetKey) ||
+      sevenTierPresets.find((x) => x.tier.key === 'middle') ||
+      sevenTierPresets[0]
+    : undefined
 
-  const activePreset: Win5Preset | undefined =
-    selectionMode === 'custom' && customPreset ? customPreset : matchedTier?.preset
+  const activePreset: Win5Preset | undefined = isCompleteWin5
+    ? selectionMode === 'custom' && customPreset
+      ? customPreset
+      : matchedTier?.preset
+    : undefined
 
   const handleSelectPreset = (key: string, maxPoints: number) => {
+    if (!isCompleteWin5) return
     setSelectionMode('preset')
     setSelectedPresetKey(key)
     setCustomMaxPoints(maxPoints)
   }
 
   const handleCustomPointsChange = (nextVal: number) => {
+    if (!isCompleteWin5) return
     const clamped = Math.max(1, Math.min(96, Math.round(nextVal)))
     setSelectionMode('custom')
     setCustomMaxPoints(clamped)
   }
 
+  const missingLegs = data.missing_legs || []
+
   return (
     <div>
+      {/* 5レース未充足時の警告バナー */}
+      {!isCompleteWin5 && (
+        <div className="win5-incomplete-alert" role="alert">
+          <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 1 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
+              WIN5 対象レース未充足のため買い目生成を停止中（{data.legs.length} / 5レース）
+            </div>
+            <div style={{ fontSize: 12, lineHeight: 1.55 }}>
+              {data.incomplete_reason ||
+                `WIN5対象5レースのうち${data.legs.length}レースしか揃っていないため、誤買い目の生成を安全停止しています。`}
+            </div>
+            {missingLegs.length > 0 && (
+              <ul className="win5-missing-list">
+                {missingLegs.map((m) => (
+                  <li key={m.race_id}>
+                    <span className="mono">{m.race_id}</span>{' '}
+                    <strong>
+                      {m.venue || ''}
+                      {m.race_no ? `${m.race_no}R ` : ''}
+                      {m.race_name || '対象レース'}
+                    </strong>
+                    {m.reason ? ` — ${m.reason}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 7段階プリセット＆カスタム刻み調整コントロール */}
-      <section className="win5-control-panel">
+      <section className={`win5-control-panel ${!isCompleteWin5 ? 'is-disabled' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Trophy size={18} color="var(--accent-turf)" />
@@ -90,15 +131,21 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
               </div>
             </div>
           </div>
-          <span className="badge badge-buy">
-            {selectionMode === 'custom' ? `カスタム上限 ${customMaxPoints}点` : `プリセット: ${matchedTier?.tier.shortLabel}`}
-          </span>
+          {isCompleteWin5 ? (
+            <span className="badge badge-buy">
+              {selectionMode === 'custom' ? `カスタム上限 ${customMaxPoints}点` : `プリセット: ${matchedTier?.tier.shortLabel}`}
+            </span>
+          ) : (
+            <span className="badge badge-skip">買い目生成停止中（{data.legs.length}/5R）</span>
+          )}
         </div>
 
         {/* 7段階プリセットグリッド（モバイル2列・PC7列） */}
         <div className="win5-preset-grid" role="tablist" aria-label="WIN5 7段階予算プリセット">
-          {sevenTierPresets.map(({ tier, preset }) => {
-            const isActive = selectionMode === 'preset' && matchedTier?.tier.key === tier.key
+          {WIN5_SEVEN_TIERS.map((tier) => {
+            const matched = sevenTierPresets.find((x) => x.tier.key === tier.key)
+            const preset = matched?.preset
+            const isActive = isCompleteWin5 && selectionMode === 'preset' && matchedTier?.tier.key === tier.key
             const displayCost = tier.maxPoints * 100
             return (
               <button
@@ -107,6 +154,7 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                disabled={!isCompleteWin5}
                 className={`win5-preset-btn ${isActive ? 'active' : ''}`}
                 onClick={() => handleSelectPreset(tier.key, tier.maxPoints)}
               >
@@ -127,15 +175,17 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
                     </span>
                   )}
                 </span>
-                <span className="win5-preset-meta">最大{tier.maxPoints}点（実{preset.points}点）</span>
-                <span className="win5-preset-price">{displayCost.toLocaleString()}円</span>
+                <span className="win5-preset-meta">
+                  {preset ? `最大${tier.maxPoints}点（実${preset.points}点）` : `最大${tier.maxPoints}点（停止中）`}
+                </span>
+                <span className="win5-preset-price">{isCompleteWin5 ? `${displayCost.toLocaleString()}円` : '-'}</span>
               </button>
             )
           })}
         </div>
 
         {/* 任意の上限点数（1〜96点）カスタム刻み調整 */}
-        <div className={`win5-custom-bar ${selectionMode === 'custom' ? 'is-custom' : ''}`}>
+        <div className={`win5-custom-bar ${isCompleteWin5 && selectionMode === 'custom' ? 'is-custom' : ''}`}>
           <div className="win5-custom-top">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
               <SlidersHorizontal size={15} color="var(--accent-turf)" />
@@ -143,7 +193,9 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
             </div>
             <div className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
               指定上限:{' '}
-              <span style={{ color: 'var(--accent-turf)', fontSize: 15 }}>{customMaxPoints} 点</span>
+              <span style={{ color: 'var(--accent-turf)', fontSize: 15 }}>
+                {isCompleteWin5 ? `${customMaxPoints} 点` : '停止中'}
+              </span>
               {activePreset && (
                 <span className="section-sub" style={{ marginLeft: 8, fontWeight: 500 }}>
                   → 最適 {activePreset.points}点（{activePreset.budget_yen.toLocaleString()}円）
@@ -158,7 +210,7 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
               type="button"
               className="win5-step-btn"
               aria-label="上限点数を1点減らす"
-              disabled={customMaxPoints <= 1}
+              disabled={!isCompleteWin5 || customMaxPoints <= 1}
               onClick={() => handleCustomPointsChange(customMaxPoints - 1)}
             >
               <Minus size={15} />
@@ -171,6 +223,7 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
               max={96}
               step={1}
               value={customMaxPoints}
+              disabled={!isCompleteWin5}
               aria-label="WIN5上限点数スライダー"
               onChange={(e) => handleCustomPointsChange(Number(e.target.value))}
             />
@@ -179,7 +232,7 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
               type="button"
               className="win5-step-btn"
               aria-label="上限点数を1点増やす"
-              disabled={customMaxPoints >= 96}
+              disabled={!isCompleteWin5 || customMaxPoints >= 96}
               onClick={() => handleCustomPointsChange(customMaxPoints + 1)}
             >
               <Plus size={15} />
@@ -196,8 +249,8 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
         </div>
       </section>
 
-      {/* 選択中プリセット / カスタム KPI */}
-      {activePreset && (
+      {/* 選択中プリセット / カスタム KPI（5レース完備時のみ表示） */}
+      {isCompleteWin5 && activePreset && (
         <div className="kpi-grid">
           <div className="kpi-card">
             <div className="kpi-label">選択プリセット</div>
@@ -226,29 +279,47 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
         </div>
       )}
 
-      {/* 5レース並列カード */}
+      {/* 対象レース並列カード */}
       <div className="win5-grid">
         {data.legs.map((leg, legIdx) => {
           const pickedNums = new Set(activePreset?.selections?.[legIdx] || [])
           const legCoverProb = leg.candidates
             .filter((c) => pickedNums.has(c.horse_num))
             .reduce((acc, c) => acc + c.l4_final_win_prob, 0)
+          const isObstacleFallback =
+            leg.prob_source === 'market_fallback_obstacle' ||
+            Boolean(leg.is_obstacle_fallback) ||
+            leg.surface === 'obstacle'
 
           return (
-            <section key={leg.race_id} className="win5-leg">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <section key={leg.race_id} className={`win5-leg ${isObstacleFallback ? 'is-obstacle-fallback' : ''}`}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, gap: 6, flexWrap: 'wrap' }}>
                 <span className="badge badge-win5">WIN5-{leg.leg_index}</span>
                 <span className="mono section-sub">{leg.start_time}</span>
               </div>
+              {isObstacleFallback && (
+                <div style={{ marginBottom: 6 }}>
+                  <span className="badge badge-obstacle-fallback">
+                    {leg.prob_source_label || '障害戦・オッズ基準フォールバック'}
+                  </span>
+                </div>
+              )}
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>
                 {leg.venue} {leg.race_no}R {leg.race_name}
               </div>
-              <div className="section-sub mono" style={{ marginBottom: 10 }}>
-                選出 {pickedNums.size}頭 / カバー勝率 {(legCoverProb * 100).toFixed(1)}%
+              <div className="section-sub mono" style={{ marginBottom: isObstacleFallback ? 4 : 10 }}>
+                {isCompleteWin5
+                  ? `選出 ${pickedNums.size}頭 / カバー勝率 ${(legCoverProb * 100).toFixed(1)}%`
+                  : '買い目停止中（参考出走馬）'}
               </div>
+              {isObstacleFallback && (
+                <div className="section-sub" style={{ fontSize: 11, marginBottom: 8 }}>
+                  平地AI対象外・単勝オッズ控除率除去による市場勝率を適用
+                </div>
+              )}
 
               {leg.candidates.slice(0, 6).map((c) => {
-                const isPicked = pickedNums.has(c.horse_num)
+                const isPicked = isCompleteWin5 && pickedNums.has(c.horse_num)
                 return (
                   <div key={c.horse_num} className={`win5-cand ${isPicked ? 'picked' : ''}`}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
@@ -266,7 +337,7 @@ export const Win5Dashboard: React.FC<Props> = ({ data }) => {
                           {c.horse_name}
                         </div>
                         <div className="section-sub" style={{ fontSize: 11 }}>
-                          {c.jockey_name} / {STYLE_JP[c.running_style || ''] || '-'}
+                          {c.jockey_name} / {STYLE_JP[c.running_style || ''] || (isObstacleFallback ? '障害' : '-')}
                         </div>
                       </div>
                     </div>
