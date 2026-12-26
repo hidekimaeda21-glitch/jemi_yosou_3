@@ -8,8 +8,8 @@
     "2026-12-26",
     "2026-12-27"
   ],
-  "generated_at": "2026-12-26T09:14:16.424092+00:00",
-  "odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+  "generated_at": "2026-12-26T10:31:16.687395+00:00",
+  "odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
   "ev_policy": {
     "main_strategy": "dual_wide_nagashi3_and_box5",
     "wide_nagashi3_ev_threshold": 1.2,
@@ -6037,7 +6037,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -6631,7 +6631,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -7239,7 +7239,7 @@
       "odds_status": "AVAILABLE",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -8085,7 +8085,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -8724,7 +8724,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -9352,7 +9352,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -9916,7 +9916,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
@@ -10576,7 +10576,7 @@
       "odds_status": "PARTIAL",
       "is_locked_after_post": false,
       "locked_reason": null,
-      "race_odds_updated_at": "2026-12-26T09:14:16.424092+00:00",
+      "race_odds_updated_at": "2026-12-26T10:31:16.687395+00:00",
       "prob_source": null,
       "prob_source_label": null,
       "wide_nagashi3_bet": {
