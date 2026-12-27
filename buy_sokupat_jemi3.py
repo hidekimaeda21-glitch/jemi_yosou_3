@@ -16,14 +16,16 @@
 
 【使用例（手元Windows PC）】
   # 1) ブラウザを起動せず、読み込み・BUY抽出・金額検算だけ確認（最も安全）
-  python buy_sokupat_jemi3.py --mode races --date 2026-12-13 --simulate-only
+  python buy_sokupat_jemi3.py --mode races --buy-mode main_only --date 2026-12-27 --simulate-only
+  python buy_sokupat_jemi3.py --mode races --buy-mode ev_only --date 2026-12-26 --simulate-only
+  python buy_sokupat_jemi3.py --mode races --buy-mode both --sanrenpuku-type form12 --date 2026-12-27 --simulate-only
   python buy_sokupat_jemi3.py --mode win5 --preset standard --simulate-only
 
   # 2) GitHub Pages 上の最新 predictions.json を直接読み込んでドライラン確認
   python buy_sokupat_jemi3.py --predictions-source https://<user>.github.io/<repo>/predictions.json --simulate-only
 
   # 3) 即PAT画面操作のドライラン（購入確定ボタン直前で安全停止）
-  python buy_sokupat_jemi3.py --mode races --date 2026-12-13
+  python buy_sokupat_jemi3.py --mode races --date 2026-12-27
 """
 
 from __future__ import annotations
@@ -46,9 +48,12 @@ from typing import Any, Optional
 DRY_RUN: bool = True  # True: 購入確定ボタン直前で安全停止 / False: 自動決済まで実行
 MAX_DAILY_BUDGET_YEN: int = 25_000  # 1日の総投資上限（安全ブレーカー）
 MAX_PER_RACE_YEN: int = 1_900  # 通常レース1レースあたり上限（ワイド3点900円 + 3連複BOX5 1,000円 = 1,900円）
+MAX_EV_WIDE_PER_RACE_YEN: int = 1_000  # 通常定量EV厳選（ワイド）1レースあたり上限
 MAX_UPSET_TICKET_YEN: int = 200  # 展開逆転穴馬（ヒモ・抑え専用）1点あたり上限
 WIDE_NAGASHI3_UNIT_YEN: int = 300  # ワイド◎軸流し3点の1点あたり金額（3点×300円=900円）
 BOX5_UNIT_YEN: int = 100  # 3連複5頭BOXの1点あたり金額（10点×100円=1,000円）
+FORM12_UNIT_YEN: int = 100  # 3連複7頭12点フォーメーションの1点あたり金額（12点×100円=1,200円）
+DEFAULT_BUY_MODE: str = "main_only"  # main_only / ev_only / both
 MIN_MINUTES_BEFORE_POST: int = 3  # 発走何分前までを購入対象とするか（締切間際の誤送信防止）
 HEADLESS_BROWSER: bool = False  # False: ブラウザ画面を目視確認しながら操作
 
@@ -101,7 +106,7 @@ class RacePurchaseOrder:
     confidence: float
     action: str
     box_numbers: list[int]
-    bet_type: str = "sanrenpuku_box_5"  # "wide_nagashi_3" or "sanrenpuku_box_5"
+    bet_type: str = "sanrenpuku_box_5"  # "wide_nagashi_3" / "sanrenpuku_box_5" / "sanrenpuku_form_12" / "quant_wide"
     points: int = 10
     unit_yen: int = BOX5_UNIT_YEN
     total_yen: int = 1000
@@ -111,6 +116,7 @@ class RacePurchaseOrder:
     partner_horse_nums: list[int] = field(default_factory=list)
     combinations: list[str] = field(default_factory=list)
     ticket_stakes: dict[str, int] = field(default_factory=dict)
+    formation_cols: list[list[int]] = field(default_factory=list)
     bet_label: str = ""
 
 
@@ -152,6 +158,8 @@ class ExecutionPlan:
     mode: str
     dry_run: bool
     target_date: str
+    buy_mode: str = DEFAULT_BUY_MODE
+    sanrenpuku_type: str = "box5"
     race_orders: list[RacePurchaseOrder] = field(default_factory=list)
     upset_orders: list[UpsetTicketOrder] = field(default_factory=list)
     win5_order: Optional[Win5PurchaseOrder] = None
@@ -273,28 +281,254 @@ def _is_before_post_deadline(
     return now <= (post_dt - timedelta(minutes=min_minutes_before))
 
 
+def _is_quant_wide_ticket(ticket: dict[str, Any]) -> bool:
+    """optimal_bets のチケットが通常定量EV厳選（ワイド）に属するか判定する（重複保護＋旧JSON互換）。"""
+    if str(ticket.get("bet_type") or "") != "wide":
+        return False
+    srcs = ticket.get("source_strategies")
+    if isinstance(srcs, list):
+        return "quant_wide" in srcs
+    if "is_quant_bet" in ticket:
+        return bool(ticket["is_quant_bet"])
+    return not ticket.get("is_upset_bet")
+
+
+def _parse_wide_combo(raw_combo: str) -> Optional[str]:
+    parts = str(raw_combo or "").strip().replace("=", "-").split("-")
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        return None
+    a_n, b_n = int(parts[0]), int(parts[1])
+    if not (1 <= a_n <= 18 and 1 <= b_n <= 18 and a_n != b_n):
+        return None
+    return f"{min(a_n, b_n)}-{max(a_n, b_n)}"
+
+
+def _build_form12_combos_local(col1: list[int], col2: list[int], col3: list[int]) -> list[str]:
+    uniq: set[tuple[int, int, int]] = set()
+    for a in col1:
+        ia = int(a)
+        for b in col2:
+            ib = int(b)
+            if ib == ia:
+                continue
+            for c in col3:
+                ic = int(c)
+                if ic == ia or ic == ib:
+                    continue
+                uniq.add(tuple(sorted((ia, ib, ic))))
+    return [f"{x}-{y}-{z}" for x, y, z in sorted(uniq)]
+
+
+def _resolve_form12_from_race(race: dict[str, Any]) -> tuple[str, list[int], list[int], list[int], float, str]:
+    """レースdictから3連複7頭12点フォーメーション情報(action, col1, col2, col3, ev, source_note)を返す。"""
+    f12 = race.get("sanrenpuku_form12_bet") or {}
+    if isinstance(f12, dict) and f12.get("type") == "sanrenpuku_form_12":
+        c1 = [int(x) for x in (f12.get("col1") or [])]
+        c2 = [int(x) for x in (f12.get("col2") or [])]
+        c3 = [int(x) for x in (f12.get("col3") or [])]
+        return (
+            str(f12.get("action") or "SKIP"),
+            c1,
+            c2,
+            c3,
+            float(f12.get("expected_value") or 0.0),
+            "json",
+        )
+    # 旧JSON互換：sanrenpuku_form12_bet 未格納時は L3基礎複勝上位7頭から構成（action == BUY のみ対象）
+    horses = list(race.get("horses") or [])
+    if len(horses) < 7:
+        return "SKIP", [], [], [], 0.0, "fallback_missing"
+    ranked = sorted(
+        horses,
+        key=lambda h: (
+            -float(h.get("l3_base_place_prob") if h.get("l3_base_place_prob") is not None else 0.0),
+            int(h.get("horse_num") or 99),
+        ),
+    )
+    top7 = [int(h["horse_num"]) for h in ranked[:7]]
+    ev_fallback = float((race.get("baseline_bet") or {}).get("expected_value") or 0.0)
+    return str(race.get("action") or "SKIP"), [top7[0]], top7[1:4], top7[1:7], ev_fallback, "fallback_l3"
+
+
+def build_ev_wide_orders(
+    predictions_payload: dict[str, Any],
+    target_date: Optional[str] = None,
+    min_rank: Optional[str] = None,
+    check_post_time: bool = True,
+    now_jst: Optional[datetime] = None,
+    max_per_race_yen: int = MAX_EV_WIDE_PER_RACE_YEN,
+    exclude_combos_by_race: Optional[dict[str, set[str]]] = None,
+    history_dir: Path = BET_HISTORY_DIR,
+) -> tuple[str, list[RacePurchaseOrder], list[str]]:
+    """predictions.json の optimal_bets から通常定量EV厳選（ワイド）注文を安全検証付きで生成する。"""
+    _assert_production_json(predictions_payload, "predictions.json")
+    resolved_date = target_date or str(predictions_payload.get("race_date") or "")
+    rank_priority = {"S": 4, "A": 3, "B": 2, "C": 1}
+    min_rank_score = rank_priority.get(min_rank or "C", 1)
+    bought_keys = _load_already_bought_keys(resolved_date, history_dir)
+    excl_map = exclude_combos_by_race or {}
+
+    orders: list[RacePurchaseOrder] = []
+    skipped: list[str] = []
+
+    for r in predictions_payload.get("races", []):
+        r_date = str(r["race_date"])
+        if resolved_date and r_date != resolved_date:
+            continue
+
+        opt_bets = r.get("optimal_bets") or []
+        qw_raw = [t for t in opt_bets if _is_quant_wide_ticket(t)]
+        if not qw_raw:
+            continue
+
+        race_no = int(r["race_no"])
+        venue = str(r["venue"])
+        race_name = str(r["race_name"])
+        start_time = str(r.get("start_time") or "")
+        rank = str(r["rank"])
+        confidence = float(r["confidence"])
+        race_id = str(r.get("race_id") or f"{r_date}_{venue}_{race_no}")
+        label = f"{r_date} {venue}{race_no}R {race_name}"
+
+        if rank_priority.get(rank, 0) < min_rank_score:
+            skipped.append(f"SKIP (EV厳選ワイド {label}): rank={rank} < min_rank={min_rank}")
+            continue
+        if check_post_time and not _is_before_post_deadline(r_date, start_time, now_jst=now_jst):
+            skipped.append(f"SKIP (EV厳選ワイド {label}): 発走締切超過 ({start_time})")
+            continue
+
+        excluded_here = excl_map.get(race_id, set())
+        ticket_stakes: dict[str, int] = {}
+        combos: list[str] = []
+        ev_weighted_sum = 0.0
+        for t in qw_raw:
+            norm_c = _parse_wide_combo(str(t.get("combination") or ""))
+            if not norm_c:
+                skipped.append(f"SKIP (EV厳選ワイド {label}): 不正な組番 {t.get('combination')}")
+                continue
+            stake_yen = int(t.get("stake_yen") or 0)
+            if stake_yen <= 0 or stake_yen % 100 != 0:
+                skipped.append(f"SKIP (EV厳選ワイド {label} {norm_c}): 不正金額 stake_yen={stake_yen}")
+                continue
+            if norm_c in excluded_here:
+                skipped.append(f"SKIP (EV厳選ワイド {label} {norm_c}): メイン①ワイドと重複のため二重購入防止除外")
+                continue
+            if norm_c in ticket_stakes:
+                skipped.append(f"SKIP (EV厳選ワイド {label} {norm_c}): 同一レース内で組番重複のため除外")
+                continue
+            dedup_key = f"race:{race_id}:quant_wide:{norm_c}"
+            if dedup_key in bought_keys:
+                skipped.append(f"SKIP (EV厳選ワイド {label} {norm_c}): 既に購入済み ({dedup_key})")
+                continue
+            ticket_stakes[norm_c] = stake_yen
+            combos.append(norm_c)
+            ev_weighted_sum += stake_yen * float(t.get("ev") or 0.0)
+
+        if not combos:
+            continue
+
+        total_yen = sum(ticket_stakes.values())
+        if total_yen > max_per_race_yen:
+            raise SafetyAbortError(
+                f"EV厳選ワイド 1レース上限超過: {label} ({total_yen:,}円 > {max_per_race_yen:,}円)"
+            )
+        unique_stakes = set(ticket_stakes.values())
+        eff_unit = next(iter(unique_stakes)) if len(unique_stakes) == 1 else (total_yen // len(combos))
+        avg_ev = ev_weighted_sum / max(total_yen, 1)
+        orders.append(
+            RacePurchaseOrder(
+                race_date=r_date,
+                race_no=race_no,
+                venue=venue,
+                race_name=race_name,
+                start_time=start_time,
+                rank=rank,
+                confidence=confidence,
+                action="BUY",
+                box_numbers=[],
+                bet_type="quant_wide",
+                points=len(combos),
+                unit_yen=eff_unit,
+                total_yen=total_yen,
+                expected_ev=avg_ev,
+                race_id=race_id,
+                combinations=combos,
+                ticket_stakes=ticket_stakes,
+                bet_label=f"★通常定量EV厳選（ワイド {len(combos)}点計{total_yen:,}円）",
+            )
+        )
+
+    return resolved_date, orders, skipped
+
+
 def build_race_orders(
     predictions_payload: dict[str, Any],
     target_date: Optional[str] = None,
     min_rank: Optional[str] = None,
     bet_filter: str = "all",
+    buy_mode: str = DEFAULT_BUY_MODE,
+    sanrenpuku_type: str = "box5",
     check_post_time: bool = True,
     now_jst: Optional[datetime] = None,
-    max_per_race_yen: int = MAX_PER_RACE_YEN,
+    max_per_race_yen: Optional[int] = None,
     history_dir: Path = BET_HISTORY_DIR,
 ) -> tuple[str, list[RacePurchaseOrder], list[str]]:
-    """predictions.json から標準メイン2本立て（①ワイド◎軸流し3点900円＋②3連複5頭BOX 1,000円）のBUY注文を生成する。"""
+    """predictions.json から購入モード別のBUY注文を生成する。
+
+    - buy_mode:
+      * "main_only": 従来どおりメイン①（ワイド◎軸流し3点）・メイン②（3連複BOX5 or 7頭12点F）のみ
+      * "ev_only"  : 通常定量EV厳選（ワイド）のみ
+      * "both"     : メイン＋通常定量EV厳選（ワイド）（重複組番は二重購入防止で自動除外）
+    - sanrenpuku_type: "box5" / "form12" / "both"
+    """
     _assert_production_json(predictions_payload, "predictions.json")
-    if bet_filter not in ("all", "wide", "box5"):
-        raise SafetyAbortError(f"--bet-filter は all / wide / box5 のいずれかを指定してください: {bet_filter}")
+    if bet_filter not in ("all", "wide", "box5", "form12", "ev_wide"):
+        raise SafetyAbortError(
+            f"--bet-filter は all / wide / box5 / form12 / ev_wide のいずれかを指定してください: {bet_filter}"
+        )
+    if buy_mode not in ("main_only", "ev_only", "both"):
+        raise SafetyAbortError(f"--buy-mode は main_only / ev_only / both のいずれかを指定してください: {buy_mode}")
+    if sanrenpuku_type not in ("box5", "form12", "both"):
+        raise SafetyAbortError(
+            f"--sanrenpuku-type は box5 / form12 / both のいずれかを指定してください: {sanrenpuku_type}"
+        )
 
     resolved_date = target_date or str(predictions_payload.get("race_date") or "")
+
+    # ev_only または bet_filter=ev_wide の場合は通常定量EV厳選（ワイド）のみ抽出
+    if buy_mode == "ev_only" or bet_filter == "ev_wide":
+        ev_cap = max_per_race_yen if max_per_race_yen is not None else MAX_EV_WIDE_PER_RACE_YEN
+        return build_ev_wide_orders(
+            predictions_payload=predictions_payload,
+            target_date=resolved_date,
+            min_rank=min_rank,
+            check_post_time=check_post_time,
+            now_jst=now_jst,
+            max_per_race_yen=ev_cap,
+            history_dir=history_dir,
+        )
+
+    # モードに応じた1レース上限デフォルト値
+    if max_per_race_yen is not None:
+        eff_max_per_race = max_per_race_yen
+    else:
+        eff_max_per_race = 900  # wide_nagashi_3
+        if sanrenpuku_type == "box5":
+            eff_max_per_race += 1000
+        elif sanrenpuku_type == "form12":
+            eff_max_per_race += 1200
+        else:
+            eff_max_per_race += 2200
+        if buy_mode == "both":
+            eff_max_per_race += MAX_EV_WIDE_PER_RACE_YEN
+
     rank_priority = {"S": 4, "A": 3, "B": 2, "C": 1}
     min_rank_score = rank_priority.get(min_rank or "C", 1)
     bought_keys = _load_already_bought_keys(resolved_date, history_dir)
 
     orders: list[RacePurchaseOrder] = []
     skipped: list[str] = []
+    main_wide_combos_by_race: dict[str, set[str]] = {}
 
     for r in predictions_payload.get("races", []):
         r_date = str(r["race_date"])
@@ -314,11 +548,21 @@ def build_race_orders(
         race_id = str(r.get("race_id") or f"{r_date}_{venue}_{race_no}")
         label = f"{r_date} {venue}{race_no}R {race_name}"
 
-        want_wide = bet_filter in ("all", "wide") and wn3_action == "BUY"
-        want_box5 = bet_filter in ("all", "box5") and box_action == "BUY"
+        f12_action, f12_c1, f12_c2, f12_c3, f12_ev, f12_src = _resolve_form12_from_race(r)
 
-        if not want_wide and not want_box5:
-            skipped.append(f"SKIP ({label}): wide={wn3_action}, box5={box_action}")
+        want_wide = bet_filter in ("all", "wide") and wn3_action == "BUY"
+        want_box5 = (
+            bet_filter in ("all", "box5")
+            and sanrenpuku_type in ("box5", "both")
+            and box_action == "BUY"
+        )
+        want_form12 = (
+            (bet_filter == "form12" or (bet_filter == "all" and sanrenpuku_type in ("form12", "both")))
+            and f12_action == "BUY"
+        )
+
+        if not want_wide and not want_box5 and not want_form12:
+            skipped.append(f"SKIP ({label}): wide={wn3_action}, box5={box_action}, form12={f12_action}")
             continue
 
         if rank_priority.get(rank, 0) < min_rank_score:
@@ -407,6 +651,7 @@ def build_race_orders(
                     else f"メイン① ワイド◎軸流し3点（{eff_unit}円×{points}点）"
                 )
                 ev_w = float(wn3.get("expected_value") or 0.0)
+                main_wide_combos_by_race.setdefault(race_id, set()).update(combos)
                 race_orders_here.append(
                     RacePurchaseOrder(
                         race_date=r_date,
@@ -432,7 +677,7 @@ def build_race_orders(
                     )
                 )
 
-        # メイン②：3連複 5頭BOX（100円×10点＝1,000円固定・EV≧1.80）
+        # メイン②：3連複 5頭BOX（100円×10点＝1,000円固定）
         if want_box5:
             dedup_key = f"race:{race_id}:sanrenpuku_box_5"
             if len(box_numbers) != 5 or len(set(box_numbers)) != 5 or any(n < 1 or n > 18 for n in box_numbers):
@@ -464,10 +709,79 @@ def build_race_orders(
                     )
                 )
 
+        # メイン②（新方式）：3連複 7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
+        if want_form12:
+            dedup_key = f"race:{race_id}:sanrenpuku_form_12"
+            combos_f12 = _build_form12_combos_local(f12_c1, f12_c2, f12_c3)
+            all_nums = set(f12_c1 + f12_c2 + f12_c3)
+            if (
+                len(combos_f12) != 12
+                or any(n < 1 or n > 18 for n in all_nums)
+                or len(f12_c1) != 1
+                or len(f12_c2) != 3
+                or len(f12_c3) != 6
+            ):
+                skipped.append(f"SKIP (3連複7頭12点F {label}): 不正構成 c1={f12_c1}, c2={f12_c2}, c3={f12_c3}")
+            elif dedup_key in bought_keys:
+                skipped.append(f"SKIP (3連複7頭12点F {label}): 既に購入済み ({dedup_key})")
+            else:
+                points = len(combos_f12)
+                total_yen = points * FORM12_UNIT_YEN
+                src_tag = " [旧JSON L3フォールバック]" if f12_src == "fallback_l3" else ""
+                race_orders_here.append(
+                    RacePurchaseOrder(
+                        race_date=r_date,
+                        race_no=race_no,
+                        venue=venue,
+                        race_name=race_name,
+                        start_time=start_time,
+                        rank=rank,
+                        confidence=confidence,
+                        action="BUY",
+                        box_numbers=sorted(all_nums),
+                        bet_type="sanrenpuku_form_12",
+                        points=points,
+                        unit_yen=FORM12_UNIT_YEN,
+                        total_yen=total_yen,
+                        expected_ev=f12_ev,
+                        race_id=race_id,
+                        combinations=combos_f12,
+                        ticket_stakes={c: FORM12_UNIT_YEN for c in combos_f12},
+                        formation_cols=[f12_c1, f12_c2, f12_c3],
+                        bet_label=f"メイン② 新3連複7頭12点F（{FORM12_UNIT_YEN}円×{points}点）{src_tag}",
+                    )
+                )
+
         race_total_yen = sum(o.total_yen for o in race_orders_here)
-        if race_total_yen > max_per_race_yen:
-            raise SafetyAbortError(f"1レース上限超過: {label} ({race_total_yen:,}円 > {max_per_race_yen:,}円)")
+        if race_total_yen > eff_max_per_race:
+            raise SafetyAbortError(f"1レース上限超過: {label} ({race_total_yen:,}円 > {eff_max_per_race:,}円)")
         orders.extend(race_orders_here)
+
+    # both モード時はメイン①ワイドと重複する組番を自動除外して通常定量EV厳選（ワイド）を統合
+    if buy_mode == "both":
+        _, ev_orders, ev_skipped = build_ev_wide_orders(
+            predictions_payload=predictions_payload,
+            target_date=resolved_date,
+            min_rank=min_rank,
+            check_post_time=check_post_time,
+            now_jst=now_jst,
+            max_per_race_yen=MAX_EV_WIDE_PER_RACE_YEN,
+            exclude_combos_by_race=main_wide_combos_by_race,
+            history_dir=history_dir,
+        )
+        skipped.extend(ev_skipped)
+        by_race_sum: dict[str, int] = {}
+        for o in orders:
+            by_race_sum[o.race_id] = by_race_sum.get(o.race_id, 0) + o.total_yen
+        for eo in ev_orders:
+            new_sum = by_race_sum.get(eo.race_id, 0) + eo.total_yen
+            if new_sum > eff_max_per_race:
+                raise SafetyAbortError(
+                    f"1レース上限超過(both): {eo.venue}{eo.race_no}R {eo.race_name} "
+                    f"({new_sum:,}円 > {eff_max_per_race:,}円)"
+                )
+            by_race_sum[eo.race_id] = new_sum
+            orders.append(eo)
 
     return resolved_date, orders, skipped
 
@@ -796,6 +1110,23 @@ class SokuPatExecutor:
                     f"({', '.join(order.combinations)}) | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
                 )
             dedup_key = f"race:{order.race_id}:wide_nagashi_3"
+        elif order.bet_type == "sanrenpuku_form_12":
+            cols = order.formation_cols
+            col_txt = (
+                f"◎{cols[0]} / 2列目{cols[1]} / 3列目{cols[2]}"
+                if len(cols) == 3
+                else f"7頭{order.box_numbers}"
+            )
+            desc = (
+                f"新3連複7頭12点F {col_txt} | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
+            )
+            dedup_key = f"race:{order.race_id}:sanrenpuku_form_12"
+        elif order.bet_type == "quant_wide":
+            combo_desc = ", ".join(
+                f"{c}:{order.ticket_stakes.get(c, order.unit_yen)}円" for c in order.combinations
+            )
+            desc = f"EV厳選ワイド({order.points}点) ({combo_desc}) | 計{order.total_yen:,}円"
+            dedup_key = f"race:{order.race_id}:quant_wide:{','.join(order.combinations)}"
         else:
             desc = f"3連複5頭BOX {order.box_numbers} | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
             dedup_key = f"race:{order.race_id}:sanrenpuku_box_5"
@@ -817,7 +1148,11 @@ class SokuPatExecutor:
         if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
             page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.total_yen))
         page.click(SOKUPAT_CONFIG["final_confirm_btn"])
-        _save_bought_key(order.race_date, dedup_key, history_dir)
+        if order.bet_type == "quant_wide":
+            for c in order.combinations:
+                _save_bought_key(order.race_date, f"race:{order.race_id}:quant_wide:{c}", history_dir)
+        else:
+            _save_bought_key(order.race_date, dedup_key, history_dir)
         print(f"  -> [EXECUTED] 投票確定＆重複防止履歴へ記録しました: {dedup_key}")
 
     def _place_sanrenpuku_box5(self, page: Any, order: RacePurchaseOrder, history_dir: Path) -> None:
@@ -875,13 +1210,26 @@ class SokuPatExecutor:
 # ==============================================================================
 def print_plan_summary(plan: ExecutionPlan) -> None:
     mode_tag = "DRY_RUN（確定直前停止・安全モード）" if plan.dry_run else "LIVE EXECUTE（自動決済有効）"
+    buy_mode_jp = {
+        "main_only": "メインのみ（メイン①・②）",
+        "ev_only": "EV厳選のみ（通常定量EV厳選・ワイド）",
+        "both": "メイン＋EV厳選の両方（重複組番は自動除外）",
+    }.get(plan.buy_mode, plan.buy_mode)
+    s3_jp = {
+        "box5": "5頭BOX（10点）",
+        "form12": "新7頭12点フォーメーション",
+        "both": "5頭BOX＋新7頭12点F",
+    }.get(plan.sanrenpuku_type, plan.sanrenpuku_type)
     print("=" * 78)
-    print(f"ジェミ予想3 専用 即PAT購入プラン（メイン2本立て） | {mode_tag}")
-    print(f"対象日: {plan.target_date} | モード: {plan.mode} | 合計予定額: {plan.total_budget_yen:,}円")
+    print(f"ジェミ予想3 専用 即PAT購入プラン | {mode_tag}")
+    print(f"対象日: {plan.target_date} | モード: {plan.mode} | 購入モード: {buy_mode_jp}")
+    print(f"3連複方式: {s3_jp} | 合計予定額: {plan.total_budget_yen:,}円")
     print("=" * 78)
 
     wide_orders = [o for o in plan.race_orders if o.bet_type == "wide_nagashi_3"]
     box5_orders = [o for o in plan.race_orders if o.bet_type == "sanrenpuku_box_5"]
+    form12_orders = [o for o in plan.race_orders if o.bet_type == "sanrenpuku_form_12"]
+    ev_wide_orders = [o for o in plan.race_orders if o.bet_type == "quant_wide"]
 
     if wide_orders:
         w_sum = sum(o.total_yen for o in wide_orders)
@@ -901,13 +1249,47 @@ def print_plan_summary(plan: ExecutionPlan) -> None:
 
     if box5_orders:
         b_sum = sum(o.total_yen for o in box5_orders)
-        print(f"\n[メイン② 3連複 5頭BOX（100円×10点＝1,000円 / EV≧1.80）: {len(box5_orders)}レース / 合計 {b_sum:,}円]")
+        print(f"\n[メイン② 3連複 5頭BOX（100円×10点＝1,000円 / EV≧1.10）: {len(box5_orders)}レース / 合計 {b_sum:,}円]")
         for o in box5_orders:
             print(
                 f"  - {o.venue}{o.race_no:2d}R ({o.start_time or '--:--'}) {o.race_name:<16s} "
                 f"| Rank {o.rank} | EV {o.expected_ev:5.2f} "
                 f"| BOX5 {o.box_numbers} -> {o.total_yen:,}円"
             )
+
+    if form12_orders:
+        f_sum = sum(o.total_yen for o in form12_orders)
+        print(
+            f"\n[メイン② 新3連複 7頭12点フォーメーション（100円×12点＝1,200円）: "
+            f"{len(form12_orders)}レース / 合計 {f_sum:,}円]"
+        )
+        for o in form12_orders:
+            col_txt = (
+                f"◎{o.formation_cols[0]} / 2列目{o.formation_cols[1]} / 3列目{o.formation_cols[2]}"
+                if len(o.formation_cols) == 3
+                else str(o.box_numbers)
+            )
+            print(
+                f"  - {o.venue}{o.race_no:2d}R ({o.start_time or '--:--'}) {o.race_name:<16s} "
+                f"| Rank {o.rank} | EV {o.expected_ev:5.2f} "
+                f"| {col_txt} -> {o.total_yen:,}円"
+            )
+
+    if ev_wide_orders:
+        ew_sum = sum(o.total_yen for o in ev_wide_orders)
+        print(f"\n[★通常定量EV厳選（ワイド / EV≧1.25）: {len(ev_wide_orders)}レース / 合計 {ew_sum:,}円]")
+        for o in ev_wide_orders:
+            combo_desc = ", ".join(
+                f"{c}:{o.ticket_stakes.get(c, o.unit_yen)}円" for c in o.combinations
+            )
+            print(
+                f"  - {o.venue}{o.race_no:2d}R ({o.start_time or '--:--'}) {o.race_name:<16s} "
+                f"| Rank {o.rank} | EV {o.expected_ev:5.2f} "
+                f"| {combo_desc} -> {o.total_yen:,}円"
+            )
+
+    if not plan.race_orders and not plan.upset_orders and plan.win5_order is None:
+        print("\n[INFO] 選択モードの購入対象（BUY）は 0件 です。")
 
     if plan.upset_orders:
         upset_total = sum(u.stake_yen for u in plan.upset_orders)
@@ -940,14 +1322,29 @@ def print_plan_summary(plan: ExecutionPlan) -> None:
 def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ジェミ予想3専用 即PAT自動購入スクリプト（デフォルト DRY_RUN=True）")
     parser.add_argument("--mode", choices=["races", "win5", "both"], default="races", help="購入対象モード")
+    parser.add_argument(
+        "--buy-mode",
+        choices=["main_only", "ev_only", "both"],
+        default=DEFAULT_BUY_MODE,
+        help=(
+            "通常レース購入モード "
+            "(main_only: メイン①・②のみ / ev_only: 通常定量EV厳選ワイドのみ / both: 両方・重複自動除外)"
+        ),
+    )
+    parser.add_argument(
+        "--sanrenpuku-type",
+        choices=["box5", "form12", "both"],
+        default="box5",
+        help="メイン② 3連複の方式 (box5: 5頭BOX10点 / form12: 新7頭12点フォーメーション / both: 両方)",
+    )
     parser.add_argument("--date", default=None, help="対象開催日 YYYY-MM-DD（未指定時はJSONの最新race_date）")
     parser.add_argument(
         "--bet-filter",
-        choices=["all", "wide", "box5"],
+        choices=["all", "wide", "box5", "form12", "ev_wide"],
         default="all",
         help=(
             "通常レース購入対象の絞り込み"
-            "（all: メイン2本立て両方 / wide: ワイド◎軸流し3点のみ / box5: 3連複5頭BOXのみ）"
+            "（all / wide / box5 / form12 / ev_wide）"
         ),
     )
     parser.add_argument(
@@ -1010,10 +1407,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             target_date=args.date,
             min_rank=args.min_rank,
             bet_filter=args.bet_filter,
+            buy_mode=args.buy_mode,
+            sanrenpuku_type=args.sanrenpuku_type,
             check_post_time=not args.ignore_post_time,
         )
         skipped.extend(sk)
-        if not args.no_upset_bets:
+        if not args.no_upset_bets and args.buy_mode != "ev_only" and args.bet_filter != "ev_wide":
             _, upset_orders, sk_u = build_upset_orders(
                 predictions_payload=preds,
                 target_date=target_date,
@@ -1038,6 +1437,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         mode=args.mode,
         dry_run=effective_dry_run,
         target_date=target_date,
+        buy_mode=args.buy_mode,
+        sanrenpuku_type=args.sanrenpuku_type,
         race_orders=race_orders,
         upset_orders=upset_orders,
         win5_order=win5_order,
