@@ -32,7 +32,7 @@ CATEGORY_SPECS: tuple[dict[str, str], ...] = (
     {
         "key": "wide_nagashi3",
         "label": "【メイン①】ワイド ◎軸流し3点（900円・EV≧1.20）",
-        "group": "メイン2本立て",
+        "group": "標準購入対象（メイン2本立て）",
         "description": (
             "安定収益の柱：L3基礎複勝上位4頭（◎→○▲△）× L4 MC（5,000回）"
             "同時EV≧1.20・トリガミ回避配分対応（計900円）"
@@ -41,34 +41,231 @@ CATEGORY_SPECS: tuple[dict[str, str], ...] = (
     {
         "key": "sanrenpuku_box5",
         "label": "【メイン②】3連複5頭BOX（1,000円・EV≧1.10）",
-        "group": "メイン2本立て",
+        "group": "標準購入対象（メイン2本立て）",
         "description": "高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）",
     },
     {
         "key": "quant_wide",
-        "label": "通常定量EV厳選（ワイド）",
-        "group": "定量EV厳選",
-        "description": "5,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選",
+        "label": "★通常定量EV厳選（ワイド）",
+        "group": "EV厳選・新方式",
+        "description": (
+            "高回収率の柱（--buy-mode ev_only / both 対象）："
+            "5,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選"
+        ),
+    },
+    {
+        "key": "sanrenpuku_form12",
+        "label": "【新方式】3連複7頭12点フォーメーション（1,200円・EV≧1.10）",
+        "group": "EV厳選・新方式",
+        "description": "ジェミ2方式：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位（100円×12点＝1,200円・EV≧1.10）",
     },
     {
         "key": "quant_formation",
-        "label": "通常定量EV厳選（3連複F）",
-        "group": "定量EV厳選",
-        "description": "5,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション",
+        "label": "参考：通常定量EV厳選（3連複F）",
+        "group": "参考・補助区分",
+        "description": "5,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション（参考指標）",
     },
     {
         "key": "upset_overlay",
-        "label": "展開逆転穴（ヒモ・抑え）",
-        "group": "展開逆転穴",
+        "label": "参考：展開逆転穴（ヒモ・抑え）",
+        "group": "参考・補助区分",
         "description": "過去同条件・上がり実績・L2特注の穴馬ヒモ3連複/抑えワイド（EV≧1.50）",
     },
     {
         "key": "win5_middle",
         "label": "WIN5（ミドル最大32点）",
-        "group": "WIN5",
+        "group": "参考・補助区分",
         "description": "Layer 4最終1着確率 大域最適化フォーメーション（初期プリセット基準）",
     },
 )
+
+MARK_SPECS: tuple[dict[str, str], ...] = (
+    {"key": "honmei", "symbol": "◎", "label": "本命", "className": "mark-honmei"},
+    {"key": "taikou", "symbol": "○", "label": "対抗", "className": "mark-taikou"},
+    {"key": "tanana", "symbol": "▲", "label": "単穴", "className": "mark-tanana"},
+    {"key": "renshita1", "symbol": "△1", "label": "連下1", "className": "mark-renshita"},
+    {"key": "renshita2", "symbol": "△2", "label": "連下2", "className": "mark-renshita"},
+    {"key": "ana", "symbol": "☆", "label": "展開逆転穴", "className": "mark-ana"},
+)
+
+_MARK_LABEL_MAP: dict[str, tuple[str, str]] = {
+    spec["key"]: (spec["symbol"], spec["label"]) for spec in MARK_SPECS
+}
+
+
+def _extract_race_marks(race: dict[str, Any]) -> list[tuple[str, str, str, int]]:
+    """web/src/utils/horseMarks.ts と完全一致するルールで予想印を抽出する。
+
+    戻り値: [(mark_key, symbol, label, horse_num), ...]
+    """
+    horses = race.get("horses") or []
+    horse_map: dict[int, dict[str, Any]] = {}
+    for h in horses:
+        if h.get("horse_num") is not None:
+            horse_map[int(h["horse_num"])] = h
+
+    def _rank_key(h: dict[str, Any]) -> tuple[float, float]:
+        wp = float(h.get("l4_final_win_prob") or 0.0)
+        pp = float(h.get("l4_final_place_prob") or 0.0)
+        return (0.5 * wp + 0.5 * pp, wp)
+
+    wn3 = race.get("wide_nagashi3_bet") or {}
+    priority_nums: list[int] = []
+    if wn3.get("axis_horse_num") is not None:
+        priority_nums.append(int(wn3["axis_horse_num"]))
+    for p in (wn3.get("partner_horse_nums") or []):
+        ip = int(p)
+        if ip not in priority_nums:
+            priority_nums.append(ip)
+
+    priority_horses = [horse_map[n] for n in priority_nums if n in horse_map]
+    priority_set = {int(h["horse_num"]) for h in priority_horses}
+
+    box_nums = [int(n) for n in (race.get("box_numbers") or [])]
+    box_rest_horses = sorted(
+        [horse_map[n] for n in box_nums if n not in priority_set and n in horse_map],
+        key=_rank_key,
+        reverse=True,
+    )
+    picked_set = {int(h["horse_num"]) for h in priority_horses + box_rest_horses}
+    remaining_sorted = sorted(
+        [h for h in horses if h.get("horse_num") is not None and int(h["horse_num"]) not in picked_set],
+        key=_rank_key,
+        reverse=True,
+    )
+    top5 = (priority_horses + box_rest_horses + remaining_sorted)[:5]
+
+    out: list[tuple[str, str, str, int]] = []
+    assigned: set[int] = set()
+    for spec, h in zip(MARK_SPECS[:5], top5):
+        hn = int(h["horse_num"])
+        out.append((spec["key"], spec["symbol"], spec["label"], hn))
+        assigned.add(hn)
+
+    upset_nums: list[int] = []
+    upset_cands = race.get("upset_candidates") or []
+    if upset_cands:
+        for u in upset_cands:
+            if u.get("horse_num") is not None:
+                upset_nums.append(int(u["horse_num"]))
+    else:
+        for h in horses:
+            if h.get("upset_flag") and h.get("horse_num") is not None:
+                upset_nums.append(int(h["horse_num"]))
+
+    ana_spec = MARK_SPECS[5]
+    for hn in upset_nums:
+        if hn in assigned or hn not in horse_map:
+            continue
+        out.append((ana_spec["key"], ana_spec["symbol"], ana_spec["label"], hn))
+        assigned.add(hn)
+
+    return out
+
+
+def _settle_mark_accuracy_from_predictions(
+    repo: DatabaseRepository,
+    predictions_data: dict[str, Any],
+    archive_by_date: Optional[dict[str, str]] = None,
+    model_version_by_date: Optional[dict[str, str]] = None,
+    default_model_version: str = "3.2.0",
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """確定済み本番予想レースについて、印別（◎・○・▲・△1・△2・☆）の勝率・複勝率・払戻を日別集計する。"""
+    races = predictions_data.get("races", [])
+    if not races:
+        return {}
+
+    race_ids = [str(r["race_id"]) for r in races if r.get("race_id")]
+    if not race_ids:
+        return {}
+
+    placeholders = ",".join("?" for _ in race_ids)
+    finished_ids: set[str] = set()
+    entries_by_race: dict[str, dict[int, tuple[Optional[int], str]]] = {}
+    with repo.connect() as conn:
+        for row in conn.execute(
+            f"SELECT race_id, is_finished FROM races WHERE race_id IN ({placeholders});",
+            race_ids,
+        ).fetchall():
+            if int(row["is_finished"] or 0) == 1:
+                finished_ids.add(str(row["race_id"]))
+
+        if finished_ids:
+            fin_list = sorted(finished_ids)
+            ph_f = ",".join("?" for _ in fin_list)
+            for row in conn.execute(
+                f"""
+                SELECT race_id, horse_num, finish_pos, finish_status
+                FROM race_entries
+                WHERE race_id IN ({ph_f});
+                """,
+                fin_list,
+            ).fetchall():
+                rid_s = str(row["race_id"])
+                hn = int(row["horse_num"])
+                fp = int(row["finish_pos"]) if row["finish_pos"] is not None else None
+                fs = str(row["finish_status"] or "").strip()
+                entries_by_race.setdefault(rid_s, {})[hn] = (fp, fs)
+
+    if not finished_ids:
+        return {}
+
+    payouts_by_race = repo.load_payouts_for_races(sorted(finished_ids))
+    daily: dict[tuple[str, str], dict[str, int]] = {}
+    for r in races:
+        rid = str(r.get("race_id") or "")
+        if rid not in finished_ids:
+            continue
+        r_date = str(r.get("race_date") or "")
+        if not r_date:
+            continue
+        entry_map = entries_by_race.get(rid, {})
+        if not entry_map:
+            continue
+        n_starters = sum(1 for _fp, fs in entry_map.values() if fs not in _REFUND_STATUSES)
+        place_cutoff = 2 if n_starters <= 7 else 3
+        race_pay = payouts_by_race.get(rid, {})
+        tansho_pay = race_pay.get("tansho", {})
+        fukusho_pay = race_pay.get("fukusho", {})
+
+        for mark_key, _sym, _lbl, hn in _extract_race_marks(r):
+            if hn not in entry_map:
+                continue
+            fp, fs = entry_map[hn]
+            if fs in _REFUND_STATUSES:
+                continue
+            is_win = 1 if (fp is not None and fp == 1) else 0
+            is_place = 1 if (fp is not None and fp <= place_cutoff) else 0
+            tp = int(tansho_pay.get(str(hn), 0))
+            fp_yen = int(fukusho_pay.get(str(hn), 0))
+
+            dk = (r_date, mark_key)
+            rec = daily.setdefault(
+                dk,
+                {"races": 0, "win_hits": 0, "place_hits": 0, "tansho_return_yen": 0, "fukusho_return_yen": 0},
+            )
+            rec["races"] += 1
+            rec["win_hits"] += is_win
+            rec["place_hits"] += is_place
+            rec["tansho_return_yen"] += tp
+            rec["fukusho_return_yen"] += fp_yen
+
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for (d_str, mark_key), vals in daily.items():
+        sym, lbl = _MARK_LABEL_MAP[mark_key]
+        arch_f = (archive_by_date or {}).get(d_str) or f"history/predictions_{d_str}.json"
+        m_ver = (model_version_by_date or {}).get(d_str) or default_model_version
+        out[(d_str, mark_key)] = {
+            "date": d_str,
+            "mark": mark_key,
+            "symbol": sym,
+            "label": lbl,
+            **vals,
+            "source": "settled_live_prediction",
+            "archive_file": arch_f,
+            "model_version": m_ver,
+        }
+    return out
 
 
 def _find_strategy_curve(
@@ -233,6 +430,32 @@ def _settle_predictions_all_categories(
             box_items = [("sanrenpuku", f"{a}-{b}-{c}", 100) for a, b, c in combinations(sorted_box, 3)]
             eff, ret, ref = _settle_ticket_list(rid, box_items, payout_map, scratched_nums, is_race_canceled)
             _add(r_date, "sanrenpuku_box5", rid, eff, ret, ref)
+
+        # 1b. 【新方式】3連複7頭12点フォーメーション（sanrenpuku_form12_bet.action == "BUY"）
+        f12 = r.get("sanrenpuku_form12_bet") or {}
+        if f12.get("type") == "sanrenpuku_form_12" and f12.get("action") == "BUY":
+            f12_tickets = f12.get("tickets") or []
+            if f12_tickets:
+                f12_items = [
+                    (
+                        "sanrenpuku",
+                        str(t.get("combination") or ""),
+                        int(t.get("stake_yen") or f12.get("unit_yen") or 100),
+                    )
+                    for t in f12_tickets
+                ]
+            else:
+                c1 = [int(x) for x in (f12.get("col1") or [])]
+                c2 = [int(x) for x in (f12.get("col2") or [])]
+                c3 = [int(x) for x in (f12.get("col3") or [])]
+                uniq_tris = {
+                    tuple(sorted((a, b, c))) for a in c1 for b in c2 for c in c3 if len({a, b, c}) == 3
+                }
+                u_yen = int(f12.get("unit_yen") or 100)
+                f12_items = [("sanrenpuku", f"{x}-{y}-{z}", u_yen) for x, y, z in sorted(uniq_tris)]
+            if f12_items:
+                eff, ret, ref = _settle_ticket_list(rid, f12_items, payout_map, scratched_nums, is_race_canceled)
+                _add(r_date, "sanrenpuku_form12", rid, eff, ret, ref)
 
         # 2. 通常定量EV厳選（ワイド）＆ 3. 通常定量EV厳選（3連複F）
         opt_bets = r.get("optimal_bets") or []
@@ -679,6 +902,7 @@ def export_performance_history(
             bt_data = None
 
     merged_records: dict[tuple[str, str], dict[str, Any]] = {}
+    merged_mark_records: dict[tuple[str, str], dict[str, Any]] = {}
     if out_path.exists():
         try:
             prev = json.loads(out_path.read_text(encoding="utf-8"))
@@ -687,6 +911,11 @@ def export_performance_history(
                     continue
                 key = (str(rec["date"]), str(rec["category"]))
                 merged_records[key] = dict(rec)
+            for mrec in prev.get("mark_daily_records", []):
+                if bt_data is not None and mrec.get("source") == "walk_forward_backtest":
+                    continue
+                mkey = (str(mrec["date"]), str(mrec["mark"]))
+                merged_mark_records[mkey] = dict(mrec)
         except Exception:
             pass
 
@@ -698,6 +927,7 @@ def export_performance_history(
         curve_mapping = (
             ("wide_nagashi3", "wide_nagashi3_ev", 1.20),
             ("sanrenpuku_box5", "sanrenpuku_box5_ev_l3_place", box5_thr),
+            ("sanrenpuku_form12", "sanrenpuku_form12_ev_l3_place", box5_thr),
             ("quant_wide", "wide_ev", 1.25),
             ("quant_formation", "sanrenpuku_formation_ev", 1.60),
         )
@@ -719,6 +949,29 @@ def export_performance_history(
                     "archive_file": "backtest_report.json",
                     "model_version": bt_ver,
                 }
+
+        for mpt in bt_data.get("mark_daily_records", []):
+            md_str = str(mpt["date"])
+            mk_str = str(mpt["mark"])
+            mkey = (md_str, mk_str)
+            existing_m = merged_mark_records.get(mkey)
+            if existing_m and existing_m.get("source") == "settled_live_prediction":
+                continue
+            sym, lbl = _MARK_LABEL_MAP.get(mk_str, (str(mpt.get("symbol") or ""), str(mpt.get("label") or "")))
+            merged_mark_records[mkey] = {
+                "date": md_str,
+                "mark": mk_str,
+                "symbol": sym,
+                "label": lbl,
+                "races": int(mpt.get("races", 0)),
+                "win_hits": int(mpt.get("win_hits", 0)),
+                "place_hits": int(mpt.get("place_hits", 0)),
+                "tansho_return_yen": int(mpt.get("tansho_return_yen", 0)),
+                "fukusho_return_yen": int(mpt.get("fukusho_return_yen", 0)),
+                "source": "walk_forward_backtest",
+                "archive_file": "backtest_report.json",
+                "model_version": bt_ver,
+            }
 
     # 3. docs/history/ アーカイブ＋現行 predictions.json / win5.json の確定済み全区分を SQLite 実払戻金と厳密照合
     settled_live_keys: list[tuple[str, str]] = []
@@ -753,6 +1006,27 @@ def export_performance_history(
             except Exception:
                 pass
 
+            try:
+                live_mark_recs = _settle_mark_accuracy_from_predictions(
+                    repo,
+                    {"is_production_prediction": True, "model_version": model_version, "races": all_races},
+                    archive_by_date=archive_by_date,
+                    model_version_by_date=version_by_date,
+                    default_model_version=model_version,
+                )
+                for mkey, mrec in live_mark_recs.items():
+                    existing_m = merged_mark_records.get(mkey)
+                    if (
+                        existing_m
+                        and existing_m.get("source") == "settled_live_prediction"
+                        and int(existing_m.get("races", 0)) > 0
+                        and int(mrec.get("races", 0)) == 0
+                    ):
+                        continue
+                    merged_mark_records[mkey] = mrec
+            except Exception:
+                pass
+
         for w5_data, w5_arch, w5_ver in _load_merged_win5_docs_with_meta(
             docs_dir,
             default_model_version=model_version,
@@ -783,6 +1057,7 @@ def export_performance_history(
                 pass
 
     ordered_records = sorted(merged_records.values(), key=lambda x: (x["date"], x["category"]))
+    ordered_mark_records = sorted(merged_mark_records.values(), key=lambda x: (x["date"], x["mark"]))
     dates = sorted({r["date"] for r in ordered_records})
 
     # CATEGORY_SPECS のメイン②表記を実バックテスト採用閾値と同期（存在する場合）
@@ -796,6 +1071,12 @@ def export_performance_history(
                     f"高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧{bt_box5_thr:.2f}"
                     "（100円×10点＝1,000円固定）"
                 )
+            elif c["key"] == "sanrenpuku_form12":
+                c["label"] = f"【新方式】3連複7頭12点フォーメーション（1,200円・EV≧{bt_box5_thr:.2f}）"
+                c["description"] = (
+                    f"ジェミ2方式：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位"
+                    f"（100円×12点＝1,200円・EV≧{bt_box5_thr:.2f}）"
+                )
 
     payload = {
         "schema_version": "3.2",
@@ -804,6 +1085,8 @@ def export_performance_history(
         "date_range": [dates[0], dates[-1]] if dates else [],
         "categories": categories_out,
         "daily_records": ordered_records,
+        "mark_specs": [dict(m) for m in MARK_SPECS],
+        "mark_daily_records": ordered_mark_records,
         "pending_payout_records": pending_payout_records,
     }
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

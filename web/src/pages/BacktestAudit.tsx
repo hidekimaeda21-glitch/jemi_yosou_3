@@ -34,6 +34,10 @@ const STRATEGY_LABELS: Record<string, string> = {
   sanrenpuku_box5_ev: '3連複5頭BOX（L4 MC・EV厳選）',
   sanrenpuku_box5_all_l4_mc: '3連複5頭BOX（L4 MC・全R）',
   sanrenpuku_box5_all_l3_place: '3連複5頭BOX（L3基礎・全R）',
+  sanrenpuku_form12_ev_l3_place: '【新方式】3連複7頭12点F（L3上位7頭×L4 MC・1,200円）',
+  sanrenpuku_form12_ev: '3連複7頭12点F（L4 MC・EV厳選・1,200円）',
+  sanrenpuku_form12_all_l4_mc: '3連複7頭12点F（L4 MC・全R・1,200円）',
+  sanrenpuku_form12_all_l3_place: '3連複7頭12点F（L3基礎・全R・1,200円）',
   wide_ev: 'ワイド EV厳選',
   sanrenpuku_formation_ev: '3連複フォーメーション EV厳選',
   umaren_ev: '馬連 EV厳選',
@@ -66,7 +70,8 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
   const isPrimaryMainRow = (row: StrategyResult): boolean =>
     row.strategy === adoptedDualKey ||
     (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) ||
-    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6)
+    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6) ||
+    (row.strategy === 'sanrenpuku_form12_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6)
 
   const curveOptions = useMemo(() => {
     if (!report) return []
@@ -322,6 +327,77 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
           </table>
         </div>
       </section>
+
+      {/* 予想印別 複勝率・回収率（OOS検証） */}
+      {report.mark_accuracy && report.mark_accuracy.length > 0 && (
+        <section className="panel" aria-label="予想印別 複勝率・回収率（OOS検証）">
+          <div className="panel-header">
+            <h3 className="panel-title">予想印別 複勝率・回収率（OOS {wf.oos_races}R 検証・L3基礎複勝上位順）</h3>
+            <span className="section-sub">100円均等買い基準 / JRA複勝ルール準拠</span>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>予想印</th>
+                  <th className="num-right">対象頭数</th>
+                  <th className="num-right">1着（勝率）</th>
+                  <th>3着内（複勝率）</th>
+                  <th className="num-right">複勝回収率</th>
+                  <th className="num-right">単勝回収率</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.mark_accuracy.map((m) => {
+                  const markCls =
+                    m.key === 'honmei'
+                      ? 'mark-honmei'
+                      : m.key === 'taikou'
+                        ? 'mark-taikou'
+                        : m.key === 'tanana'
+                          ? 'mark-tanana'
+                          : m.key === 'ana'
+                            ? 'mark-ana'
+                            : 'mark-renshita'
+                  return (
+                    <tr key={m.key} className={m.key === 'honmei' ? 'row-box5' : ''}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span className={`mark-badge ${markCls}`}>{m.symbol}</span>
+                          <span style={{ fontWeight: 700 }}>{m.label}</span>
+                        </div>
+                      </td>
+                      <td className="num-right mono">{m.races}</td>
+                      <td className="num-right mono">
+                        {m.win_hits} ({(m.win_rate * 100).toFixed(1)}%)
+                      </td>
+                      <td>
+                        <div className="place-rate-cell">
+                          <div className="place-rate-bar-bg" aria-hidden="true">
+                            <div
+                              className="place-rate-bar-fill"
+                              style={{ width: `${Math.min(100, Math.max(0, m.place_rate * 100))}%` }}
+                            />
+                          </div>
+                          <span className="mono place-rate-text">
+                            <strong>{(m.place_rate * 100).toFixed(1)}%</strong> ({m.place_hits}/{m.races})
+                          </span>
+                        </div>
+                      </td>
+                      <td className={`num-right mono ${m.fukusho_roi_pct >= 100 ? 'ev-high' : ''}`}>
+                        {m.fukusho_roi_pct.toFixed(1)}%
+                      </td>
+                      <td className={`num-right mono ${m.tansho_roi_pct >= 100 ? 'ev-high' : ''}`}>
+                        {m.tansho_roi_pct.toFixed(1)}%
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* SHAP寄与度 ＆ VIF重複ゼロ監査 */}
       <div className="two-col-grid">

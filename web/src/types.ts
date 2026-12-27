@@ -51,7 +51,9 @@ export interface BetTicket {
   odds: number
   ev: number
   stake_yen: number
+  is_quant_bet?: boolean
   is_upset_bet?: boolean
+  source_strategies?: string[]
   role?: string
   upset_horse_num?: number
   upset_horse_name?: string
@@ -108,6 +110,26 @@ export interface WideNagashi3Bet {
   tickets?: BetTicket[]
 }
 
+export interface SanrenpukuForm12Bet {
+  type: string
+  label?: string
+  action: 'BUY' | 'SKIP'
+  col1: number[]
+  col2: number[]
+  col3: number[]
+  col1_names?: string[]
+  col2_names?: string[]
+  col3_names?: string[]
+  points: number
+  unit_yen: number
+  cost_yen: number
+  expected_value: number
+  hit_prob: number
+  ev_threshold?: number
+  skip_reason?: string | null
+  tickets?: BetTicket[]
+}
+
 export interface RacePrediction {
   race_id: string
   race_date: string
@@ -144,6 +166,7 @@ export interface RacePrediction {
     skip_reason?: string | null
     tickets?: BetTicket[]
   }
+  sanrenpuku_form12_bet?: SanrenpukuForm12Bet
   optimal_bets: BetTicket[]
   simulation_summary: {
     n_trials: number
@@ -359,6 +382,8 @@ export interface BacktestReport {
   probability_evaluation: Record<string, { win: ProbMetricSet; place?: ProbMetricSet }>;
   baseline_comparison: Record<string, StrategyResult>;
   strategy_matrix: StrategyResult[];
+  mark_accuracy?: MarkAccuracySummary[];
+  mark_daily_records?: MarkDailyRecord[];
   feature_audit: {
     passed: boolean;
     n_rows: number;
@@ -373,6 +398,43 @@ export interface BacktestReport {
     win: ShapRow[];
     place: ShapRow[];
   };
+}
+
+export interface MarkSpec {
+  key: 'honmei' | 'taikou' | 'tanana' | 'renshita1' | 'renshita2' | 'ana' | string;
+  symbol: string;
+  label: string;
+  className?: string;
+}
+
+export interface MarkDailyRecord {
+  date: string;
+  mark: string;
+  symbol: string;
+  label: string;
+  races: number;
+  win_hits: number;
+  place_hits: number;
+  tansho_return_yen: number;
+  fukusho_return_yen: number;
+  source?: string;
+  archive_file?: string;
+  model_version?: string;
+}
+
+export interface MarkAccuracySummary {
+  key: string;
+  symbol: string;
+  label: string;
+  races: number;
+  win_hits: number;
+  place_hits: number;
+  win_rate: number;
+  place_rate: number;
+  tansho_return_yen: number;
+  fukusho_return_yen: number;
+  tansho_roi_pct: number;
+  fukusho_roi_pct: number;
 }
 
 export interface PerformanceCategorySpec {
@@ -404,5 +466,7 @@ export interface PerformanceHistoryDocument {
   date_range: string[];
   categories: PerformanceCategorySpec[];
   daily_records: PerformanceDailyRecord[];
+  mark_specs?: MarkSpec[];
+  mark_daily_records?: MarkDailyRecord[];
 }
 

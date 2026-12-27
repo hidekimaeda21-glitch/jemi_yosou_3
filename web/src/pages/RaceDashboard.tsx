@@ -20,12 +20,14 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import type { PredictionsDocument, RacePrediction } from '../types'
+import type { BetTicket, BacktestReport, PerformanceHistoryDocument, PredictionsDocument, RacePrediction } from '../types'
 import { PaceMapSvg } from '../components/PaceMapSvg'
 import { computeRaceMarks } from '../utils/horseMarks'
 
 interface Props {
   data: PredictionsDocument | null
+  performance?: PerformanceHistoryDocument | null
+  backtest?: BacktestReport | null
   onRefreshOdds: () => Promise<void>
   refreshing: boolean
   apiAvailable: boolean
@@ -84,8 +86,68 @@ function isBox5MainBuy(r: RacePrediction): boolean {
   return r.action === 'BUY' || r.baseline_bet?.action === 'BUY'
 }
 
+function isForm12Buy(r: RacePrediction): boolean {
+  return r.sanrenpuku_form12_bet?.action === 'BUY'
+}
+
 function isAnyMainBuy(r: RacePrediction): boolean {
   return r.main_action === 'BUY' || isWideMainBuy(r) || isBox5MainBuy(r)
+}
+
+function getQuantWideTickets(r: RacePrediction): BetTicket[] {
+  const opts = r.optimal_bets || []
+  return opts.filter((t) => {
+    if (t.bet_type !== 'wide') return false
+    if (Array.isArray(t.source_strategies)) return t.source_strategies.includes('quant_wide')
+    if (typeof t.is_quant_bet === 'boolean') return t.is_quant_bet
+    return !t.is_upset_bet
+  })
+}
+
+function resolveForm12Display(r: RacePrediction): {
+  col1: number[]
+  col2: number[]
+  col3: number[]
+  action: 'BUY' | 'SKIP'
+  expectedValue: number
+  hitProb: number
+  evThreshold: number
+  costYen: number
+  skipReason?: string | null
+  isFallback: boolean
+} | null {
+  const f12 = r.sanrenpuku_form12_bet
+  if (f12 && f12.type === 'sanrenpuku_form_12' && f12.col1?.length) {
+    return {
+      col1: f12.col1,
+      col2: f12.col2 || [],
+      col3: f12.col3 || [],
+      action: f12.action,
+      expectedValue: f12.expected_value || 0,
+      hitProb: f12.hit_prob || 0,
+      evThreshold: f12.ev_threshold ?? 1.1,
+      costYen: f12.cost_yen || 1200,
+      skipReason: f12.skip_reason,
+      isFallback: false,
+    }
+  }
+  if (!r.horses || r.horses.length < 7 || r.surface === 'obstacle') return null
+  const ranked = [...r.horses].sort(
+    (a, b) => (b.l3_base_place_prob || 0) - (a.l3_base_place_prob || 0) || a.horse_num - b.horse_num,
+  )
+  const top7 = ranked.slice(0, 7).map((h) => h.horse_num)
+  return {
+    col1: [top7[0]],
+    col2: top7.slice(1, 4),
+    col3: top7.slice(1, 7),
+    action: 'SKIP',
+    expectedValue: 0,
+    hitProb: 0,
+    evThreshold: r.baseline_bet?.ev_threshold ?? 1.1,
+    costYen: 1200,
+    skipReason: '参考構成表示（次回予想生成からEV算出）',
+    isFallback: true,
+  }
 }
 
 function isWidePendingOdds(r: RacePrediction): boolean {
@@ -108,11 +170,18 @@ function isPendingOddsRace(r: RacePrediction): boolean {
   return r.odds_status === 'PENDING_ODDS' || (isWidePendingOdds(r) && isBox5PendingOdds(r))
 }
 
-export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing, apiAvailable }) => {
+export const RaceDashboard: React.FC<Props> = ({
+  data,
+  performance,
+  backtest,
+  onRefreshOdds,
+  refreshing,
+  apiAvailable,
+}) => {
   const dates = data?.available_dates?.length ? data.available_dates : data?.race_date ? [data.race_date] : []
   const [selectedDate, setSelectedDate] = useState<string>(dates[dates.length - 1] || '')
   const [selectedVenue, setSelectedVenue] = useState<string>('ALL')
-  const [buyOnly, setBuyOnly] = useState<boolean>(false)
+  const [raceFilter, setRaceFilter] = useState<'ALL' | 'MAIN_BUY' | 'EV_WIDE' | 'ANY_CANDIDATE'>('ALL')
   const [selectedRaceId, setSelectedRaceId] = useState<string>('')
 
   const activeDate = dates.includes(selectedDate) ? selectedDate : dates[dates.length - 1] || ''
@@ -130,10 +199,14 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
   const filteredRaces = useMemo(() => {
     return dateRaces.filter((r) => {
       if (selectedVenue !== 'ALL' && r.venue !== selectedVenue) return false
-      if (buyOnly && !isAnyMainBuy(r)) return false
+      const hasMain = isAnyMainBuy(r)
+      const hasEvWide = getQuantWideTickets(r).length > 0
+      if (raceFilter === 'MAIN_BUY' && !hasMain) return false
+      if (raceFilter === 'EV_WIDE' && !hasEvWide) return false
+      if (raceFilter === 'ANY_CANDIDATE' && !hasMain && !hasEvWide) return false
       return true
     })
-  }, [dateRaces, selectedVenue, buyOnly])
+  }, [dateRaces, selectedVenue, raceFilter])
 
   const selectedRace: RacePrediction | undefined = useMemo(() => {
     return filteredRaces.find((r) => r.race_id === selectedRaceId) || filteredRaces[0]
@@ -149,9 +222,80 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
     return computeRaceMarks(selectedRace)
   }, [selectedRace])
 
+  const realizedMarkStats = useMemo(() => {
+    const order: Array<{ key: string; symbol: string; label: string; className: string }> = [
+      { key: 'honmei', symbol: '◎', label: '本命', className: 'mark-honmei' },
+      { key: 'taikou', symbol: '○', label: '対抗', className: 'mark-taikou' },
+      { key: 'tanana', symbol: '▲', label: '単穴', className: 'mark-tanana' },
+      { key: 'renshita1', symbol: '△1', label: '連下1', className: 'mark-renshita' },
+      { key: 'renshita2', symbol: '△2', label: '連下2', className: 'mark-renshita' },
+      { key: 'ana', symbol: '☆', label: '展開逆転穴', className: 'mark-ana' },
+    ]
+    const daily =
+      performance?.mark_daily_records?.length
+        ? performance.mark_daily_records
+        : backtest?.mark_daily_records?.length
+          ? backtest.mark_daily_records
+          : null
+
+    if (daily) {
+      const agg = new Map<string, { races: number; placeHits: number; winHits: number }>()
+      for (const rec of daily) {
+        const cur = agg.get(rec.mark) || { races: 0, placeHits: 0, winHits: 0 }
+        cur.races += rec.races
+        cur.placeHits += rec.place_hits
+        cur.winHits += rec.win_hits
+        agg.set(rec.mark, cur)
+      }
+      const totalBase = agg.get('honmei')?.races || 0
+      const items = order
+        .map((spec) => {
+          const st = agg.get(spec.key)
+          if (!st || st.races <= 0) return null
+          return {
+            ...spec,
+            races: st.races,
+            placeHits: st.placeHits,
+            placeRate: (st.placeHits / st.races) * 100,
+            winRate: (st.winHits / st.races) * 100,
+          }
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      return items.length > 0 ? { items, totalBase } : null
+    }
+
+    if (backtest?.mark_accuracy?.length) {
+      const byKey = new Map(backtest.mark_accuracy.map((m) => [m.key, m]))
+      const totalBase = byKey.get('honmei')?.races || 0
+      const items = order
+        .map((spec) => {
+          const m = byKey.get(spec.key)
+          if (!m || m.races <= 0) return null
+          return {
+            ...spec,
+            races: m.races,
+            placeHits: m.place_hits,
+            placeRate: m.place_rate * 100,
+            winRate: m.win_rate * 100,
+          }
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      return items.length > 0 ? { items, totalBase } : null
+    }
+
+    return null
+  }, [performance, backtest])
+
   const wideBuyCount = dateRaces.filter(isWideMainBuy).length
   const box5BuyCount = dateRaces.filter(isBox5MainBuy).length
+  const form12BuyCount = dateRaces.filter(isForm12Buy).length
   const anyBuyCount = dateRaces.filter(isAnyMainBuy).length
+  const quantWideRaceCount = dateRaces.filter((r) => getQuantWideTickets(r).length > 0).length
+  const anyCandidateCount = dateRaces.filter((r) => isAnyMainBuy(r) || getQuantWideTickets(r).length > 0).length
+  const quantWideTotalYen = dateRaces.reduce(
+    (acc, r) => acc + getQuantWideTickets(r).reduce((s, t) => s + (t.stake_yen || 0), 0),
+    0,
+  )
   const pendingOddsCount = dateRaces.filter(isPendingOddsRace).length
   const lockedCount = dateRaces.filter((r) => Boolean(r.is_locked_after_post)).length
   const win5Count = dateRaces.filter((r) => r.is_win5_leg).length
@@ -223,14 +367,38 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           ))}
         </div>
 
-        <div className="pill-group">
+        <div className="pill-group" role="tablist" aria-label="買い目フィルタ">
+          <button
+            type="button"
+            className={`pill-btn ${raceFilter === 'ALL' ? 'active' : ''}`}
+            onClick={() => setRaceFilter('ALL')}
+          >
+            全レース ({dateRaces.length})
+          </button>
           <button
             id="toggle-buy-only"
-            className={`action-btn ${buyOnly ? 'primary' : ''}`}
-            onClick={() => setBuyOnly((b) => !b)}
+            type="button"
+            className={`pill-btn ${raceFilter === 'MAIN_BUY' ? 'active' : ''}`}
+            onClick={() => setRaceFilter((f) => (f === 'MAIN_BUY' ? 'ALL' : 'MAIN_BUY'))}
           >
-            <Filter size={14} />
-            BUYのみ ({anyBuyCount}R)
+            <Filter size={12} style={{ marginRight: 3, verticalAlign: 'middle' }} />
+            メインBUY ({anyBuyCount}R)
+          </button>
+          <button
+            id="toggle-ev-wide"
+            type="button"
+            className={`pill-btn ${raceFilter === 'EV_WIDE' ? 'active' : ''}`}
+            onClick={() => setRaceFilter((f) => (f === 'EV_WIDE' ? 'ALL' : 'EV_WIDE'))}
+          >
+            EV厳選ワイド ({quantWideRaceCount}R)
+          </button>
+          <button
+            id="toggle-any-candidate"
+            type="button"
+            className={`pill-btn ${raceFilter === 'ANY_CANDIDATE' ? 'active' : ''}`}
+            onClick={() => setRaceFilter((f) => (f === 'ANY_CANDIDATE' ? 'ALL' : 'ANY_CANDIDATE'))}
+          >
+            メイン+EV ({anyCandidateCount}R)
           </button>
           {apiAvailable && (
             <button
@@ -246,12 +414,17 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
         </div>
       </div>
 
-      {/* サマリーKPI（標準メイン2本立て） */}
+      {/* サマリーKPI（標準メイン2本立て ＋ 通常定量EV厳選ワイド） */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">開催日 / メインBUY対象</div>
-          <div className="kpi-value mono">{anyBuyCount} / {dateRaces.length} R</div>
-          <div className="kpi-sub">{activeDate}（9R〜12R・2本立て合計 {(wideBuyCount * wideUnitYen * 3 + box5BuyCount * 1000).toLocaleString()}円）</div>
+          <div className="kpi-label">開催日 / 購入対象サマリー</div>
+          <div className="kpi-value mono" style={{ fontSize: 16 }}>
+            メインBUY {anyBuyCount}R{' '}
+            <span style={{ color: 'hsl(206, 72%, 34%)' }}>/ EV厳選 {quantWideRaceCount}Rあり</span>
+          </div>
+          <div className="kpi-sub">
+            {activeDate}（全{dateRaces.length}R・メイン計 {(wideBuyCount * wideUnitYen * 3 + box5BuyCount * 1000).toLocaleString()}円 / EV厳選W {quantWideTotalYen.toLocaleString()}円）
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">メイン① ワイド◎軸流し3点</div>
@@ -261,19 +434,21 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">メイン② 3連複5頭BOX</div>
-          <div className="kpi-value mono positive">{box5BuyCount} R BUY</div>
+          <div className="kpi-label">メイン② 3連複（BOX5 / 新7頭12点F）</div>
+          <div className="kpi-value mono positive" style={{ fontSize: 17 }}>
+            BOX5 {box5BuyCount}R <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>/ 12点F {form12BuyCount}R</span>
+          </div>
           <div className="kpi-sub">
-            100円×10点＝1,000円（EV≧{box5EvThreshold.toFixed(2)}）
+            5頭BOX 1,000円 / 7頭12点F 1,200円（EV≧{box5EvThreshold.toFixed(2)}）
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">WIN5 / 展開逆転穴 / 更新</div>
-          <div className="kpi-value mono" style={{ fontSize: 15 }}>
-            WIN5 {win5Count}R / 穴 {upsetBetTotal}点
+          <div className="kpi-label">★通常定量EV厳選（ワイド）/ 更新</div>
+          <div className="kpi-value mono" style={{ fontSize: 16, color: quantWideRaceCount > 0 ? 'hsl(206, 72%, 34%)' : undefined }}>
+            EV厳選 {quantWideRaceCount}R ({quantWideTotalYen.toLocaleString()}円)
           </div>
           <div className="kpi-sub">
-            {new Date(data.odds_updated_at || data.generated_at).toLocaleString('ja-JP')}
+            WIN5 {win5Count}R / 穴 {upsetBetTotal}点 / {new Date(data.odds_updated_at || data.generated_at).toLocaleString('ja-JP')}
           </div>
         </div>
       </div>
@@ -329,15 +504,18 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             >
               {filteredRaces.map((r) => {
                 const tags = [isWideMainBuy(r) ? 'ワイド' : '', isBox5MainBuy(r) ? 'BOX5' : ''].filter(Boolean)
+                const evWideCount = getQuantWideTickets(r).length
                 const pending = isPendingOddsRace(r)
                 const tagStr =
                   tags.length > 0
-                    ? `BUY:${tags.join('+')}`
-                    : pending
-                      ? 'オッズ待ち'
-                      : r.is_locked_after_post
-                        ? '発走済'
-                        : 'SKIP'
+                    ? `BUY:${tags.join('+')}${evWideCount > 0 ? '+EV厳選' : ''}`
+                    : evWideCount > 0
+                      ? `EV厳選(${evWideCount}点)`
+                      : pending
+                        ? 'オッズ待ち'
+                        : r.is_locked_after_post
+                          ? '発走済'
+                          : 'SKIP'
                 return (
                   <option key={r.race_id} value={r.race_id}>
                     {r.venue}
@@ -368,6 +546,7 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
               const isAct = selectedRace?.race_id === r.race_id
               const wBuy = isWideMainBuy(r)
               const bBuy = isBox5MainBuy(r)
+              const hasEvWide = getQuantWideTickets(r).length > 0
               const pending = isPendingOddsRace(r)
               return (
                 <button
@@ -384,7 +563,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                   </span>
                   {wBuy && <span className="mobile-chip-buy">ワ</span>}
                   {bBuy && <span className="mobile-chip-buy">3連</span>}
-                  {!wBuy && !bBuy && pending && <span className="mobile-chip-buy">待</span>}
+                  {hasEvWide && <span className="mobile-chip-ev">EV</span>}
+                  {!wBuy && !bBuy && !hasEvWide && pending && <span className="mobile-chip-buy">待</span>}
                 </button>
               )
             })}
@@ -401,6 +581,9 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
             filteredRaces.map((r) => {
               const wBuy = isWideMainBuy(r)
               const bBuy = isBox5MainBuy(r)
+              const evWideTix = getQuantWideTickets(r)
+              const hasEvWide = evWideTix.length > 0
+              const maxEvWide = hasEvWide ? Math.max(...evWideTix.map((t) => t.ev || 0)) : 0
               const pending = isPendingOddsRace(r)
               const wn3 = r.wide_nagashi3_bet
               return (
@@ -434,8 +617,9 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                       <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
                       {wBuy && <span className="badge badge-wide-buy">ワイドBUY</span>}
                       {bBuy && <span className="badge badge-box5-buy">BOX5 BUY</span>}
-                      {!wBuy && !bBuy && pending && <span className="badge badge-pending-odds">オッズ待ち</span>}
-                      {!wBuy && !bBuy && !pending && <span className="badge badge-skip">SKIP</span>}
+                      {hasEvWide && <span className="badge badge-quant-wide">EV厳選あり</span>}
+                      {!wBuy && !bBuy && !hasEvWide && pending && <span className="badge badge-pending-odds">オッズ待ち</span>}
+                      {!wBuy && !bBuy && !hasEvWide && !pending && <span className="badge badge-skip">SKIP</span>}
                     </div>
                   </div>
                   <div className="race-title">{r.race_name}</div>
@@ -446,8 +630,8 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                     <span>{r.grade_class}</span>
                     <span>{r.field_size}頭</span>
                   </div>
-                  <div className="race-meta mono" style={{ marginBottom: 6, fontSize: 11 }}>
-                    {pending ? (
+                  <div className="race-meta mono" style={{ marginBottom: 6, fontSize: 11, flexWrap: 'wrap' }}>
+                    {pending && !hasEvWide ? (
                       <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 600 }}>
                         実オッズ未取得／当日更新待ち（EV未計算）
                       </span>
@@ -459,6 +643,11 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                         <span>
                           ②BOX5 EV <strong className={bBuy ? 'ev-high' : ''}>{r.baseline_bet.expected_value.toFixed(2)}</strong>
                         </span>
+                        {hasEvWide && (
+                          <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
+                            EV厳選W {evWideTix.length}点(最大{maxEvWide.toFixed(2)})
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
@@ -694,24 +883,147 @@ export const RaceDashboard: React.FC<Props> = ({ data, onRefreshOdds, refreshing
                             {selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason}
                           </div>
                         )}
+
+                        {(() => {
+                          const f12 = resolveForm12Display(selectedRace)
+                          if (!f12) return null
+                          const fBuy = f12.action === 'BUY'
+                          return (
+                            <div className="form12-subpanel" aria-label="新方式 3連複7頭12点フォーメーション">
+                              <div className="form12-subpanel-top">
+                                <span>
+                                  <strong>新方式：7頭12点F</strong>{' '}
+                                  <span className="mono section-sub">100円×12点＝{f12.costYen.toLocaleString()}円</span>
+                                </span>
+                                <span className={`badge ${fBuy ? 'badge-buy' : 'badge-skip'}`} style={{ fontSize: 10 }}>
+                                  {f12.isFallback ? '参考表示' : fBuy ? 'BUY' : 'SKIP'}
+                                </span>
+                              </div>
+                              <div className="form12-cols mono">
+                                <span>
+                                  1頭目(◎): <strong>{f12.col1.join(',')}</strong>
+                                </span>
+                                <span>
+                                  2頭目(2〜4位): <strong>{f12.col2.join(',')}</strong>
+                                </span>
+                                <span>
+                                  3頭目(2〜7位): <strong>{f12.col3.join(',')}</strong>
+                                </span>
+                              </div>
+                              {!f12.isFallback ? (
+                                <div className="main-pillar-metrics mono" style={{ marginTop: 4, marginBottom: 0 }}>
+                                  <span>
+                                    12点EV:{' '}
+                                    <strong className={f12.expectedValue >= f12.evThreshold ? 'ev-high' : ''}>
+                                      {f12.expectedValue.toFixed(2)}
+                                    </strong>{' '}
+                                    (基準≧{f12.evThreshold.toFixed(2)})
+                                  </span>
+                                  <span>MC的中率 {(f12.hitProb * 100).toFixed(1)}%</span>
+                                </div>
+                              ) : (
+                                <div className="section-sub" style={{ marginTop: 2 }}>
+                                  {f12.skipReason}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </div>
                     )
                   })()}
                 </div>
+
+                {/* 通常定量EV厳選（ワイド）：メイン①・②がSKIPでも買い目があればここで一目表示 */}
+                {(() => {
+                  const evWideTix = getQuantWideTickets(selectedRace)
+                  if (evWideTix.length === 0) return null
+                  const totalEvYen = evWideTix.reduce((s, t) => s + (t.stake_yen || 0), 0)
+                  const horseNameByNum = new Map(selectedRace.horses.map((h) => [h.horse_num, h.horse_name]))
+                  const formatPairNames = (combo: string) =>
+                    combo
+                      .split('-')
+                      .map((p) => {
+                        const n = Number(p)
+                        const nm = horseNameByNum.get(n)
+                        return nm ? `${n}${nm}` : p
+                      })
+                      .join(' - ')
+                  return (
+                    <div className="ev-wide-main-card" aria-label="通常定量EV厳選 ワイド推奨買い目">
+                      <div className="main-pillar-top">
+                        <div className="main-pillar-title">
+                          <span className="badge badge-quant-wide">EV厳選あり</span>
+                          <span>★ 通常定量EV厳選（ワイド）</span>
+                          <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                            {evWideTix.length}点・合計 {totalEvYen.toLocaleString()}円（EV≧{Number(data.ev_policy?.wide_ev_threshold ?? 1.25).toFixed(2)}）
+                          </span>
+                        </div>
+                        <span className="badge badge-quant-wide">別枠BUY</span>
+                      </div>
+                      <div className="section-sub" style={{ marginBottom: 6 }}>
+                        自動購入オプション：<span className="mono">--buy-mode ev_only</span>（EV厳選のみ） /{' '}
+                        <span className="mono">--buy-mode both</span>（メインと統合・重複組番は自動除外）
+                      </div>
+                      <div className="wide-ticket-chips mono">
+                        {evWideTix.map((t) => (
+                          <span key={`qw-${t.combination}`} className="wide-ticket-chip ev-wide-chip">
+                            <strong>ワイド {t.combination}</strong>
+                            <span style={{ fontFamily: 'inherit', color: 'var(--text-secondary)' }}>
+                              ({formatPairNames(t.combination)})
+                            </span>
+                            <span>{t.odds.toFixed(1)}倍</span>
+                            <span>{(t.stake_yen || 0).toLocaleString()}円</span>
+                            <span>的中{(t.prob * 100).toFixed(1)}%</span>
+                            <span className="ev-high">EV {t.ev.toFixed(2)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
 
-              {/* 予想印 簡易サマリーライン（◎・○・▲・△・☆） */}
+              {/* 予想印 簡易サマリーライン（◎・○・▲・△・☆）＋ 印別予測/実績複勝率 */}
               {raceMarks && raceMarks.summaryList.length > 0 && (
                 <div className="mark-summary-strip" aria-label="予想印サマリー">
-                  {raceMarks.summaryList.map((m) => (
-                    <span key={`${m.mark}-${m.horseNum}`} className="mark-summary-item">
-                      <span className={`mark-badge ${m.className}`} title={m.label}>
-                        {m.mark}
+                  <div className="mark-summary-row">
+                    {raceMarks.summaryList.map((m) => (
+                      <span
+                        key={`${m.mark}-${m.horseNum}`}
+                        className="mark-summary-item"
+                        title={`${m.label} / L4複勝 ${(m.l4FinalPlaceProb * 100).toFixed(1)}% / L3基礎複勝 ${(m.l3BasePlaceProb * 100).toFixed(1)}% / L4勝率 ${(m.l4FinalWinProb * 100).toFixed(1)}%`}
+                      >
+                        <span className={`mark-badge ${m.className}`} title={m.label}>
+                          {m.mark}
+                        </span>
+                        <span className={`waku-badge waku-${m.frameNum || 'default'}`}>{m.horseNum}</span>
+                        <span className="mark-summary-name">{m.horseName}</span>
+                        <span className="mark-summary-prob mono">
+                          複{(m.l4FinalPlaceProb * 100).toFixed(1)}%
+                        </span>
                       </span>
-                      <span className={`waku-badge waku-${m.frameNum || 'default'}`}>{m.horseNum}</span>
-                      <span className="mark-summary-name">{m.horseName}</span>
-                    </span>
-                  ))}
+                    ))}
+                  </div>
+                  {realizedMarkStats && (
+                    <div className="mark-realized-bar" aria-label="印別実績複勝率">
+                      <span className="mark-realized-title">
+                        実績複勝率{realizedMarkStats.totalBase > 0 ? `（全${realizedMarkStats.totalBase}R）` : ''}：
+                      </span>
+                      {realizedMarkStats.items.map((st) => (
+                        <span
+                          key={st.key}
+                          className="mark-realized-chip mono"
+                          title={`${st.label}: 3着内 ${st.placeHits}/${st.races} (${st.placeRate.toFixed(1)}%) / 勝率 ${st.winRate.toFixed(1)}%`}
+                        >
+                          <span className={st.className} style={{ fontWeight: 800 }}>
+                            {st.symbol}
+                          </span>{' '}
+                          <strong>{st.placeRate.toFixed(1)}%</strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

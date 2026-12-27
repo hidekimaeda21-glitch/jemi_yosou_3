@@ -52,6 +52,7 @@ class CompatibleRacePrediction(BaseModel):
     prob_source_label: Optional[str] = None
     wide_nagashi3_bet: dict[str, Any] = Field(default_factory=dict)
     baseline_bet: dict[str, Any] = Field(default_factory=dict)
+    sanrenpuku_form12_bet: dict[str, Any] = Field(default_factory=dict)
     optimal_bets: list[dict[str, Any]] = Field(default_factory=list)
     simulation_summary: dict[str, Any] = Field(default_factory=dict)
     course_pace_history: dict[str, Any] = Field(default_factory=dict)

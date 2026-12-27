@@ -106,6 +106,25 @@ class RaceSimulationResult:
         in_top3_count = np.sum(self.ranks_matrix[:, idxs] <= 3, axis=1)
         return float(np.mean(in_top3_count >= 3))
 
+    def estimate_sanrenpuku_form12_hit_prob(
+        self,
+        col1: list[int],
+        col2: list[int],
+        col3: list[int],
+    ) -> float:
+        """3連複フォーメーション（1頭目1頭 / 2頭目3頭 / 3頭目6頭＝12点）の的中確率をMC試走から直接算出する。"""
+        idx_map = {int(hn): i for i, hn in enumerate(self.horse_nums)}
+        c1 = [idx_map[int(hn)] for hn in col1 if int(hn) in idx_map]
+        c2 = [idx_map[int(hn)] for hn in col2 if int(hn) in idx_map]
+        c3 = [idx_map[int(hn)] for hn in col3 if int(hn) in idx_map]
+        if len(c1) < 1 or len(c2) < 1 or len(c3) < 2:
+            return 0.0
+        top3 = self.ranks_matrix <= 3
+        hit_c1 = np.any(top3[:, c1], axis=1)
+        hit_c2 = np.sum(top3[:, c2], axis=1) >= 1
+        hit_c3 = np.sum(top3[:, c3], axis=1) >= 2
+        return float(np.mean(hit_c1 & hit_c2 & hit_c3))
+
 
 class Layer4MonteCarloSimulator:
     """展開・枠順・馬群詰まり・同条件展開逆転を1,000回試走で一元計算するベクトル化シミュレータ。"""

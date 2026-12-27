@@ -21,6 +21,7 @@ from jemi_yosou.strategy.ev_calculator import (
     RaceBetDecision,
     compute_shrunk_ticket_ev,
     evaluate_sanrenpuku_box5_ev,
+    evaluate_sanrenpuku_form12_ev,
     format_combo,
 )
 
@@ -148,6 +149,124 @@ def build_sanrenpuku_box5_decision(
         box_numbers=box5,
         tickets=tickets,
         total_stake_yen=1000,
+        expected_ev=portfolio_ev,
+        hit_prob=hit_prob,
+    )
+
+
+def select_sanrenpuku_form12_groups(
+    sim: RaceSimulationResult,
+    place_probs_override: Optional[dict[int, float]] = None,
+) -> tuple[list[int], list[int], list[int]]:
+    """3着内確率上位7頭から、3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位）を返す。"""
+    if place_probs_override is not None:
+        scored = [(int(hn), float(place_probs_override.get(int(hn), 0.0))) for hn in sim.horse_nums]
+    else:
+        scored = [(int(hn), float(p)) for hn, p in zip(sim.horse_nums, sim.final_place_probs)]
+    scored.sort(key=lambda x: (-x[1], x[0]))
+    if len(scored) < 7:
+        return [], [], []
+    top7 = [hn for hn, _ in scored[:7]]
+    return [top7[0]], top7[1:4], top7[1:7]
+
+
+def build_sanrenpuku_form12_decision(
+    sim: RaceSimulationResult,
+    sanrenpuku_odds: dict[str, float],
+    ev_threshold: float,
+    min_runners: int = 8,
+    place_probs_override: Optional[dict[int, float]] = None,
+    strategy_name: str = "sanrenpuku_form12",
+    shrinkage: Optional[EvShrinkageConfig] = None,
+) -> RaceBetDecision:
+    """新方式：3連複7頭12点フォーメーション（1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位＝1,200円）のBUY/SKIP判定。"""
+    col1, col2, col3 = select_sanrenpuku_form12_groups(sim, place_probs_override=place_probs_override)
+    top7 = col1 + col3
+    eff_min_runners = max(int(min_runners), 7)
+    if len(sim.horse_nums) < eff_min_runners or not col1:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason=f"出走頭数不足({len(sim.horse_nums)}<{eff_min_runners})",
+            box_numbers=top7,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=0.0,
+        )
+
+    tickets, portfolio_ev, hit_prob = evaluate_sanrenpuku_form12_ev(
+        sim=sim,
+        col1=col1,
+        col2=col2,
+        col3=col3,
+        sanrenpuku_odds=sanrenpuku_odds,
+        unit_yen=100,
+        shrinkage=shrinkage,
+    )
+    total_cost = len(tickets) * 100
+
+    if ev_threshold <= 0.0:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="BUY",
+            skip_reason=None,
+            box_numbers=top7,
+            tickets=tickets,
+            total_stake_yen=total_cost,
+            expected_ev=portfolio_ev,
+            hit_prob=hit_prob,
+        )
+
+    if not sanrenpuku_odds or all(t.odds <= 0.0 for t in tickets):
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="3連複オッズ未取得（前売り前／当日オッズ更新待ち）",
+            box_numbers=top7,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=hit_prob,
+        )
+
+    if any(t.odds <= 0.0 for t in tickets):
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason="3連複オッズ一部未取得／取消馬含む（全12点オッズ待ち）",
+            box_numbers=top7,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=0.0,
+            hit_prob=hit_prob,
+        )
+
+    if portfolio_ev < ev_threshold:
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason=f"期待値不足(EV={portfolio_ev:.2f} < {ev_threshold:.2f})",
+            box_numbers=top7,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=portfolio_ev,
+            hit_prob=hit_prob,
+        )
+
+    return RaceBetDecision(
+        race_id=sim.race_id,
+        strategy_name=strategy_name,
+        action="BUY",
+        skip_reason=None,
+        box_numbers=top7,
+        tickets=tickets,
+        total_stake_yen=total_cost,
         expected_ev=portfolio_ev,
         hit_prob=hit_prob,
     )

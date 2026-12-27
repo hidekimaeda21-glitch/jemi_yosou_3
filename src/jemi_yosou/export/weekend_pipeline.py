@@ -60,11 +60,14 @@ from jemi_yosou.strategy.bet_optimizer import (
     StrategyConfigParams,
     build_pair_ev_decision,
     build_sanrenpuku_box5_decision,
+    build_sanrenpuku_form12_decision,
     build_sanrenpuku_formation_ev_decision,
     build_tansho_ev_decision,
     build_wide_nagashi3_decision,
     evaluate_wide_nagashi3_tickets,
+    select_sanrenpuku_form12_groups,
 )
+from jemi_yosou.strategy.ev_calculator import evaluate_sanrenpuku_form12_ev
 from jemi_yosou.strategy.upset_strategy import (
     build_upset_overlay_bets,
     extract_upset_candidates,
@@ -198,6 +201,14 @@ def _freeze_new_post_race_as_skip(race_obj: dict[str, Any], lock_reason: str) ->
     bl["expected_value"] = 0.0
     bl["tickets"] = []
     locked["baseline_bet"] = bl
+
+    if locked.get("sanrenpuku_form12_bet"):
+        f12 = dict(locked["sanrenpuku_form12_bet"])
+        f12["action"] = "SKIP"
+        f12["skip_reason"] = reason_msg
+        f12["expected_value"] = 0.0
+        f12["tickets"] = []
+        locked["sanrenpuku_form12_bet"] = f12
     return locked
 
 
@@ -339,6 +350,24 @@ def _build_obstacle_win5_race_object(
         "baseline_bet": {
             "type": "sanrenpuku_box_5",
             "action": "SKIP",
+            "cost_yen": 0,
+            "expected_value": 0.0,
+            "hit_prob": 0.0,
+            "skip_reason": skip_msg,
+            "tickets": [],
+        },
+        "sanrenpuku_form12_bet": {
+            "type": "sanrenpuku_form_12",
+            "label": "3連複 7頭12点フォーメーション（障害戦対象外）",
+            "action": "SKIP",
+            "col1": [],
+            "col2": [],
+            "col3": [],
+            "col1_names": [],
+            "col2_names": [],
+            "col3_names": [],
+            "points": 0,
+            "unit_yen": 100,
             "cost_yen": 0,
             "expected_value": 0.0,
             "hit_prob": 0.0,
@@ -565,6 +594,31 @@ def _compose_outputs_from_snapshot(
             min_runners=min_runners,
             place_probs_override=l3_place_override if l3_place_override else None,
             strategy_name="sanrenpuku_box5_ev",
+        )
+        # ②b 【新方式】3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
+        dec_form12 = build_sanrenpuku_form12_decision(
+            sim=sim,
+            sanrenpuku_odds=sanrenpuku_odds,
+            ev_threshold=box_ev_threshold,
+            min_runners=min_runners,
+            place_probs_override=l3_place_override if l3_place_override else None,
+            strategy_name="sanrenpuku_form12_ev",
+        )
+        f12_col1, f12_col2, f12_col3 = select_sanrenpuku_form12_groups(
+            sim=sim,
+            place_probs_override=l3_place_override if l3_place_override else None,
+        )
+        preview_f12_tickets, f12_pev, f12_hprob = (
+            evaluate_sanrenpuku_form12_ev(
+                sim=sim,
+                col1=f12_col1,
+                col2=f12_col2,
+                col3=f12_col3,
+                sanrenpuku_odds=sanrenpuku_odds,
+                unit_yen=100,
+            )
+            if f12_col1
+            else ([], 0.0, 0.0)
         )
         # 補助EV厳選（ワイドEV・3連複F・単勝）
         dec_wide = build_pair_ev_decision(
@@ -819,6 +873,25 @@ def _compose_outputs_from_snapshot(
                 "skip_reason": dec_box.skip_reason,
                 "tickets": [t.to_dict() for t in dec_box.tickets],
             },
+            "sanrenpuku_form12_bet": {
+                "type": "sanrenpuku_form_12",
+                "label": "3連複 7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）",
+                "action": dec_form12.action,
+                "col1": f12_col1,
+                "col2": f12_col2,
+                "col3": f12_col3,
+                "col1_names": [str((hinfo_map.get(n) or {}).get("horse_name") or "") for n in f12_col1],
+                "col2_names": [str((hinfo_map.get(n) or {}).get("horse_name") or "") for n in f12_col2],
+                "col3_names": [str((hinfo_map.get(n) or {}).get("horse_name") or "") for n in f12_col3],
+                "points": len(dec_form12.tickets or preview_f12_tickets),
+                "unit_yen": 100,
+                "cost_yen": len(dec_form12.tickets or preview_f12_tickets) * 100,
+                "expected_value": round(dec_form12.expected_ev or f12_pev, 4),
+                "hit_prob": round(dec_form12.hit_prob or f12_hprob, 5),
+                "ev_threshold": box_ev_threshold,
+                "skip_reason": dec_form12.skip_reason,
+                "tickets": [t.to_dict() for t in (dec_form12.tickets or preview_f12_tickets)],
+            },
             "optimal_bets": optimal_bets,
             "simulation_summary": sim.pace_summary,
             "course_pace_history": course_pattern.to_dict(),
@@ -976,6 +1049,7 @@ def _compose_outputs_from_snapshot(
             "wide_nagashi3_unit_yen": wide_nagashi3_unit_yen,
             "wide_nagashi3_cost_yen": wide_nagashi3_unit_yen * 3,
             "sanrenpuku_box5_ev_threshold": box_ev_threshold,
+            "sanrenpuku_form12_ev_threshold": box_ev_threshold,
             "wide_ev_threshold": wide_ev_threshold,
             "sanrenpuku_formation_ev_threshold": formation_ev_threshold,
             "tansho_ev_threshold": tansho_ev_threshold,

@@ -202,6 +202,70 @@ def evaluate_sanrenpuku_box5_ev(
     return tickets, portfolio_ev, box_hit_prob
 
 
+def build_sanrenpuku_form12_combos(
+    col1: list[int],
+    col2: list[int],
+    col3: list[int],
+) -> list[tuple[int, int, int]]:
+    """3連複フォーメーションのユニーク組番（昇順タプル・昇順リスト）を生成する。"""
+    unique: set[tuple[int, int, int]] = set()
+    for a in col1:
+        ia = int(a)
+        for b in col2:
+            ib = int(b)
+            if ib == ia:
+                continue
+            for c in col3:
+                ic = int(c)
+                if ic == ia or ic == ib:
+                    continue
+                unique.add(tuple(sorted((ia, ib, ic))))
+    return sorted(unique)
+
+
+def evaluate_sanrenpuku_form12_ev(
+    sim: RaceSimulationResult,
+    col1: list[int],
+    col2: list[int],
+    col3: list[int],
+    sanrenpuku_odds: dict[str, float],
+    unit_yen: int = 100,
+    shrinkage: Optional[EvShrinkageConfig] = None,
+) -> tuple[list[BetTicket], float, float]:
+    """3連複7頭12点フォーメーションの全12点について保守的EV（収縮＋上限クリップ）を算出する。"""
+    tris = build_sanrenpuku_form12_combos(col1, col2, col3)
+    if not tris:
+        return [], 0.0, 0.0
+
+    cfg = shrinkage if shrinkage is not None else DEFAULT_EV_SHRINKAGE
+    n_trials = int(sim.ranks_matrix.shape[0])
+    tickets: list[BetTicket] = []
+    expected_return_yen = 0.0
+    total_stake = 0
+
+    for tri in tris:
+        combo_key = format_combo(tri)
+        prob = sim.estimate_combo_prob("sanrenpuku", tri)
+        odds = float(sanrenpuku_odds.get(combo_key, 0.0))
+        _, ev = compute_shrunk_ticket_ev(prob, n_trials, odds, "sanrenpuku", cfg)
+        tickets.append(
+            BetTicket(
+                bet_type="sanrenpuku",
+                combination=combo_key,
+                prob=prob,
+                odds=odds,
+                ev=ev,
+                stake_yen=unit_yen,
+            )
+        )
+        expected_return_yen += unit_yen * ev
+        total_stake += unit_yen
+
+    portfolio_ev = (expected_return_yen / total_stake) if total_stake > 0 else 0.0
+    hit_prob = sim.estimate_sanrenpuku_form12_hit_prob(col1, col2, col3)
+    return tickets, portfolio_ev, hit_prob
+
+
 def settle_tickets_against_payouts(
     tickets: list[BetTicket],
     payouts_by_type: dict[str, dict[str, int]],

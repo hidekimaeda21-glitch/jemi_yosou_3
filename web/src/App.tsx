@@ -152,6 +152,8 @@ export default function App() {
             {activeTab === 'races' && (
               <RaceDashboard
                 data={predictions}
+                performance={performance}
+                backtest={backtest}
                 onRefreshOdds={handleRefreshOdds}
                 refreshing={refreshing}
                 apiAvailable={apiAvailable}

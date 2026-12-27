@@ -2067,6 +2067,676 @@
           "drawdown_yen": 98660
         }
       ]
+    },
+    "sanrenpuku_form12_all_l4_mc": {
+      "strategy": "sanrenpuku_form12_all_l4_mc",
+      "ev_threshold": 0.0,
+      "total_races": 323,
+      "buy_races": 319,
+      "skip_races": 4,
+      "buy_rate": 0.9876,
+      "hit_races": 84,
+      "hit_rate": 0.2633,
+      "total_stake_yen": 382800,
+      "total_return_yen": 276460,
+      "net_profit_yen": -106340,
+      "roi_pct": 72.22,
+      "max_drawdown_yen": 124230,
+      "max_drawdown_pct": 120.78,
+      "max_losing_streak": 16,
+      "avg_expected_ev": 0.8349,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 13200,
+          "return_yen": 8480,
+          "buy_races": 11,
+          "hit_races": 4,
+          "cum_profit_yen": -4720,
+          "drawdown_yen": 7580
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 14400,
+          "return_yen": 6380,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -12740,
+          "drawdown_yen": 15600
+        },
+        {
+          "date": "2026-09-12",
+          "stake_yen": 9600,
+          "return_yen": 5710,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -16630,
+          "drawdown_yen": 19490
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 9600,
+          "return_yen": 12260,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -13970,
+          "drawdown_yen": 16830
+        },
+        {
+          "date": "2026-09-19",
+          "stake_yen": 9600,
+          "return_yen": 8470,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -15100,
+          "drawdown_yen": 17960
+        },
+        {
+          "date": "2026-09-20",
+          "stake_yen": 9600,
+          "return_yen": 8330,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -16370,
+          "drawdown_yen": 19230
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 4800,
+          "return_yen": 0,
+          "buy_races": 4,
+          "hit_races": 0,
+          "cum_profit_yen": -21170,
+          "drawdown_yen": 24030
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 4800,
+          "return_yen": 0,
+          "buy_races": 4,
+          "hit_races": 0,
+          "cum_profit_yen": -25970,
+          "drawdown_yen": 28830
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 9600,
+          "return_yen": 12440,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -23130,
+          "drawdown_yen": 25990
+        },
+        {
+          "date": "2026-09-27",
+          "stake_yen": 8400,
+          "return_yen": 10070,
+          "buy_races": 7,
+          "hit_races": 3,
+          "cum_profit_yen": -21460,
+          "drawdown_yen": 24320
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 9600,
+          "return_yen": 13270,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -17790,
+          "drawdown_yen": 20650
+        },
+        {
+          "date": "2026-10-04",
+          "stake_yen": 9600,
+          "return_yen": 5390,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -22000,
+          "drawdown_yen": 24860
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 9600,
+          "return_yen": 3400,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -28200,
+          "drawdown_yen": 31060
+        },
+        {
+          "date": "2026-10-11",
+          "stake_yen": 9600,
+          "return_yen": 10790,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -27010,
+          "drawdown_yen": 29870
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 9600,
+          "return_yen": 3010,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -33600,
+          "drawdown_yen": 36460
+        },
+        {
+          "date": "2026-10-17",
+          "stake_yen": 14400,
+          "return_yen": 9640,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -38360,
+          "drawdown_yen": 41220
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 12000,
+          "return_yen": 6910,
+          "buy_races": 10,
+          "hit_races": 4,
+          "cum_profit_yen": -43450,
+          "drawdown_yen": 46310
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 14400,
+          "return_yen": 2940,
+          "buy_races": 12,
+          "hit_races": 1,
+          "cum_profit_yen": -54910,
+          "drawdown_yen": 57770
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 14400,
+          "return_yen": 7990,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -61320,
+          "drawdown_yen": 64180
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 9600,
+          "return_yen": 3670,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -67250,
+          "drawdown_yen": 70110
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 9600,
+          "return_yen": 0,
+          "buy_races": 8,
+          "hit_races": 0,
+          "cum_profit_yen": -76850,
+          "drawdown_yen": 79710
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 14400,
+          "return_yen": 5550,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -85700,
+          "drawdown_yen": 88560
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 14400,
+          "return_yen": 4070,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -96030,
+          "drawdown_yen": 98890
+        },
+        {
+          "date": "2026-11-14",
+          "stake_yen": 14400,
+          "return_yen": 10030,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -100400,
+          "drawdown_yen": 103260
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 14400,
+          "return_yen": 22240,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -92560,
+          "drawdown_yen": 95420
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 8400,
+          "return_yen": 17420,
+          "buy_races": 7,
+          "hit_races": 3,
+          "cum_profit_yen": -83540,
+          "drawdown_yen": 86400
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 9600,
+          "return_yen": 4730,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -88410,
+          "drawdown_yen": 91270
+        },
+        {
+          "date": "2026-11-23",
+          "stake_yen": 9600,
+          "return_yen": 0,
+          "buy_races": 8,
+          "hit_races": 0,
+          "cum_profit_yen": -98010,
+          "drawdown_yen": 100870
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 9600,
+          "return_yen": 5120,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -102490,
+          "drawdown_yen": 105350
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 9600,
+          "return_yen": 4440,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -107650,
+          "drawdown_yen": 110510
+        },
+        {
+          "date": "2026-11-30",
+          "stake_yen": 4800,
+          "return_yen": 4380,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -108070,
+          "drawdown_yen": 110930
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 14400,
+          "return_yen": 8300,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -114170,
+          "drawdown_yen": 117030
+        },
+        {
+          "date": "2026-12-06",
+          "stake_yen": 14400,
+          "return_yen": 13960,
+          "buy_races": 12,
+          "hit_races": 4,
+          "cum_profit_yen": -114610,
+          "drawdown_yen": 117470
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 14400,
+          "return_yen": 16430,
+          "buy_races": 12,
+          "hit_races": 4,
+          "cum_profit_yen": -112580,
+          "drawdown_yen": 115440
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 14400,
+          "return_yen": 20640,
+          "buy_races": 12,
+          "hit_races": 6,
+          "cum_profit_yen": -106340,
+          "drawdown_yen": 109200
+        }
+      ]
+    },
+    "sanrenpuku_form12_all_l3_place": {
+      "strategy": "sanrenpuku_form12_all_l3_place",
+      "ev_threshold": 0.0,
+      "total_races": 323,
+      "buy_races": 319,
+      "skip_races": 4,
+      "buy_rate": 0.9876,
+      "hit_races": 90,
+      "hit_rate": 0.2821,
+      "total_stake_yen": 382800,
+      "total_return_yen": 294550,
+      "net_profit_yen": -88250,
+      "roi_pct": 76.95,
+      "max_drawdown_yen": 92710,
+      "max_drawdown_pct": 90.13,
+      "max_losing_streak": 14,
+      "avg_expected_ev": 0.805,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 13200,
+          "return_yen": 8480,
+          "buy_races": 11,
+          "hit_races": 4,
+          "cum_profit_yen": -4720,
+          "drawdown_yen": 7580
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 14400,
+          "return_yen": 16730,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -2390,
+          "drawdown_yen": 5250
+        },
+        {
+          "date": "2026-09-12",
+          "stake_yen": 9600,
+          "return_yen": 5710,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -6280,
+          "drawdown_yen": 9140
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 9600,
+          "return_yen": 6600,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -9280,
+          "drawdown_yen": 12140
+        },
+        {
+          "date": "2026-09-19",
+          "stake_yen": 9600,
+          "return_yen": 1520,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -17360,
+          "drawdown_yen": 20220
+        },
+        {
+          "date": "2026-09-20",
+          "stake_yen": 9600,
+          "return_yen": 10400,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -16560,
+          "drawdown_yen": 19420
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 4800,
+          "return_yen": 0,
+          "buy_races": 4,
+          "hit_races": 0,
+          "cum_profit_yen": -21360,
+          "drawdown_yen": 24220
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 4800,
+          "return_yen": 0,
+          "buy_races": 4,
+          "hit_races": 0,
+          "cum_profit_yen": -26160,
+          "drawdown_yen": 29020
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 9600,
+          "return_yen": 12440,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -23320,
+          "drawdown_yen": 26180
+        },
+        {
+          "date": "2026-09-27",
+          "stake_yen": 8400,
+          "return_yen": 4820,
+          "buy_races": 7,
+          "hit_races": 2,
+          "cum_profit_yen": -26900,
+          "drawdown_yen": 29760
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 9600,
+          "return_yen": 13270,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -23230,
+          "drawdown_yen": 26090
+        },
+        {
+          "date": "2026-10-04",
+          "stake_yen": 9600,
+          "return_yen": 5390,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -27440,
+          "drawdown_yen": 30300
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 9600,
+          "return_yen": 3400,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -33640,
+          "drawdown_yen": 36500
+        },
+        {
+          "date": "2026-10-11",
+          "stake_yen": 9600,
+          "return_yen": 10790,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -32450,
+          "drawdown_yen": 35310
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 9600,
+          "return_yen": 9700,
+          "buy_races": 8,
+          "hit_races": 2,
+          "cum_profit_yen": -32350,
+          "drawdown_yen": 35210
+        },
+        {
+          "date": "2026-10-17",
+          "stake_yen": 14400,
+          "return_yen": 540,
+          "buy_races": 12,
+          "hit_races": 1,
+          "cum_profit_yen": -46210,
+          "drawdown_yen": 49070
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 12000,
+          "return_yen": 6910,
+          "buy_races": 10,
+          "hit_races": 4,
+          "cum_profit_yen": -51300,
+          "drawdown_yen": 54160
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 14400,
+          "return_yen": 6600,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -59100,
+          "drawdown_yen": 61960
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 14400,
+          "return_yen": 16570,
+          "buy_races": 12,
+          "hit_races": 4,
+          "cum_profit_yen": -56930,
+          "drawdown_yen": 59790
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 9600,
+          "return_yen": 3670,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -62860,
+          "drawdown_yen": 65720
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 9600,
+          "return_yen": 30300,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -42160,
+          "drawdown_yen": 45020
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 14400,
+          "return_yen": 5550,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -51010,
+          "drawdown_yen": 53870
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 14400,
+          "return_yen": 4070,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -61340,
+          "drawdown_yen": 64200
+        },
+        {
+          "date": "2026-11-14",
+          "stake_yen": 14400,
+          "return_yen": 9460,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -66280,
+          "drawdown_yen": 69140
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 14400,
+          "return_yen": 7940,
+          "buy_races": 12,
+          "hit_races": 2,
+          "cum_profit_yen": -72740,
+          "drawdown_yen": 75600
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 8400,
+          "return_yen": 22660,
+          "buy_races": 7,
+          "hit_races": 4,
+          "cum_profit_yen": -58480,
+          "drawdown_yen": 61340
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 9600,
+          "return_yen": 13120,
+          "buy_races": 8,
+          "hit_races": 4,
+          "cum_profit_yen": -54960,
+          "drawdown_yen": 57820
+        },
+        {
+          "date": "2026-11-23",
+          "stake_yen": 9600,
+          "return_yen": 0,
+          "buy_races": 8,
+          "hit_races": 0,
+          "cum_profit_yen": -64560,
+          "drawdown_yen": 67420
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 9600,
+          "return_yen": 5120,
+          "buy_races": 8,
+          "hit_races": 3,
+          "cum_profit_yen": -69040,
+          "drawdown_yen": 71900
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 9600,
+          "return_yen": 4440,
+          "buy_races": 8,
+          "hit_races": 1,
+          "cum_profit_yen": -74200,
+          "drawdown_yen": 77060
+        },
+        {
+          "date": "2026-11-30",
+          "stake_yen": 4800,
+          "return_yen": 4380,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -74620,
+          "drawdown_yen": 77480
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 14400,
+          "return_yen": 8300,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -80720,
+          "drawdown_yen": 83580
+        },
+        {
+          "date": "2026-12-06",
+          "stake_yen": 14400,
+          "return_yen": 13960,
+          "buy_races": 12,
+          "hit_races": 4,
+          "cum_profit_yen": -81160,
+          "drawdown_yen": 84020
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 14400,
+          "return_yen": 9820,
+          "buy_races": 12,
+          "hit_races": 3,
+          "cum_profit_yen": -85740,
+          "drawdown_yen": 88600
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 14400,
+          "return_yen": 11890,
+          "buy_races": 12,
+          "hit_races": 5,
+          "cum_profit_yen": -88250,
+          "drawdown_yen": 91110
+        }
+      ]
     }
   },
   "strategy_matrix": [
@@ -2784,6 +3454,523 @@
           "hit_races": 1,
           "cum_profit_yen": -15430,
           "drawdown_yen": 22880
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.0,
+      "total_races": 323,
+      "buy_races": 55,
+      "skip_races": 268,
+      "buy_rate": 0.1703,
+      "hit_races": 15,
+      "hit_rate": 0.2727,
+      "total_stake_yen": 66000,
+      "total_return_yen": 69140,
+      "net_profit_yen": 3140,
+      "roi_pct": 104.76,
+      "max_drawdown_yen": 23660,
+      "max_drawdown_pct": 22.09,
+      "max_losing_streak": 7,
+      "avg_expected_ev": 1.1424,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 4800,
+          "return_yen": 3720,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -2280,
+          "drawdown_yen": 2280
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 2400,
+          "return_yen": 6030,
+          "buy_races": 2,
+          "hit_races": 2,
+          "cum_profit_yen": 1350,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-09-19",
+          "stake_yen": 1200,
+          "return_yen": 6950,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 7100,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 5900,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 4700,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": 2300,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 2400,
+          "return_yen": 1470,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 1370,
+          "drawdown_yen": 5730
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 3600,
+          "return_yen": 3400,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": 1170,
+          "drawdown_yen": 5930
+        },
+        {
+          "date": "2026-10-11",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -30,
+          "drawdown_yen": 7130
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 3600,
+          "return_yen": 1130,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": -2500,
+          "drawdown_yen": 9600
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 2400,
+          "return_yen": 190,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -4710,
+          "drawdown_yen": 11810
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5910,
+          "drawdown_yen": 13010
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 4800,
+          "return_yen": 3880,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -6830,
+          "drawdown_yen": 13930
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -8030,
+          "drawdown_yen": 15130
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 3600,
+          "return_yen": 0,
+          "buy_races": 3,
+          "hit_races": 0,
+          "cum_profit_yen": -11630,
+          "drawdown_yen": 18730
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -12830,
+          "drawdown_yen": 19930
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 1200,
+          "return_yen": 1070,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -12960,
+          "drawdown_yen": 20060
+        },
+        {
+          "date": "2026-11-14",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -15360,
+          "drawdown_yen": 22460
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 4800,
+          "return_yen": 20270,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": 110,
+          "drawdown_yen": 6990
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 3600,
+          "return_yen": 14070,
+          "buy_races": 3,
+          "hit_races": 2,
+          "cum_profit_yen": 10580,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 9380,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-23",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": 6980,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 5780,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 4580,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 8570,
+          "drawdown_yen": 2010
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 7370,
+          "drawdown_yen": 3210
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 4800,
+          "return_yen": 570,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": 3140,
+          "drawdown_yen": 7440
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.0,
+      "total_races": 323,
+      "buy_races": 47,
+      "skip_races": 276,
+      "buy_rate": 0.1455,
+      "hit_races": 13,
+      "hit_rate": 0.2766,
+      "total_stake_yen": 56400,
+      "total_return_yen": 59080,
+      "net_profit_yen": 2680,
+      "roi_pct": 104.75,
+      "max_drawdown_yen": 18510,
+      "max_drawdown_pct": 18.51,
+      "max_losing_streak": 10,
+      "avg_expected_ev": 1.139,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 3600,
+          "return_yen": 0,
+          "buy_races": 3,
+          "hit_races": 0,
+          "cum_profit_yen": -4800,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 1200,
+          "return_yen": 1530,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -4470,
+          "drawdown_yen": 4470
+        },
+        {
+          "date": "2026-09-20",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5670,
+          "drawdown_yen": 5670
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -6870,
+          "drawdown_yen": 6870
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -8070,
+          "drawdown_yen": 8070
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -10470,
+          "drawdown_yen": 10470
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 2400,
+          "return_yen": 1470,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -11400,
+          "drawdown_yen": 11400
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 3600,
+          "return_yen": 3400,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": -11600,
+          "drawdown_yen": 11600
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 3600,
+          "return_yen": 9700,
+          "buy_races": 3,
+          "hit_races": 2,
+          "cum_profit_yen": -5500,
+          "drawdown_yen": 5500
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 4800,
+          "return_yen": 190,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -10110,
+          "drawdown_yen": 10110
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -12510,
+          "drawdown_yen": 12510
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 3600,
+          "return_yen": 0,
+          "buy_races": 3,
+          "hit_races": 0,
+          "cum_profit_yen": -16110,
+          "drawdown_yen": 16110
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -17310,
+          "drawdown_yen": 17310
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 20270,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 560,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -640,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 1200,
+          "return_yen": 1070,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -770,
+          "drawdown_yen": 1330
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 2400,
+          "return_yen": 5970,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 2800,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 2400,
+          "return_yen": 8520,
+          "buy_races": 2,
+          "hit_races": 2,
+          "cum_profit_yen": 8920,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 7720,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-23",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 6520,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 5320,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 4120,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 3600,
+          "return_yen": 6390,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": 6910,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 4800,
+          "return_yen": 570,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": 2680,
+          "drawdown_yen": 6630
         }
       ]
     },
@@ -4755,6 +5942,469 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.05,
+      "total_races": 323,
+      "buy_races": 42,
+      "skip_races": 281,
+      "buy_rate": 0.13,
+      "hit_races": 10,
+      "hit_rate": 0.2381,
+      "total_stake_yen": 50400,
+      "total_return_yen": 47310,
+      "net_profit_yen": -3090,
+      "roi_pct": 93.87,
+      "max_drawdown_yen": 22740,
+      "max_drawdown_pct": 22.25,
+      "max_losing_streak": 9,
+      "avg_expected_ev": 1.1801,
+      "equity_curve": [
+        {
+          "date": "2026-09-06",
+          "stake_yen": 4800,
+          "return_yen": 3720,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -1080,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 1200,
+          "return_yen": 4500,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 2220,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 1020,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -180,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -2580,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 2400,
+          "return_yen": 1470,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -3510,
+          "drawdown_yen": 5730
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 3600,
+          "return_yen": 3400,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": -3710,
+          "drawdown_yen": 5930
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 3600,
+          "return_yen": 1130,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": -6180,
+          "drawdown_yen": 8400
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 2400,
+          "return_yen": 190,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -8390,
+          "drawdown_yen": 10610
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9590,
+          "drawdown_yen": 11810
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -11990,
+          "drawdown_yen": 14210
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -13190,
+          "drawdown_yen": 15410
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 3600,
+          "return_yen": 0,
+          "buy_races": 3,
+          "hit_races": 0,
+          "cum_profit_yen": -16790,
+          "drawdown_yen": 19010
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -17990,
+          "drawdown_yen": 20210
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 1200,
+          "return_yen": 1070,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -18120,
+          "drawdown_yen": 20340
+        },
+        {
+          "date": "2026-11-14",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -19320,
+          "drawdown_yen": 21540
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 4800,
+          "return_yen": 20270,
+          "buy_races": 4,
+          "hit_races": 1,
+          "cum_profit_yen": -3850,
+          "drawdown_yen": 6070
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 1200,
+          "return_yen": 5170,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 120,
+          "drawdown_yen": 2100
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1080,
+          "drawdown_yen": 3300
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2280,
+          "drawdown_yen": 4500
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -3480,
+          "drawdown_yen": 5700
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 510,
+          "drawdown_yen": 1710
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -690,
+          "drawdown_yen": 2910
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -3090,
+          "drawdown_yen": 5310
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.05,
+      "total_races": 323,
+      "buy_races": 34,
+      "skip_races": 289,
+      "buy_rate": 0.1053,
+      "hit_races": 9,
+      "hit_rate": 0.2647,
+      "total_stake_yen": 40800,
+      "total_return_yen": 52500,
+      "net_profit_yen": 11700,
+      "roi_pct": 128.68,
+      "max_drawdown_yen": 12770,
+      "max_drawdown_pct": 12.77,
+      "max_losing_streak": 8,
+      "avg_expected_ev": 1.1815,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -3600,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-09-20",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -4800,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-09-21",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -6000,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-09-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -7200,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -8400,
+          "drawdown_yen": 8400
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 2400,
+          "return_yen": 1470,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -9330,
+          "drawdown_yen": 9330
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 2400,
+          "return_yen": 3400,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -8330,
+          "drawdown_yen": 8330
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 8570,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -2160,
+          "drawdown_yen": 2160
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 3600,
+          "return_yen": 190,
+          "buy_races": 3,
+          "hit_races": 1,
+          "cum_profit_yen": -5570,
+          "drawdown_yen": 5570
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -7970,
+          "drawdown_yen": 7970
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -10370,
+          "drawdown_yen": 10370
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -11570,
+          "drawdown_yen": 11570
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 20270,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 6300,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 5100,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-08",
+          "stake_yen": 1200,
+          "return_yen": 1070,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 4970,
+          "drawdown_yen": 1330
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 2400,
+          "return_yen": 5970,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 8540,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 1200,
+          "return_yen": 5170,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 12510,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 11310,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-28",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 10110,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 8910,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 12900,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 11700,
+          "drawdown_yen": 2400
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.05,
       "total_races": 323,
@@ -6650,6 +8300,370 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.1,
+      "total_races": 323,
+      "buy_races": 25,
+      "skip_races": 298,
+      "buy_rate": 0.0774,
+      "hit_races": 5,
+      "hit_rate": 0.2,
+      "total_stake_yen": 30000,
+      "total_return_yen": 20930,
+      "net_profit_yen": -9070,
+      "roi_pct": 69.77,
+      "max_drawdown_yen": 13200,
+      "max_drawdown_pct": 13.07,
+      "max_losing_streak": 11,
+      "avg_expected_ev": 1.2535,
+      "equity_curve": [
+        {
+          "date": "2026-09-06",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -2400,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-09-13",
+          "stake_yen": 1200,
+          "return_yen": 4500,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 900,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -300,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 2400,
+          "return_yen": 1470,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -1230,
+          "drawdown_yen": 2130
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 1200,
+          "return_yen": 3400,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 970,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -1430,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2630,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -3830,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5030,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -6230,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -8630,
+          "drawdown_yen": 9600
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9830,
+          "drawdown_yen": 10800
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -12230,
+          "drawdown_yen": 13200
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 1200,
+          "return_yen": 5170,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -8260,
+          "drawdown_yen": 9230
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9460,
+          "drawdown_yen": 10430
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -10660,
+          "drawdown_yen": 11630
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -6670,
+          "drawdown_yen": 7640
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -7870,
+          "drawdown_yen": 8840
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9070,
+          "drawdown_yen": 10040
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.1,
+      "total_races": 323,
+      "buy_races": 21,
+      "skip_races": 302,
+      "buy_rate": 0.065,
+      "hit_races": 4,
+      "hit_rate": 0.1905,
+      "total_stake_yen": 25200,
+      "total_return_yen": 36700,
+      "net_profit_yen": 11500,
+      "roi_pct": 145.63,
+      "max_drawdown_yen": 7200,
+      "max_drawdown_pct": 7.08,
+      "max_losing_streak": 6,
+      "avg_expected_ev": 1.2474,
+      "equity_curve": [
+        {
+          "date": "2026-09-05",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-06",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -3600,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -4800,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 1200,
+          "return_yen": 1470,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -4530,
+          "drawdown_yen": 4530
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5730,
+          "drawdown_yen": 5730
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 8570,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 440,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -760,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -3160,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -4360,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5560,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 1200,
+          "return_yen": 20270,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 13510,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 12310,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 11110,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 9910,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 8710,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 12700,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 11500,
+          "drawdown_yen": 2400
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.1,
       "total_races": 323,
@@ -8410,6 +10424,325 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.15,
+      "total_races": 323,
+      "buy_races": 21,
+      "skip_races": 302,
+      "buy_rate": 0.065,
+      "hit_races": 3,
+      "hit_rate": 0.1429,
+      "total_stake_yen": 25200,
+      "total_return_yen": 14960,
+      "net_profit_yen": -10240,
+      "roi_pct": 59.37,
+      "max_drawdown_yen": 14600,
+      "max_drawdown_pct": 14.6,
+      "max_losing_streak": 11,
+      "avg_expected_ev": 1.2791,
+      "equity_curve": [
+        {
+          "date": "2026-09-06",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2400,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-03",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -3600,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 1200,
+          "return_yen": 3400,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -1400,
+          "drawdown_yen": 1400
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -3800,
+          "drawdown_yen": 3800
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5000,
+          "drawdown_yen": 5000
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -6200,
+          "drawdown_yen": 6200
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -7400,
+          "drawdown_yen": 7400
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -8600,
+          "drawdown_yen": 8600
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -11000,
+          "drawdown_yen": 11000
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -12200,
+          "drawdown_yen": 12200
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -14600,
+          "drawdown_yen": 14600
+        },
+        {
+          "date": "2026-11-21",
+          "stake_yen": 1200,
+          "return_yen": 5170,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": -10630,
+          "drawdown_yen": 10630
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -11830,
+          "drawdown_yen": 11830
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -13030,
+          "drawdown_yen": 13030
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -9040,
+          "drawdown_yen": 9040
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -10240,
+          "drawdown_yen": 10240
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.15,
+      "total_races": 323,
+      "buy_races": 17,
+      "skip_races": 306,
+      "buy_rate": 0.0526,
+      "hit_races": 3,
+      "hit_rate": 0.1765,
+      "total_stake_yen": 20400,
+      "total_return_yen": 35230,
+      "net_profit_yen": 14830,
+      "roi_pct": 172.7,
+      "max_drawdown_yen": 7200,
+      "max_drawdown_pct": 6.86,
+      "max_losing_streak": 6,
+      "avg_expected_ev": 1.2765,
+      "equity_curve": [
+        {
+          "date": "2026-09-06",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2400,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 8570,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 3770,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 2570,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": 170,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1030,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2230,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 1200,
+          "return_yen": 20270,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 16840,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 15640,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 14440,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 13240,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 12040,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 16030,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 14830,
+          "drawdown_yen": 2400
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.15,
       "total_races": 323,
@@ -10134,6 +12467,289 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.2,
+      "total_races": 323,
+      "buy_races": 17,
+      "skip_races": 306,
+      "buy_rate": 0.0526,
+      "hit_races": 2,
+      "hit_rate": 0.1176,
+      "total_stake_yen": 20400,
+      "total_return_yen": 9790,
+      "net_profit_yen": -10610,
+      "roi_pct": 47.99,
+      "max_drawdown_yen": 14400,
+      "max_drawdown_pct": 14.26,
+      "max_losing_streak": 12,
+      "avg_expected_ev": 1.3055,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-10",
+          "stake_yen": 1200,
+          "return_yen": 3400,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 1000,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -1400,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2600,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -3800,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -5000,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -6200,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -8600,
+          "drawdown_yen": 9600
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9800,
+          "drawdown_yen": 10800
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -11000,
+          "drawdown_yen": 12000
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -12200,
+          "drawdown_yen": 13200
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -13400,
+          "drawdown_yen": 14400
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 2400,
+          "return_yen": 6390,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": -9410,
+          "drawdown_yen": 10410
+        },
+        {
+          "date": "2026-12-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -10610,
+          "drawdown_yen": 11610
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.2,
+      "total_races": 323,
+      "buy_races": 14,
+      "skip_races": 309,
+      "buy_rate": 0.0433,
+      "hit_races": 3,
+      "hit_rate": 0.2143,
+      "total_stake_yen": 16800,
+      "total_return_yen": 35230,
+      "net_profit_yen": 18430,
+      "roi_pct": 209.7,
+      "max_drawdown_yen": 6000,
+      "max_drawdown_pct": 5.65,
+      "max_losing_streak": 5,
+      "avg_expected_ev": 1.2995,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 2400,
+          "return_yen": 8570,
+          "buy_races": 2,
+          "hit_races": 1,
+          "cum_profit_yen": 4970,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-18",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 3770,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-24",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 2570,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 1370,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 170,
+          "drawdown_yen": 6000
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 1200,
+          "return_yen": 20270,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 19240,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 18040,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 16840,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 15640,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 14440,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-12-05",
+          "stake_yen": 1200,
+          "return_yen": 6390,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 19630,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-12-13",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 18430,
+          "drawdown_yen": 1200
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.2,
       "total_races": 323,
@@ -11822,6 +14438,190 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.25,
+      "total_races": 323,
+      "buy_races": 10,
+      "skip_races": 313,
+      "buy_rate": 0.031,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 12000,
+      "total_return_yen": 0,
+      "net_profit_yen": -12000,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 12000,
+      "max_drawdown_pct": 12.0,
+      "max_losing_streak": 10,
+      "avg_expected_ev": 1.3585,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2400,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -3600,
+          "drawdown_yen": 3600
+        },
+        {
+          "date": "2026-10-31",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -4800,
+          "drawdown_yen": 4800
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 2400,
+          "return_yen": 0,
+          "buy_races": 2,
+          "hit_races": 0,
+          "cum_profit_yen": -7200,
+          "drawdown_yen": 7200
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -8400,
+          "drawdown_yen": 8400
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -9600,
+          "drawdown_yen": 9600
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -10800,
+          "drawdown_yen": 10800
+        },
+        {
+          "date": "2026-11-29",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -12000,
+          "drawdown_yen": 12000
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.25,
+      "total_races": 323,
+      "buy_races": 7,
+      "skip_races": 316,
+      "buy_rate": 0.0217,
+      "hit_races": 2,
+      "hit_rate": 0.2857,
+      "total_stake_yen": 8400,
+      "total_return_yen": 28840,
+      "net_profit_yen": 20440,
+      "roi_pct": 343.33,
+      "max_drawdown_yen": 3600,
+      "max_drawdown_pct": 2.9,
+      "max_losing_streak": 3,
+      "avg_expected_ev": 1.3791,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-10-12",
+          "stake_yen": 1200,
+          "return_yen": 8570,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 6170,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-10-25",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 4970,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 1200,
+          "return_yen": 20270,
+          "buy_races": 1,
+          "hit_races": 1,
+          "cum_profit_yen": 24040,
+          "drawdown_yen": 0
+        },
+        {
+          "date": "2026-11-07",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 22840,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-15",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 21640,
+          "drawdown_yen": 2400
+        },
+        {
+          "date": "2026-11-22",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": 20440,
+          "drawdown_yen": 3600
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.25,
       "total_races": 323,
@@ -13339,6 +16139,73 @@
       ]
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.4,
+      "total_races": 323,
+      "buy_races": 2,
+      "skip_races": 321,
+      "buy_rate": 0.0062,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 2400,
+      "total_return_yen": 0,
+      "net_profit_yen": -2400,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 2400,
+      "max_drawdown_pct": 2.4,
+      "max_losing_streak": 2,
+      "avg_expected_ev": 1.5684,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        },
+        {
+          "date": "2026-11-01",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -2400,
+          "drawdown_yen": 2400
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.4,
+      "total_races": 323,
+      "buy_races": 1,
+      "skip_races": 322,
+      "buy_rate": 0.0031,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 1200,
+      "total_return_yen": 0,
+      "net_profit_yen": -1200,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 1200,
+      "max_drawdown_pct": 1.2,
+      "max_losing_streak": 1,
+      "avg_expected_ev": 1.7157,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.4,
       "total_races": 323,
@@ -14720,6 +17587,64 @@
       "equity_curve": []
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.6,
+      "total_races": 323,
+      "buy_races": 1,
+      "skip_races": 322,
+      "buy_rate": 0.0031,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 1200,
+      "total_return_yen": 0,
+      "net_profit_yen": -1200,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 1200,
+      "max_drawdown_pct": 1.2,
+      "max_losing_streak": 1,
+      "avg_expected_ev": 1.7157,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        }
+      ]
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.6,
+      "total_races": 323,
+      "buy_races": 1,
+      "skip_races": 322,
+      "buy_rate": 0.0031,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 1200,
+      "total_return_yen": 0,
+      "net_profit_yen": -1200,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 1200,
+      "max_drawdown_pct": 1.2,
+      "max_losing_streak": 1,
+      "avg_expected_ev": 1.7157,
+      "equity_curve": [
+        {
+          "date": "2026-09-26",
+          "stake_yen": 1200,
+          "return_yen": 0,
+          "buy_races": 1,
+          "hit_races": 0,
+          "cum_profit_yen": -1200,
+          "drawdown_yen": 1200
+        }
+      ]
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.6,
       "total_races": 323,
@@ -15892,6 +18817,44 @@
       "equity_curve": []
     },
     {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 1.8,
+      "total_races": 323,
+      "buy_races": 0,
+      "skip_races": 323,
+      "buy_rate": 0.0,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 0,
+      "total_return_yen": 0,
+      "net_profit_yen": 0,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 0,
+      "max_drawdown_pct": 0.0,
+      "max_losing_streak": 0,
+      "avg_expected_ev": 0.0,
+      "equity_curve": []
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
+      "ev_threshold": 1.8,
+      "total_races": 323,
+      "buy_races": 0,
+      "skip_races": 323,
+      "buy_rate": 0.0,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 0,
+      "total_return_yen": 0,
+      "net_profit_yen": 0,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 0,
+      "max_drawdown_pct": 0.0,
+      "max_losing_streak": 0,
+      "avg_expected_ev": 0.0,
+      "equity_curve": []
+    },
+    {
       "strategy": "tansho_ev",
       "ev_threshold": 1.8,
       "total_races": 323,
@@ -16731,6 +19694,44 @@
     },
     {
       "strategy": "sanrenpuku_box5_ev_l3_place",
+      "ev_threshold": 2.0,
+      "total_races": 323,
+      "buy_races": 0,
+      "skip_races": 323,
+      "buy_rate": 0.0,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 0,
+      "total_return_yen": 0,
+      "net_profit_yen": 0,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 0,
+      "max_drawdown_pct": 0.0,
+      "max_losing_streak": 0,
+      "avg_expected_ev": 0.0,
+      "equity_curve": []
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev",
+      "ev_threshold": 2.0,
+      "total_races": 323,
+      "buy_races": 0,
+      "skip_races": 323,
+      "buy_rate": 0.0,
+      "hit_races": 0,
+      "hit_rate": 0.0,
+      "total_stake_yen": 0,
+      "total_return_yen": 0,
+      "net_profit_yen": 0,
+      "roi_pct": 0.0,
+      "max_drawdown_yen": 0,
+      "max_drawdown_pct": 0.0,
+      "max_losing_streak": 0,
+      "avg_expected_ev": 0.0,
+      "equity_curve": []
+    },
+    {
+      "strategy": "sanrenpuku_form12_ev_l3_place",
       "ev_threshold": 2.0,
       "total_races": 323,
       "buy_races": 0,
@@ -18342,6 +21343,2180 @@
           "drawdown_yen": 7200
         }
       ]
+    }
+  ],
+  "mark_accuracy": [
+    {
+      "key": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 323,
+      "win_hits": 80,
+      "place_hits": 177,
+      "win_rate": 0.2477,
+      "place_rate": 0.548,
+      "tansho_return_yen": 27890,
+      "fukusho_return_yen": 27360,
+      "tansho_roi_pct": 86.35,
+      "fukusho_roi_pct": 84.71
+    },
+    {
+      "key": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 323,
+      "win_hits": 55,
+      "place_hits": 134,
+      "win_rate": 0.1703,
+      "place_rate": 0.4149,
+      "tansho_return_yen": 24030,
+      "fukusho_return_yen": 25800,
+      "tansho_roi_pct": 74.4,
+      "fukusho_roi_pct": 79.88
+    },
+    {
+      "key": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 323,
+      "win_hits": 32,
+      "place_hits": 118,
+      "win_rate": 0.0991,
+      "place_rate": 0.3653,
+      "tansho_return_yen": 23530,
+      "fukusho_return_yen": 27090,
+      "tansho_roi_pct": 72.85,
+      "fukusho_roi_pct": 83.87
+    },
+    {
+      "key": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 323,
+      "win_hits": 32,
+      "place_hits": 111,
+      "win_rate": 0.0991,
+      "place_rate": 0.3437,
+      "tansho_return_yen": 24230,
+      "fukusho_return_yen": 29410,
+      "tansho_roi_pct": 75.02,
+      "fukusho_roi_pct": 91.05
+    },
+    {
+      "key": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 323,
+      "win_hits": 25,
+      "place_hits": 83,
+      "win_rate": 0.0774,
+      "place_rate": 0.257,
+      "tansho_return_yen": 28500,
+      "fukusho_return_yen": 25640,
+      "tansho_roi_pct": 88.24,
+      "fukusho_roi_pct": 79.38
+    }
+  ],
+  "mark_daily_records": [
+    {
+      "date": "2026-09-05",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 1150,
+      "fukusho_return_yen": 960,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 6,
+      "tansho_return_yen": 700,
+      "fukusho_return_yen": 2500,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 3510,
+      "fukusho_return_yen": 1960,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 6,
+      "tansho_return_yen": 430,
+      "fukusho_return_yen": 990,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-05",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 960,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 900,
+      "fukusho_return_yen": 990,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 5,
+      "tansho_return_yen": 2510,
+      "fukusho_return_yen": 1230,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 1400,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 660,
+      "fukusho_return_yen": 690,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-06",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 7,
+      "tansho_return_yen": 280,
+      "fukusho_return_yen": 1990,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 420,
+      "fukusho_return_yen": 720,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 330,
+      "fukusho_return_yen": 480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 3,
+      "tansho_return_yen": 910,
+      "fukusho_return_yen": 490,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 380,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-12",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 920,
+      "fukusho_return_yen": 1010,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 430,
+      "fukusho_return_yen": 680,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 380,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 560,
+      "fukusho_return_yen": 1130,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 5,
+      "tansho_return_yen": 520,
+      "fukusho_return_yen": 1090,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-13",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 3,
+      "tansho_return_yen": 850,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 420,
+      "fukusho_return_yen": 500,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 820,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 220,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 3,
+      "tansho_return_yen": 980,
+      "fukusho_return_yen": 510,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-19",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 530,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 3900,
+      "fukusho_return_yen": 1670,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 3,
+      "tansho_return_yen": 720,
+      "fukusho_return_yen": 660,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 4930,
+      "fukusho_return_yen": 810,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 120,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-20",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 460,
+      "fukusho_return_yen": 490,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 4,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 140,
+      "fukusho_return_yen": 360,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 4,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 800,
+      "fukusho_return_yen": 490,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 4,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 410,
+      "fukusho_return_yen": 290,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-21",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 4,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 190,
+      "fukusho_return_yen": 480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 440,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 4,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 530,
+      "fukusho_return_yen": 380,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-22",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 220,
+      "fukusho_return_yen": 340,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 390,
+      "fukusho_return_yen": 400,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 1700,
+      "fukusho_return_yen": 760,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 440,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-26",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 6,
+      "tansho_return_yen": 2290,
+      "fukusho_return_yen": 1480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 340,
+      "fukusho_return_yen": 560,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 800,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 960,
+      "fukusho_return_yen": 550,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 680,
+      "fukusho_return_yen": 1210,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-09-27",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 1,
+      "tansho_return_yen": 640,
+      "fukusho_return_yen": 180,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 810,
+      "fukusho_return_yen": 1070,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 650,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 280,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 330,
+      "fukusho_return_yen": 670,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-03",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 1820,
+      "fukusho_return_yen": 850,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 420,
+      "fukusho_return_yen": 540,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 800,
+      "fukusho_return_yen": 830,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 490,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 1,
+      "tansho_return_yen": 310,
+      "fukusho_return_yen": 150,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-04",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 210,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 660,
+      "fukusho_return_yen": 560,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 4,
+      "place_hits": 5,
+      "tansho_return_yen": 2400,
+      "fukusho_return_yen": 1100,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 950,
+      "fukusho_return_yen": 570,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 660,
+      "fukusho_return_yen": 630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-10",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 710,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 6,
+      "tansho_return_yen": 800,
+      "fukusho_return_yen": 870,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 690,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 220,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 6,
+      "tansho_return_yen": 520,
+      "fukusho_return_yen": 1070,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-11",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 160,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 4,
+      "tansho_return_yen": 960,
+      "fukusho_return_yen": 750,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 1,
+      "tansho_return_yen": 480,
+      "fukusho_return_yen": 150,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 840,
+      "fukusho_return_yen": 630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-12",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 340,
+      "fukusho_return_yen": 280,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 460,
+      "fukusho_return_yen": 630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 2390,
+      "fukusho_return_yen": 1170,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 470,
+      "fukusho_return_yen": 340,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 8,
+      "tansho_return_yen": 1080,
+      "fukusho_return_yen": 1430,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-17",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 1080,
+      "fukusho_return_yen": 910,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 11,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 580,
+      "fukusho_return_yen": 720,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 11,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 770,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 11,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 410,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 11,
+      "win_hits": 5,
+      "place_hits": 8,
+      "tansho_return_yen": 1590,
+      "fukusho_return_yen": 1110,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-18",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 11,
+      "win_hits": 1,
+      "place_hits": 6,
+      "tansho_return_yen": 380,
+      "fukusho_return_yen": 1370,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 4,
+      "place_hits": 7,
+      "tansho_return_yen": 1300,
+      "fukusho_return_yen": 960,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 2920,
+      "fukusho_return_yen": 970,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 420,
+      "fukusho_return_yen": 370,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 650,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-24",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 6,
+      "tansho_return_yen": 630,
+      "fukusho_return_yen": 1350,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 5,
+      "tansho_return_yen": 160,
+      "fukusho_return_yen": 690,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 2690,
+      "fukusho_return_yen": 1590,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 6,
+      "tansho_return_yen": 2030,
+      "fukusho_return_yen": 1910,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 990,
+      "fukusho_return_yen": 830,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-25",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 1230,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 180,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 580,
+      "fukusho_return_yen": 720,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 230,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 4,
+      "place_hits": 5,
+      "tansho_return_yen": 1280,
+      "fukusho_return_yen": 770,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-10-31",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 220,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 560,
+      "fukusho_return_yen": 800,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 680,
+      "fukusho_return_yen": 1620,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 230,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 1,
+      "tansho_return_yen": 250,
+      "fukusho_return_yen": 120,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-01",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 5,
+      "tansho_return_yen": 1080,
+      "fukusho_return_yen": 1520,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 6,
+      "place_hits": 8,
+      "tansho_return_yen": 2110,
+      "fukusho_return_yen": 1310,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 5,
+      "tansho_return_yen": 1680,
+      "fukusho_return_yen": 1720,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 560,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-07",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 600,
+      "fukusho_return_yen": 890,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 5,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 770,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 620,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 7420,
+      "fukusho_return_yen": 2380,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 6,
+      "tansho_return_yen": 930,
+      "fukusho_return_yen": 1220,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-08",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 560,
+      "fukusho_return_yen": 430,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 670,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 1090,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 1910,
+      "fukusho_return_yen": 1800,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 5,
+      "place_hits": 7,
+      "tansho_return_yen": 2860,
+      "fukusho_return_yen": 1470,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-14",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 2,
+      "tansho_return_yen": 520,
+      "fukusho_return_yen": 310,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 6,
+      "tansho_return_yen": 840,
+      "fukusho_return_yen": 960,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 5,
+      "tansho_return_yen": 2010,
+      "fukusho_return_yen": 1100,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 620,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 170,
+      "fukusho_return_yen": 550,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-15",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 6,
+      "tansho_return_yen": 6500,
+      "fukusho_return_yen": 2160,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 5,
+      "place_hits": 6,
+      "tansho_return_yen": 2140,
+      "fukusho_return_yen": 970,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 1100,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 6,
+      "tansho_return_yen": 790,
+      "fukusho_return_yen": 1170,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-21",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 500,
+      "fukusho_return_yen": 700,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 6,
+      "tansho_return_yen": 890,
+      "fukusho_return_yen": 970,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 740,
+      "fukusho_return_yen": 750,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 700,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 610,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-22",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 1430,
+      "fukusho_return_yen": 830,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 850,
+      "fukusho_return_yen": 590,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 560,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 140,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 330,
+      "fukusho_return_yen": 630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-23",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 420,
+      "fukusho_return_yen": 630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 4,
+      "tansho_return_yen": 150,
+      "fukusho_return_yen": 500,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 260,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 4,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 740,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 3,
+      "place_hits": 3,
+      "tansho_return_yen": 1870,
+      "fukusho_return_yen": 690,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-28",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 560,
+      "fukusho_return_yen": 590,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 730,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 8,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 2,
+      "tansho_return_yen": 1990,
+      "fukusho_return_yen": 920,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-29",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 8,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 940,
+      "fukusho_return_yen": 980,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 4,
+      "win_hits": 2,
+      "place_hits": 2,
+      "tansho_return_yen": 630,
+      "fukusho_return_yen": 290,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 460,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 0,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 0,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-11-30",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 4,
+      "win_hits": 0,
+      "place_hits": 1,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 170,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 4,
+      "place_hits": 7,
+      "tansho_return_yen": 1690,
+      "fukusho_return_yen": 1190,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 4,
+      "tansho_return_yen": 860,
+      "fukusho_return_yen": 700,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 1200,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 390,
+      "fukusho_return_yen": 700,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-05",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 530,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 3,
+      "place_hits": 7,
+      "tansho_return_yen": 680,
+      "fukusho_return_yen": 930,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 980,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 1180,
+      "fukusho_return_yen": 1480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 260,
+      "fukusho_return_yen": 540,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-06",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 6,
+      "tansho_return_yen": 440,
+      "fukusho_return_yen": 1190,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 6,
+      "place_hits": 8,
+      "tansho_return_yen": 1850,
+      "fukusho_return_yen": 1360,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 3,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 640,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 3,
+      "tansho_return_yen": 670,
+      "fukusho_return_yen": 1630,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 3,
+      "tansho_return_yen": 720,
+      "fukusho_return_yen": 520,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-12",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 5,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 840,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-13",
+      "mark": "honmei",
+      "symbol": "◎",
+      "label": "本命",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 7,
+      "tansho_return_yen": 500,
+      "fukusho_return_yen": 950,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-13",
+      "mark": "renshita1",
+      "symbol": "△1",
+      "label": "連下1",
+      "races": 12,
+      "win_hits": 0,
+      "place_hits": 2,
+      "tansho_return_yen": 0,
+      "fukusho_return_yen": 480,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-13",
+      "mark": "renshita2",
+      "symbol": "△2",
+      "label": "連下2",
+      "races": 12,
+      "win_hits": 1,
+      "place_hits": 5,
+      "tansho_return_yen": 400,
+      "fukusho_return_yen": 1510,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-13",
+      "mark": "taikou",
+      "symbol": "○",
+      "label": "対抗",
+      "races": 12,
+      "win_hits": 5,
+      "place_hits": 9,
+      "tansho_return_yen": 1660,
+      "fukusho_return_yen": 2060,
+      "source": "walk_forward_backtest"
+    },
+    {
+      "date": "2026-12-13",
+      "mark": "tanana",
+      "symbol": "▲",
+      "label": "単穴",
+      "races": 12,
+      "win_hits": 2,
+      "place_hits": 5,
+      "tansho_return_yen": 850,
+      "fukusho_return_yen": 1060,
+      "source": "walk_forward_backtest"
     }
   ],
   "feature_audit": {

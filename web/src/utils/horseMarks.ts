@@ -1,8 +1,10 @@
 import type { HorsePrediction, RacePrediction } from '../types'
 
 export type HorseMark = '◎' | '○' | '▲' | '△' | '☆' | ''
+export type HorseMarkKey = 'honmei' | 'taikou' | 'tanana' | 'renshita1' | 'renshita2' | 'ana'
 
 export interface HorseMarkEntry {
+  markKey: HorseMarkKey
   mark: HorseMark
   label: string
   className: string
@@ -10,14 +12,17 @@ export interface HorseMarkEntry {
   horseName: string
   frameNum: number | null
   order: number
+  l3BasePlaceProb: number
+  l4FinalPlaceProb: number
+  l4FinalWinProb: number
 }
 
-const BOX5_MARKS: Array<{ mark: HorseMark; label: string; className: string }> = [
-  { mark: '◎', label: '本命', className: 'mark-honmei' },
-  { mark: '○', label: '対抗', className: 'mark-taikou' },
-  { mark: '▲', label: '単穴', className: 'mark-tanana' },
-  { mark: '△', label: '連下1', className: 'mark-renshita' },
-  { mark: '△', label: '連下2', className: 'mark-renshita' },
+const BOX5_MARKS: Array<{ markKey: HorseMarkKey; mark: HorseMark; label: string; className: string }> = [
+  { markKey: 'honmei', mark: '◎', label: '本命', className: 'mark-honmei' },
+  { markKey: 'taikou', mark: '○', label: '対抗', className: 'mark-taikou' },
+  { markKey: 'tanana', mark: '▲', label: '単穴', className: 'mark-tanana' },
+  { markKey: 'renshita1', mark: '△', label: '連下1', className: 'mark-renshita' },
+  { markKey: 'renshita2', mark: '△', label: '連下2', className: 'mark-renshita' },
 ]
 
 function rankScore(h: HorsePrediction): number {
@@ -73,6 +78,7 @@ export function computeRaceMarks(race: RacePrediction): {
   top5.forEach((h, idx) => {
     const spec = BOX5_MARKS[idx]
     const entry: HorseMarkEntry = {
+      markKey: spec.markKey,
       mark: spec.mark,
       label: spec.label,
       className: spec.className,
@@ -80,6 +86,9 @@ export function computeRaceMarks(race: RacePrediction): {
       horseName: h.horse_name,
       frameNum: h.frame_num,
       order: idx,
+      l3BasePlaceProb: h.l3_base_place_prob,
+      l4FinalPlaceProb: h.l4_final_place_prob,
+      l4FinalWinProb: h.l4_final_win_prob,
     }
     byHorseNum.set(h.horse_num, entry)
     summaryList.push(entry)
@@ -103,6 +112,7 @@ export function computeRaceMarks(race: RacePrediction): {
     const h = horseMap.get(hn)
     if (!h) continue
     const entry: HorseMarkEntry = {
+      markKey: 'ana',
       mark: '☆',
       label: '穴',
       className: 'mark-ana',
@@ -110,6 +120,9 @@ export function computeRaceMarks(race: RacePrediction): {
       horseName: h.horse_name,
       frameNum: h.frame_num,
       order: upsetOrder++,
+      l3BasePlaceProb: h.l3_base_place_prob,
+      l4FinalPlaceProb: h.l4_final_place_prob,
+      l4FinalWinProb: h.l4_final_win_prob,
     }
     byHorseNum.set(hn, entry)
     summaryList.push(entry)

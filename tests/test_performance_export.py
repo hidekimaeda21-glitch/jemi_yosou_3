@@ -796,3 +796,175 @@ def test_optimal_bets_overlap_preserves_quant_ev_settlement(tmp_path: Path) -> N
     up = rec_map[("2026-12-20", "upset_overlay")]
     assert up["buy_races"] == 1 and up["hit_races"] == 1
     assert up["stake_yen"] == 200 and up["return_yen"] == 1800
+
+
+def test_oos_mark_accuracy_computation() -> None:
+    import pandas as pd
+
+    from jemi_yosou.backtest.walk_forward import _compute_mark_accuracy_from_oos
+
+    oos_df = pd.DataFrame(
+        [
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 1, "target_win": 0, "target_place": 1},
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 2, "target_win": 1, "target_place": 1},
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 3, "target_win": 0, "target_place": 0},
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 4, "target_win": 0, "target_place": 1},
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 5, "target_win": 0, "target_place": 0},
+            {"race_id": "R1", "race_date": "2026-12-05", "horse_num": 6, "target_win": 0, "target_place": 0},
+        ]
+    )
+    # 印順序（L3基礎複勝降順・同値馬番昇順）: ◎2 -> ○4 -> ▲1 -> △1:5 -> △2:3
+    l3_place = {"R1": {2: 0.60, 4: 0.50, 1: 0.40, 5: 0.30, 3: 0.30, 6: 0.10}}
+    payouts = {
+        "R1": {
+            "tansho": {"2": 320},
+            "fukusho": {"2": 140, "4": 250, "1": 180},
+        }
+    }
+    acc, daily = _compute_mark_accuracy_from_oos(oos_df, payouts, l3_place)
+    by_key = {row["key"]: row for row in acc}
+
+    assert by_key["honmei"]["win_hits"] == 1
+    assert by_key["honmei"]["place_hits"] == 1
+    assert by_key["honmei"]["win_rate"] == 1.0
+    assert by_key["honmei"]["place_rate"] == 1.0
+    assert by_key["honmei"]["tansho_roi_pct"] == 320.0
+    assert by_key["honmei"]["fukusho_roi_pct"] == 140.0
+
+    assert by_key["taikou"]["place_hits"] == 1 and by_key["taikou"]["fukusho_roi_pct"] == 250.0
+    assert by_key["tanana"]["place_hits"] == 1 and by_key["tanana"]["fukusho_roi_pct"] == 180.0
+    assert by_key["renshita1"]["place_hits"] == 0 and by_key["renshita1"]["fukusho_roi_pct"] == 0.0
+    assert by_key["renshita2"]["place_hits"] == 0 and by_key["renshita2"]["fukusho_roi_pct"] == 0.0
+    assert len(daily) == 5
+    assert all(d["source"] == "walk_forward_backtest" for d in daily)
+
+
+def test_mark_accuracy_settlement_small_field_scratch_and_live_override(tmp_path: Path) -> None:
+    from jemi_yosou.export.performance_exporter import _extract_race_marks
+
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True)
+
+    # backtest_report.json に同日(2026-12-20)のWF印レコードを入れても本番確定結果が優先されること
+    (docs_dir / "backtest_report.json").write_text(
+        json.dumps(
+            {
+                "strategy_matrix": [],
+                "mark_daily_records": [
+                    {
+                        "date": "2026-12-20",
+                        "mark": "honmei",
+                        "symbol": "◎",
+                        "label": "本命",
+                        "races": 9,
+                        "win_hits": 0,
+                        "place_hits": 0,
+                        "tansho_return_yen": 0,
+                        "fukusho_return_yen": 0,
+                    },
+                    {
+                        "date": "2026-12-05",
+                        "mark": "honmei",
+                        "symbol": "◎",
+                        "label": "本命",
+                        "races": 10,
+                        "win_hits": 3,
+                        "place_hits": 6,
+                        "tansho_return_yen": 900,
+                        "fukusho_return_yen": 850,
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # 8頭立てのうち1頭が取消 -> 有効出走7頭のため JRA 複勝圏は 2着内
+    repo = DatabaseRepository(tmp_path / "marks.db")
+    with repo.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO races (
+                race_id, race_date, venue_code, venue_name, race_num, race_name,
+                surface, distance, field_size, is_finished, updated_at
+            ) VALUES (
+                '202606050610', '2026-12-20', '06', '中山', 10, '少頭数テスト',
+                'turf', 2000, 8, 1, '2026-12-20T10:00:00Z'
+            );
+            """
+        )
+        entries = [
+            (1, 1, ""),
+            (2, 2, ""),
+            (3, 3, ""),  # 7頭有効なので3着は複勝圏外
+            (4, 4, ""),
+            (5, 5, ""),
+            (6, None, "取消"),  # ☆馬が取消 -> 分母から除外
+            (7, 6, ""),
+            (8, 7, ""),
+        ]
+        for hn, fp, fs in entries:
+            conn.execute(
+                """
+                INSERT INTO race_entries (
+                    race_id, horse_id, frame_num, horse_num, horse_name, finish_pos, finish_status, updated_at
+                ) VALUES (?, ?, 1, ?, ?, ?, ?, '2026-12-20T10:00:00Z');
+                """,
+                ("202606050610", f"H{hn}", hn, f"馬{hn}", fp, fs),
+            )
+        conn.execute(
+            """
+            INSERT INTO payouts (race_id, bet_type, combination, payout_yen, popularity, updated_at)
+            VALUES
+                ('202606050610', 'tansho', '1', 210, 1, '2026-12-20T10:00:00Z'),
+                ('202606050610', 'fukusho', '1', 120, 1, '2026-12-20T10:00:00Z'),
+                ('202606050610', 'fukusho', '2', 190, 2, '2026-12-20T10:00:00Z');
+            """
+        )
+
+    race_doc = {
+        "race_id": "202606050610",
+        "race_date": "2026-12-20",
+        "wide_nagashi3_bet": {"axis_horse_num": 1, "partner_horse_nums": [2, 3, 4]},
+        "box_numbers": [1, 2, 3, 4, 5],
+        "upset_candidates": [{"horse_num": 6}, {"horse_num": 7}],
+        "horses": [
+            {"horse_num": i, "l4_final_win_prob": 0.25 - i * 0.02, "l4_final_place_prob": 0.55 - i * 0.04}
+            for i in range(1, 9)
+        ],
+    }
+    extracted = _extract_race_marks(race_doc)
+    assert [(k, hn) for k, _s, _l, hn in extracted] == [
+        ("honmei", 1),
+        ("taikou", 2),
+        ("tanana", 3),
+        ("renshita1", 4),
+        ("renshita2", 5),
+        ("ana", 6),
+        ("ana", 7),
+    ]
+
+    (docs_dir / "predictions.json").write_text(
+        json.dumps({"is_production_prediction": True, "races": [race_doc]}),
+        encoding="utf-8",
+    )
+    export_performance_history(docs_dir=docs_dir, repo=repo)
+    perf = json.loads((docs_dir / "performance_history.json").read_text(encoding="utf-8"))
+    assert len(perf["mark_specs"]) == 6
+
+    m_map = {(r["date"], r["mark"]): r for r in perf["mark_daily_records"]}
+    # 過去WFは保持
+    assert m_map[("2026-12-05", "honmei")]["source"] == "walk_forward_backtest"
+    assert m_map[("2026-12-05", "honmei")]["races"] == 10
+    # 同日は本番確定結果が優先
+    h = m_map[("2026-12-20", "honmei")]
+    assert h["source"] == "settled_live_prediction"
+    assert h["races"] == 1 and h["win_hits"] == 1 and h["place_hits"] == 1
+    assert h["tansho_return_yen"] == 210 and h["fukusho_return_yen"] == 120
+    # 7頭有効のため3着(馬3)は複勝圏外
+    assert m_map[("2026-12-20", "taikou")]["place_hits"] == 1
+    assert m_map[("2026-12-20", "tanana")]["place_hits"] == 0
+    # ☆馬6は取消のため除外され、☆は馬7の1頭のみカウント
+    assert m_map[("2026-12-20", "ana")]["races"] == 1
+    assert m_map[("2026-12-20", "ana")]["place_hits"] == 0
+

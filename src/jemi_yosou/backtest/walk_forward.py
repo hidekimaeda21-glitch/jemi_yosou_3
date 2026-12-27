@@ -36,6 +36,7 @@ from jemi_yosou.strategy.bet_optimizer import (
     StrategyConfigParams,
     build_pair_ev_decision,
     build_sanrenpuku_box5_decision,
+    build_sanrenpuku_form12_decision,
     build_sanrenpuku_formation_ev_decision,
     build_tansho_ev_decision,
     build_wide_nagashi3_decision,
@@ -219,6 +220,109 @@ def _load_payouts_and_odds(
                 bt_dict[combo] = float(r["odds"])
 
     return payouts_map, odds_map
+
+
+_OOS_MARK_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("honmei", "◎", "本命"),
+    ("taikou", "○", "対抗"),
+    ("tanana", "▲", "単穴"),
+    ("renshita1", "△1", "連下1"),
+    ("renshita2", "△2", "連下2"),
+)
+
+
+def _compute_mark_accuracy_from_oos(
+    oos_df: pd.DataFrame,
+    payouts_map: dict[str, dict[str, dict[str, int]]],
+    l3_place_by_race: dict[str, dict[int, float]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """OOS全レースについて本番印順序（L3基礎複勝率降順・同値は馬番昇順）の上位5頭を集計し、
+    印別の累計サマリー（mark_accuracy）と日別レコード（mark_daily_records）を返す。
+    """
+    totals: dict[str, dict[str, int]] = {
+        key: {"races": 0, "win_hits": 0, "place_hits": 0, "tansho_return_yen": 0, "fukusho_return_yen": 0}
+        for key, _sym, _lbl in _OOS_MARK_SPECS
+    }
+    daily: dict[tuple[str, str], dict[str, int]] = {}
+    label_map = {key: (sym, lbl) for key, sym, lbl in _OOS_MARK_SPECS}
+
+    for rid_raw, grp in oos_df.groupby("race_id", sort=False):
+        rid = str(rid_raw)
+        r_date = str(grp["race_date"].iloc[0])
+        place_scores = l3_place_by_race.get(rid, {})
+        row_by_hnum: dict[int, tuple[int, int]] = {}
+        for row in grp[["horse_num", "target_win", "target_place"]].itertuples(index=False):
+            hn = int(row.horse_num)
+            row_by_hnum[hn] = (int(row.target_win), int(row.target_place))
+
+        scored = sorted(
+            [(hn, float(place_scores.get(hn, 0.0))) for hn in row_by_hnum],
+            key=lambda x: (-x[1], x[0]),
+        )
+        race_pay = payouts_map.get(rid, {})
+        tansho_pay = race_pay.get("tansho", {})
+        fukusho_pay = race_pay.get("fukusho", {})
+
+        for (mark_key, _sym, _lbl), (hn, _prob) in zip(_OOS_MARK_SPECS, scored[:5]):
+            t_win, t_plc = row_by_hnum[hn]
+            tp = int(tansho_pay.get(str(hn), 0))
+            fp = int(fukusho_pay.get(str(hn), 0))
+
+            tot = totals[mark_key]
+            tot["races"] += 1
+            tot["win_hits"] += t_win
+            tot["place_hits"] += t_plc
+            tot["tansho_return_yen"] += tp
+            tot["fukusho_return_yen"] += fp
+
+            dk = (r_date, mark_key)
+            drec = daily.setdefault(
+                dk,
+                {"races": 0, "win_hits": 0, "place_hits": 0, "tansho_return_yen": 0, "fukusho_return_yen": 0},
+            )
+            drec["races"] += 1
+            drec["win_hits"] += t_win
+            drec["place_hits"] += t_plc
+            drec["tansho_return_yen"] += tp
+            drec["fukusho_return_yen"] += fp
+
+    mark_accuracy: list[dict[str, Any]] = []
+    for mark_key, sym, lbl in _OOS_MARK_SPECS:
+        tot = totals[mark_key]
+        n = tot["races"]
+        stake = n * 100
+        mark_accuracy.append(
+            {
+                "key": mark_key,
+                "symbol": sym,
+                "label": lbl,
+                "races": n,
+                "win_hits": tot["win_hits"],
+                "place_hits": tot["place_hits"],
+                "win_rate": round(tot["win_hits"] / n, 4) if n > 0 else 0.0,
+                "place_rate": round(tot["place_hits"] / n, 4) if n > 0 else 0.0,
+                "tansho_return_yen": tot["tansho_return_yen"],
+                "fukusho_return_yen": tot["fukusho_return_yen"],
+                "tansho_roi_pct": round(tot["tansho_return_yen"] / stake * 100.0, 2) if stake > 0 else 0.0,
+                "fukusho_roi_pct": round(tot["fukusho_return_yen"] / stake * 100.0, 2) if stake > 0 else 0.0,
+            }
+        )
+
+    mark_daily_records: list[dict[str, Any]] = []
+    for (r_date, mark_key) in sorted(daily.keys()):
+        sym, lbl = label_map[mark_key]
+        mark_daily_records.append(
+            {
+                "date": r_date,
+                "mark": mark_key,
+                "symbol": sym,
+                "label": lbl,
+                **daily[(r_date, mark_key)],
+                "source": "walk_forward_backtest",
+            }
+        )
+
+    return mark_accuracy, mark_daily_records
 
 
 def run_walk_forward_backtest(
@@ -575,6 +679,27 @@ def run_walk_forward_backtest(
         for rid in ordered_race_ids
         if rid in all_sim_results
     }
+    dec_form12_all_l4 = {
+        rid: build_sanrenpuku_form12_decision(
+            sim=all_sim_results[rid],
+            sanrenpuku_odds=odds_map.get(rid, {}).get("sanrenpuku", {}),
+            ev_threshold=0.0,
+            strategy_name="sanrenpuku_form12_all_l4_mc",
+        )
+        for rid in ordered_race_ids
+        if rid in all_sim_results
+    }
+    dec_form12_all_l3 = {
+        rid: build_sanrenpuku_form12_decision(
+            sim=all_sim_results[rid],
+            sanrenpuku_odds=odds_map.get(rid, {}).get("sanrenpuku", {}),
+            ev_threshold=0.0,
+            place_probs_override=l3_place_by_race.get(rid),
+            strategy_name="sanrenpuku_form12_all_l3_place",
+        )
+        for rid in ordered_race_ids
+        if rid in all_sim_results
+    }
 
     baseline_comparison = {
         "wide_nagashi3_all_l4_mc": compute_strategy_ledger_metrics(
@@ -588,6 +713,12 @@ def run_walk_forward_backtest(
         ).to_dict(),
         "sanrenpuku_box5_all_l3_place": compute_strategy_ledger_metrics(
             "sanrenpuku_box5_all_l3_place", 0.0, ordered_race_ids, race_date_map, dec_box5_all_l3, payouts_map
+        ).to_dict(),
+        "sanrenpuku_form12_all_l4_mc": compute_strategy_ledger_metrics(
+            "sanrenpuku_form12_all_l4_mc", 0.0, ordered_race_ids, race_date_map, dec_form12_all_l4, payouts_map
+        ).to_dict(),
+        "sanrenpuku_form12_all_l3_place": compute_strategy_ledger_metrics(
+            "sanrenpuku_form12_all_l3_place", 0.0, ordered_race_ids, race_date_map, dec_form12_all_l3, payouts_map
         ).to_dict(),
     }
 
@@ -640,6 +771,28 @@ def run_walk_forward_backtest(
                 ev_threshold=ev_th,
                 place_probs_override=l3_place_by_race.get(rid),
                 strategy_name="sanrenpuku_box5_ev_l3_place",
+            )
+            for rid in ordered_race_ids
+            if rid in all_sim_results
+        }
+        # 2b. 【新方式】3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
+        dec_form12_ev = {
+            rid: build_sanrenpuku_form12_decision(
+                all_sim_results[rid],
+                odds_map.get(rid, {}).get("sanrenpuku", {}),
+                ev_threshold=ev_th,
+                strategy_name="sanrenpuku_form12_ev",
+            )
+            for rid in ordered_race_ids
+            if rid in all_sim_results
+        }
+        dec_form12_ev_l3 = {
+            rid: build_sanrenpuku_form12_decision(
+                all_sim_results[rid],
+                odds_map.get(rid, {}).get("sanrenpuku", {}),
+                ev_threshold=ev_th,
+                place_probs_override=l3_place_by_race.get(rid),
+                strategy_name="sanrenpuku_form12_ev_l3_place",
             )
             for rid in ordered_race_ids
             if rid in all_sim_results
@@ -703,6 +856,8 @@ def run_walk_forward_backtest(
             ("wide_nagashi3_ev", dec_wn3_ev),
             ("sanrenpuku_box5_ev", dec_box5_ev),
             ("sanrenpuku_box5_ev_l3_place", dec_box5_ev_l3),
+            ("sanrenpuku_form12_ev", dec_form12_ev),
+            ("sanrenpuku_form12_ev_l3_place", dec_form12_ev_l3),
             ("tansho_ev", dec_tansho),
             ("umaren_ev", dec_umaren),
             ("wide_ev", dec_wide),
@@ -764,6 +919,13 @@ def run_walk_forward_backtest(
         shap_report["win"] = compute_global_shap_summary(latest_bundle.win_model, latest_train_df, feature_cols)
         shap_report["place"] = compute_global_shap_summary(latest_bundle.place_model, latest_train_df, feature_cols)
 
+    # 5. 予想印別（◎・○・▲・△1・△2）OOS複勝率・回収率サマリー
+    mark_accuracy, mark_daily_records = _compute_mark_accuracy_from_oos(
+        oos_df=oos_df,
+        payouts_map=payouts_map,
+        l3_place_by_race=l3_place_by_race,
+    )
+
     return {
         "schema_version": "3.2",
         "model_version": settings.project_version,
@@ -814,6 +976,8 @@ def run_walk_forward_backtest(
         "probability_evaluation": prob_eval,
         "baseline_comparison": baseline_comparison,
         "strategy_matrix": strategy_matrix,
+        "mark_accuracy": mark_accuracy,
+        "mark_daily_records": mark_daily_records,
         "feature_audit": audit_report.to_dict(),
         "shap_importance": shap_report,
     }
