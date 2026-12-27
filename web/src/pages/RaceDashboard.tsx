@@ -20,14 +20,24 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import type { BetTicket, BacktestReport, PerformanceHistoryDocument, PredictionsDocument, RacePrediction } from '../types'
+import type {
+  BetTicket,
+  BacktestReport,
+  PerformanceHistoryDocument,
+  PredictionsDocument,
+  RaceBetSettlementItem,
+  RacePrediction,
+  RaceResultEntry,
+  RaceResultsDocument,
+} from '../types'
 import { PaceMapSvg } from '../components/PaceMapSvg'
-import { computeRaceMarks } from '../utils/horseMarks'
+import { computeRaceMarks, type HorseMarkEntry } from '../utils/horseMarks'
 
 interface Props {
   data: PredictionsDocument | null
   performance?: PerformanceHistoryDocument | null
   backtest?: BacktestReport | null
+  raceResults?: RaceResultsDocument | null
   onRefreshOdds: () => Promise<void>
   refreshing: boolean
   apiAvailable: boolean
@@ -170,10 +180,36 @@ function isPendingOddsRace(r: RacePrediction): boolean {
   return r.odds_status === 'PENDING_ODDS' || (isWidePendingOdds(r) && isBox5PendingOdds(r))
 }
 
+function formatMarkSymbol(m: HorseMarkEntry): string {
+  if (m.markKey === 'renshita1') return '△1'
+  if (m.markKey === 'renshita2') return '△2'
+  return m.mark
+}
+
+function getSettlementItems(res?: RaceResultEntry | null): RaceBetSettlementItem[] {
+  if (!res?.settlement) return []
+  return [
+    res.settlement.wide_nagashi3,
+    res.settlement.sanrenpuku_box5,
+    res.settlement.sanrenpuku_form12,
+    res.settlement.quant_wide,
+  ].filter(Boolean)
+}
+
+function hasAnyResultHit(res?: RaceResultEntry | null): boolean {
+  if (!res?.is_finished) return false
+  return getSettlementItems(res).some((s) => s.status === 'HIT')
+}
+
+function totalResultReturnYen(res?: RaceResultEntry | null): number {
+  return getSettlementItems(res).reduce((sum, s) => sum + (s.status === 'HIT' ? s.return_yen || 0 : 0), 0)
+}
+
 export const RaceDashboard: React.FC<Props> = ({
   data,
   performance,
   backtest,
+  raceResults,
   onRefreshOdds,
   refreshing,
   apiAvailable,
@@ -586,6 +622,8 @@ export const RaceDashboard: React.FC<Props> = ({
               const maxEvWide = hasEvWide ? Math.max(...evWideTix.map((t) => t.ev || 0)) : 0
               const pending = isPendingOddsRace(r)
               const wn3 = r.wide_nagashi3_bet
+              const rResult = raceResults?.results?.[r.race_id]
+              const isResultHit = hasAnyResultHit(rResult)
               return (
                 <button
                   key={r.race_id}
@@ -614,6 +652,7 @@ export const RaceDashboard: React.FC<Props> = ({
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {isResultHit && <span className="badge badge-result-hit">的中</span>}
                       <span className={`badge badge-rank-${r.rank}`}>Rank {r.rank}</span>
                       {wBuy && <span className="badge badge-wide-buy">ワイドBUY</span>}
                       {bBuy && <span className="badge badge-box5-buy">BOX5 BUY</span>}
@@ -983,6 +1022,260 @@ export const RaceDashboard: React.FC<Props> = ({
                   )
                 })()}
               </div>
+
+              {/* レース結果・的中判定パネル（確定済みレース：予想データとは分離された race_results.json から紐付け） */}
+              {(() => {
+                const selectedResult = raceResults?.results?.[selectedRace.race_id]
+                if (!selectedResult) {
+                  return (
+                    <div className="result-pending-strip" aria-label="レース結果未確定">
+                      <Clock size={12} />
+                      <span>結果未確定（レース確定・結果収集後に着順・払戻・的中判定を表示します）</span>
+                    </div>
+                  )
+                }
+
+                if (selectedResult.race_status === 'CANCELED') {
+                  return (
+                    <div className="race-result-panel is-canceled" aria-label="開催中止">
+                      <div className="race-result-header" style={{ marginBottom: 0 }}>
+                        <div className="race-result-title">
+                          <span>レース結果・的中判定</span>
+                          <span className="badge badge-result-refund">開催中止</span>
+                        </div>
+                        <span className="section-sub">開催中止のため購入チケットは返還対象です。</span>
+                      </div>
+                    </div>
+                  )
+                }
+
+                if (!selectedResult.is_finished) {
+                  return (
+                    <div className="result-pending-strip" aria-label="レース結果未確定">
+                      <Clock size={12} />
+                      <span>結果未確定（レース確定・結果収集後に着順・払戻・的中判定を表示します）</span>
+                    </div>
+                  )
+                }
+
+                const anyHit = hasAnyResultHit(selectedResult)
+                const totalReturn = totalResultReturnYen(selectedResult)
+                const scratched = selectedResult.scratched_horse_nums || []
+                const settlementRows: Array<{ key: string; label: string; item: RaceBetSettlementItem }> = [
+                  {
+                    key: 'wide_nagashi3',
+                    label: 'メイン① ワイド◎軸流し3点',
+                    item: selectedResult.settlement.wide_nagashi3,
+                  },
+                  {
+                    key: 'sanrenpuku_box5',
+                    label: 'メイン② 3連複5頭BOX',
+                    item: selectedResult.settlement.sanrenpuku_box5,
+                  },
+                  {
+                    key: 'sanrenpuku_form12',
+                    label: '新方式 3連複7頭12点F',
+                    item: selectedResult.settlement.sanrenpuku_form12,
+                  },
+                  {
+                    key: 'quant_wide',
+                    label: '★通常定量EV厳選（ワイド）',
+                    item: selectedResult.settlement.quant_wide,
+                  },
+                ]
+                const payoutGroups: Array<{
+                  key: 'tansho' | 'fukusho' | 'wide' | 'sanrenpuku'
+                  label: string
+                }> = [
+                  { key: 'tansho', label: '単勝' },
+                  { key: 'fukusho', label: '複勝' },
+                  { key: 'wide', label: 'ワイド' },
+                  { key: 'sanrenpuku', label: '3連複' },
+                ]
+
+                return (
+                  <div
+                    className={`race-result-panel ${anyHit ? 'has-hit' : ''}`}
+                    aria-label="レース結果・的中判定"
+                  >
+                    <div className="race-result-header">
+                      <div className="race-result-title">
+                        <span>レース結果・的中判定</span>
+                        <span className="badge badge-result-finished">確定</span>
+                        {anyHit && (
+                          <span className="badge badge-result-hit-gold mono">
+                            的中 払戻 {totalReturn.toLocaleString()}円
+                          </span>
+                        )}
+                      </div>
+                      {scratched.length > 0 && (
+                        <span className="badge badge-result-refund mono">
+                          取消/除外: {scratched.join(', ')}番
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 1. 確定着順（1着〜3着・同着対応） */}
+                    <div className="race-result-section-label">確定着順（1着〜3着・予想印照合）</div>
+                    {selectedResult.top3 && selectedResult.top3.length > 0 ? (
+                      <div className="result-top3-wrap">
+                        <table className="result-top3-table">
+                          <thead>
+                            <tr>
+                              <th>着順</th>
+                              <th>予想印</th>
+                              <th>馬番</th>
+                              <th>馬名</th>
+                              <th>人気・単勝オッズ</th>
+                              <th>着差</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {selectedResult.top3.map((row) => {
+                              const mk = raceMarks?.byHorseNum.get(row.horse_num)
+                              const posClass =
+                                row.finish_pos === 1
+                                  ? 'pos-badge-1'
+                                  : row.finish_pos === 2
+                                    ? 'pos-badge-2'
+                                    : 'pos-badge-3'
+                              return (
+                                <tr key={`${row.finish_pos}-${row.horse_num}`}>
+                                  <td>
+                                    <span className={`pos-badge ${posClass} mono`}>{row.finish_pos}着</span>
+                                  </td>
+                                  <td>
+                                    {mk ? (
+                                      <span className={`mark-badge ${mk.className}`} title={mk.label}>
+                                        {formatMarkSymbol(mk)}
+                                      </span>
+                                    ) : (
+                                      <span style={{ color: 'var(--text-secondary)' }}>－</span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <span className={`waku-badge waku-${row.frame_num || 'default'}`}>
+                                      {row.horse_num}
+                                    </span>
+                                  </td>
+                                  <td style={{ fontWeight: 700 }}>{row.horse_name}</td>
+                                  <td className="mono">
+                                    {row.popularity != null ? `${row.popularity}人気` : '-'}
+                                    {row.win_odds != null ? ` / ${row.win_odds.toFixed(1)}倍` : ''}
+                                  </td>
+                                  <td className="mono">{row.margin || (row.finish_pos === 1 ? '-' : '')}</td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="section-sub">確定着順データが未登録です。</div>
+                    )}
+
+                    {/* 2. JRA公式払戻金 */}
+                    <div className="race-result-section-label">JRA公式払戻金（100円あたり）</div>
+                    <div className="result-payouts-grid">
+                      {payoutGroups.map((pg) => {
+                        const items = selectedResult.payouts?.[pg.key] || []
+                        return (
+                          <div key={pg.key} className="result-payout-box">
+                            <div className="result-payout-type">{pg.label}</div>
+                            {items.length > 0 ? (
+                              items.map((it, idx) => (
+                                <div key={`${pg.key}-${it.combination}-${idx}`} className="result-payout-row mono">
+                                  <span className="result-payout-combo">{it.combination}</span>
+                                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                                    <span className="result-payout-yen">{it.payout_yen.toLocaleString()}円</span>
+                                    {it.popularity != null && (
+                                      <span className="result-payout-pop">({it.popularity}人気)</span>
+                                    )}
+                                  </span>
+                                </div>
+                              ))
+                            ) : (
+                              <span className="section-sub">データなし</span>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* 3. 買い目別の的中・収支サマリー */}
+                    <div className="race-result-section-label">買い目別 的中・収支サマリー</div>
+                    <div className="result-settlement-grid">
+                      {settlementRows.map(({ key, label, item }) => {
+                        const st = item?.status || 'SKIP'
+                        const cardCls =
+                          st === 'HIT'
+                            ? 'is-hit'
+                            : st === 'MISS'
+                              ? 'is-miss'
+                              : st === 'REFUND'
+                                ? 'is-refund'
+                                : 'is-skip'
+                        const badgeCls =
+                          st === 'HIT'
+                            ? 'badge-result-hit'
+                            : st === 'MISS'
+                              ? 'badge-result-miss'
+                              : st === 'REFUND'
+                                ? 'badge-result-refund'
+                                : 'badge-skip'
+                        const badgeTxt =
+                          st === 'HIT'
+                            ? '的中'
+                            : st === 'MISS'
+                              ? '不的中'
+                              : st === 'REFUND'
+                                ? '返還'
+                                : '見送り (SKIP)'
+                        const profit = item?.profit_yen ?? 0
+                        const profitSign = profit > 0 ? `+${profit.toLocaleString()}` : profit.toLocaleString()
+                        return (
+                          <div key={key} className={`result-settlement-card ${cardCls}`}>
+                            <div className="result-settlement-top">
+                              <span className="result-settlement-name">{label}</span>
+                              <span className={`badge ${badgeCls}`}>{badgeTxt}</span>
+                            </div>
+                            <div className="result-settlement-detail mono">
+                              {st === 'HIT' && (
+                                <>
+                                  <strong style={{ color: 'hsl(152, 72%, 24%)' }}>
+                                    払戻 {item.return_yen.toLocaleString()}円
+                                  </strong>
+                                  <span>
+                                    （投資 {item.stake_yen.toLocaleString()}円 / 収支 {profitSign}円）
+                                  </span>
+                                  {item.hit_combos.length > 0 && (
+                                    <span>的中: {item.hit_combos.join(', ')}</span>
+                                  )}
+                                  {item.refund_yen > 0 && (
+                                    <span>（返還 {item.refund_yen.toLocaleString()}円）</span>
+                                  )}
+                                </>
+                              )}
+                              {st === 'MISS' && (
+                                <>
+                                  <span>払戻 0円（投資 {item.stake_yen.toLocaleString()}円）</span>
+                                  {item.refund_yen > 0 && (
+                                    <span>（返還 {item.refund_yen.toLocaleString()}円）</span>
+                                  )}
+                                </>
+                              )}
+                              {st === 'REFUND' && (
+                                <span>返還 {item.refund_yen.toLocaleString()}円（取消・除外／中止）</span>
+                              )}
+                              {st === 'SKIP' && <span>購入対象外</span>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
 
               {/* 予想印 簡易サマリーライン（◎・○・▲・△・☆）＋ 印別予測/実績複勝率 */}
               {raceMarks && raceMarks.summaryList.length > 0 && (

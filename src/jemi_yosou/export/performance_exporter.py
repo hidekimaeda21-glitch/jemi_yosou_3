@@ -299,17 +299,19 @@ def _is_quant_ticket(ticket: dict[str, Any], expected_strategy: str) -> bool:
     return not ticket.get("is_upset_bet")
 
 
-def _settle_ticket_list(
+def _settle_ticket_list_detailed(
     race_id: str,
     tickets: list[tuple[str, str, int]],
     payout_map: dict[tuple[str, str, str], int],
     scratched_nums: set[int],
     is_race_canceled: bool,
-) -> tuple[int, int, int]:
-    """チケット群 [(bet_type, combo, stake_yen), ...] を精算し (有効投資額, 払戻額, 返還額) を返す。"""
+) -> tuple[int, int, int, list[str]]:
+    """チケット群を精算し (有効投資額, 払戻額, 返還額, 的中組番一覧) を返す。"""
     effective_stake = 0
     payout_return = 0
     refund_yen = 0
+    hit_combos: list[str] = []
+    seen_hits: set[str] = set()
     for bet_type, raw_combo, st in tickets:
         if st <= 0:
             continue
@@ -322,6 +324,23 @@ def _settle_ticket_list(
         pay100 = payout_map.get((race_id, bet_type, combo), 0)
         if pay100 > 0:
             payout_return += int(pay100 * (st // 100))
+            if combo not in seen_hits:
+                seen_hits.add(combo)
+                hit_combos.append(combo)
+    return effective_stake, payout_return, refund_yen, hit_combos
+
+
+def _settle_ticket_list(
+    race_id: str,
+    tickets: list[tuple[str, str, int]],
+    payout_map: dict[tuple[str, str, str], int],
+    scratched_nums: set[int],
+    is_race_canceled: bool,
+) -> tuple[int, int, int]:
+    """チケット群 [(bet_type, combo, stake_yen), ...] を精算し (有効投資額, 払戻額, 返還額) を返す。"""
+    effective_stake, payout_return, refund_yen, _ = _settle_ticket_list_detailed(
+        race_id, tickets, payout_map, scratched_nums, is_race_canceled
+    )
     return effective_stake, payout_return, refund_yen
 
 
@@ -882,6 +901,301 @@ def _resolve_backtest_box5_threshold(bt_data: dict[str, Any]) -> float:
     return 1.10
 
 
+def _empty_bet_settlement(action: str = "SKIP") -> dict[str, Any]:
+    return {
+        "status": "SKIP",
+        "action": action,
+        "stake_yen": 0,
+        "return_yen": 0,
+        "refund_yen": 0,
+        "profit_yen": 0,
+        "tickets_count": 0,
+        "hit_combos": [],
+    }
+
+
+def _build_race_bet_settlement(
+    race: dict[str, Any],
+    race_id: str,
+    payout_map: dict[tuple[str, str, str], int],
+    scratched_nums: set[int],
+    is_race_canceled: bool,
+) -> dict[str, dict[str, Any]]:
+    """1レース分の4区分買い目について、_settle_predictions_all_categories と同一基準で的中判定・収支を算出する。"""
+
+    def _eval(is_buy: bool, items: list[tuple[str, str, int]]) -> dict[str, Any]:
+        if not is_buy or not items:
+            return _empty_bet_settlement("SKIP")
+        eff, ret, ref, hit_combos = _settle_ticket_list_detailed(
+            race_id, items, payout_map, scratched_nums, is_race_canceled
+        )
+        if eff == 0 and ref > 0:
+            status = "REFUND"
+        elif ret > 0:
+            status = "HIT"
+        else:
+            status = "MISS"
+        return {
+            "status": status,
+            "action": "BUY",
+            "stake_yen": eff,
+            "return_yen": ret,
+            "refund_yen": ref,
+            "profit_yen": ret - eff,
+            "tickets_count": len(items),
+            "hit_combos": hit_combos,
+        }
+
+    # 1. 【メイン①】ワイド ◎軸流し3点
+    wn3 = race.get("wide_nagashi3_bet") or {}
+    wn3_buy = wn3.get("type") == "wide_nagashi_3" and wn3.get("action") == "BUY"
+    wn3_items = [
+        ("wide", str(t.get("combination") or ""), int(t.get("stake_yen") or wn3.get("unit_yen") or 300))
+        for t in (wn3.get("tickets") or [])
+    ] if wn3_buy else []
+
+    # 2. 【メイン②】3連複5頭BOX
+    box_nums = [int(x) for x in (race.get("box_numbers") or [])]
+    box_buy = race.get("action") == "BUY" and len(box_nums) == 5
+    box_items = (
+        [("sanrenpuku", f"{a}-{b}-{c}", 100) for a, b, c in combinations(sorted(box_nums), 3)]
+        if box_buy
+        else []
+    )
+
+    # 3. 【新方式】3連複7頭12点フォーメーション
+    f12 = race.get("sanrenpuku_form12_bet") or {}
+    f12_buy = f12.get("type") == "sanrenpuku_form_12" and f12.get("action") == "BUY"
+    f12_items: list[tuple[str, str, int]] = []
+    if f12_buy:
+        f12_tickets = f12.get("tickets") or []
+        if f12_tickets:
+            f12_items = [
+                (
+                    "sanrenpuku",
+                    str(t.get("combination") or ""),
+                    int(t.get("stake_yen") or f12.get("unit_yen") or 100),
+                )
+                for t in f12_tickets
+            ]
+        else:
+            c1 = [int(x) for x in (f12.get("col1") or [])]
+            c2 = [int(x) for x in (f12.get("col2") or [])]
+            c3 = [int(x) for x in (f12.get("col3") or [])]
+            uniq_tris = {tuple(sorted((a, b, c))) for a in c1 for b in c2 for c in c3 if len({a, b, c}) == 3}
+            u_yen = int(f12.get("unit_yen") or 100)
+            f12_items = [("sanrenpuku", f"{x}-{y}-{z}", u_yen) for x, y, z in sorted(uniq_tris)]
+
+    # 4. ★通常定量EV厳選（ワイド）
+    opt_bets = race.get("optimal_bets") or []
+    qw_items = [
+        ("wide", str(t.get("combination") or ""), int(t.get("stake_yen") or 0))
+        for t in opt_bets
+        if t.get("bet_type") == "wide" and _is_quant_ticket(t, "quant_wide")
+    ]
+    qw_buy = bool(qw_items)
+
+    return {
+        "wide_nagashi3": _eval(wn3_buy, wn3_items),
+        "sanrenpuku_box5": _eval(box_buy, box_items),
+        "sanrenpuku_form12": _eval(f12_buy, f12_items),
+        "quant_wide": _eval(qw_buy, qw_items),
+    }
+
+
+def export_race_results(
+    docs_dir: Path,
+    repo: DatabaseRepository,
+    model_version: str = "3.2.0",
+) -> dict[str, Any]:
+    """確定済み・中止レースの結果・公式払戻金・買い目別的中判定を `docs/race_results.json` へ分離出力する。
+
+    ※ 発走済み予想ファイル（docs/predictions.json / docs/history/predictions_*.json）は読み取り専用とし、
+       一切書き換えない。既存の docs/race_results.json に含まれる過去分は非破壊で保持する。
+    """
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    out_path = docs_dir / "race_results.json"
+
+    merged_results: dict[str, dict[str, Any]] = {}
+    if out_path.exists():
+        try:
+            prev = json.loads(out_path.read_text(encoding="utf-8"))
+            if isinstance(prev.get("results"), dict):
+                for rid_k, entry in prev["results"].items():
+                    if isinstance(entry, dict):
+                        merged_results[str(rid_k)] = dict(entry)
+        except Exception:
+            pass
+
+    all_races, _arch_by_date, _ver_by_date = _load_merged_prediction_races_with_meta(
+        docs_dir,
+        default_model_version=model_version,
+    )
+    race_by_id = {str(r["race_id"]): r for r in all_races if r.get("race_id")}
+
+    if race_by_id:
+        race_ids = sorted(race_by_id.keys())
+        placeholders = ",".join("?" for _ in race_ids)
+        race_rows_by_id: dict[str, dict[str, Any]] = {}
+        finished_ids: set[str] = set()
+        canceled_ids: set[str] = set()
+        top3_by_race: dict[str, list[dict[str, Any]]] = {}
+        scratched_by_race: dict[str, set[int]] = {}
+        display_payouts_by_race: dict[str, dict[str, list[dict[str, Any]]]] = {}
+
+        with repo.connect() as conn:
+            for row in conn.execute(
+                f"""
+                SELECT race_id, race_date, venue_name, race_num, race_name, is_finished, race_status
+                FROM races
+                WHERE race_id IN ({placeholders});
+                """,
+                race_ids,
+            ).fetchall():
+                rid_s = str(row["race_id"])
+                is_fin = int(row["is_finished"] or 0) == 1
+                r_status = str(row["race_status"] or ("FINISHED" if is_fin else "UPCOMING"))
+                if not is_fin and r_status != "CANCELED":
+                    continue
+                race_rows_by_id[rid_s] = {
+                    "race_id": rid_s,
+                    "race_date": str(row["race_date"] or ""),
+                    "venue_name": str(row["venue_name"] or ""),
+                    "race_num": int(row["race_num"]) if row["race_num"] is not None else None,
+                    "race_name": str(row["race_name"] or ""),
+                    "is_finished": is_fin,
+                    "race_status": "FINISHED" if is_fin else "CANCELED",
+                }
+                if is_fin:
+                    finished_ids.add(rid_s)
+                else:
+                    canceled_ids.add(rid_s)
+
+            settled_ids = finished_ids | canceled_ids
+            if settled_ids:
+                set_list = sorted(settled_ids)
+                ph_s = ",".join("?" for _ in set_list)
+                for row in conn.execute(
+                    f"""
+                    SELECT race_id, horse_num, frame_num, horse_name, finish_pos, finish_status,
+                           popularity, win_odds, finish_time_sec, margin, last_3f
+                    FROM race_entries
+                    WHERE race_id IN ({ph_s})
+                    ORDER BY race_id ASC, COALESCE(finish_pos, 9999) ASC, horse_num ASC;
+                    """,
+                    set_list,
+                ).fetchall():
+                    rid_s = str(row["race_id"])
+                    hnum = int(row["horse_num"])
+                    f_status = str(row["finish_status"] or "").strip()
+                    if f_status in _REFUND_STATUSES:
+                        scratched_by_race.setdefault(rid_s, set()).add(hnum)
+                    fp = int(row["finish_pos"]) if row["finish_pos"] is not None else None
+                    if rid_s in finished_ids and fp is not None and fp <= 3:
+                        top3_by_race.setdefault(rid_s, []).append(
+                            {
+                                "finish_pos": fp,
+                                "horse_num": hnum,
+                                "frame_num": int(row["frame_num"]) if row["frame_num"] is not None else None,
+                                "horse_name": str(row["horse_name"] or ""),
+                                "popularity": int(row["popularity"]) if row["popularity"] is not None else None,
+                                "win_odds": float(row["win_odds"]) if row["win_odds"] is not None else None,
+                                "finish_time_sec": (
+                                    float(row["finish_time_sec"]) if row["finish_time_sec"] is not None else None
+                                ),
+                                "margin": str(row["margin"]).strip() if row["margin"] is not None else None,
+                                "last_3f": float(row["last_3f"]) if row["last_3f"] is not None else None,
+                            }
+                        )
+
+            if finished_ids:
+                fin_list = sorted(finished_ids)
+                ph_f = ",".join("?" for _ in fin_list)
+                for row in conn.execute(
+                    f"""
+                    SELECT race_id, bet_type, combination, payout_yen, popularity
+                    FROM payouts
+                    WHERE race_id IN ({ph_f})
+                      AND bet_type IN ('tansho', 'fukusho', 'wide', 'sanrenpuku');
+                    """,
+                    fin_list,
+                ).fetchall():
+                    rid_s = str(row["race_id"])
+                    bt_s = str(row["bet_type"])
+                    combo_s = normalize_combination_str(str(row["combination"] or ""))
+                    pop_val = int(row["popularity"]) if row["popularity"] is not None else None
+                    by_bt = display_payouts_by_race.setdefault(
+                        rid_s,
+                        {"tansho": [], "fukusho": [], "wide": [], "sanrenpuku": []},
+                    )
+                    by_bt[bt_s].append(
+                        {
+                            "combination": combo_s,
+                            "payout_yen": int(row["payout_yen"] or 0),
+                            "popularity": pop_val,
+                        }
+                    )
+
+        # 精算照合用 payout_map は performance_history.json と完全に同じローダーで構築する
+        payout_map: dict[tuple[str, str, str], int] = {}
+        if finished_ids:
+            payouts_by_race = repo.load_payouts_for_races(sorted(finished_ids))
+            for rid_s, by_bt in payouts_by_race.items():
+                for bt_s, by_combo in by_bt.items():
+                    for combo_s, pay_y in by_combo.items():
+                        payout_map[(rid_s, bt_s, combo_s)] = int(pay_y)
+
+        for rid_s in sorted(race_rows_by_id.keys()):
+            rmeta = race_rows_by_id[rid_s]
+            pred_race = race_by_id[rid_s]
+            scratched = scratched_by_race.get(rid_s, set())
+            raw_pay = display_payouts_by_race.get(
+                rid_s,
+                {"tansho": [], "fukusho": [], "wide": [], "sanrenpuku": []},
+            )
+            sorted_pay: dict[str, list[dict[str, Any]]] = {}
+            for bt_key in ("tansho", "fukusho", "wide", "sanrenpuku"):
+                sorted_pay[bt_key] = sorted(
+                    raw_pay.get(bt_key, []),
+                    key=lambda x: (x["popularity"] is None, x["popularity"] or 9999, x["combination"]),
+                )
+            settlement = _build_race_bet_settlement(
+                pred_race,
+                rid_s,
+                payout_map,
+                scratched,
+                is_race_canceled=(rmeta["race_status"] == "CANCELED"),
+            )
+            merged_results[rid_s] = {
+                **rmeta,
+                "race_date": rmeta["race_date"] or str(pred_race.get("race_date") or ""),
+                "top3": sorted(
+                    top3_by_race.get(rid_s, []),
+                    key=lambda x: (x["finish_pos"], x["horse_num"]),
+                ),
+                "scratched_horse_nums": sorted(scratched),
+                "payouts": sorted_pay,
+                "settlement": settlement,
+            }
+
+    ordered_results = {rid_k: merged_results[rid_k] for rid_k in sorted(merged_results.keys())}
+    avail_dates = sorted({str(v.get("race_date") or "") for v in ordered_results.values() if v.get("race_date")})
+    payload = {
+        "schema_version": "3.2",
+        "model_version": model_version,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total_races": len(ordered_results),
+        "available_dates": avail_dates,
+        "results": ordered_results,
+    }
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {
+        "output_path": str(out_path),
+        "total_races": len(ordered_results),
+        "available_dates": avail_dates,
+    }
+
+
 def export_performance_history(
     docs_dir: Path,
     repo: Optional[DatabaseRepository] = None,
@@ -1091,6 +1405,18 @@ def export_performance_history(
     }
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 週末予想画面向け：レース別の確定結果・払戻金・的中判定を分離出力（予想ファイルは一切書き換えない）
+    race_results_summary: Optional[dict[str, Any]] = None
+    if repo is not None:
+        try:
+            race_results_summary = export_race_results(
+                docs_dir=docs_dir,
+                repo=repo,
+                model_version=model_version,
+            )
+        except Exception as exc:
+            logger.warning("race_results.json の出力に失敗しました: %s", exc)
+
     # 区分別累計サマリーを計算して呼び出し元（CLI表示等）へ返却
     cat_summary: dict[str, dict[str, int]] = {}
     for rec in ordered_records:
@@ -1103,7 +1429,7 @@ def export_performance_history(
         c["stake_yen"] += int(rec["stake_yen"])
         c["return_yen"] += int(rec.get("return_yen") or 0)
 
-    return {
+    result_summary: dict[str, Any] = {
         "output_path": str(out_path),
         "date_range": payload["date_range"],
         "total_records": len(ordered_records),
@@ -1112,3 +1438,7 @@ def export_performance_history(
         "pending_payout_records": pending_payout_records,
         "category_summary": cat_summary,
     }
+    if race_results_summary is not None:
+        result_summary["race_results_path"] = race_results_summary["output_path"]
+        result_summary["race_results_count"] = race_results_summary["total_races"]
+    return result_summary

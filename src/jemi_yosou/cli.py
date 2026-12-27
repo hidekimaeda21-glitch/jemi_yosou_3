@@ -875,6 +875,11 @@ def settle_performance(
         f"期間={res['date_range']} / 本番精算更新={res['settled_live_count']}区分 "
         f"({', '.join(res['settled_live_dates']) or '未確定'}) -> {res['output_path']}"
     )
+    if res.get("race_results_path"):
+        console.print(
+            f"[bold green]レース結果JSON出力:[/bold green] "
+            f"{res.get('race_results_count', 0)}R -> {res['race_results_path']}"
+        )
 
 
 @app.command("serve")

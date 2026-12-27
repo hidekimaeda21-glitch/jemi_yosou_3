@@ -470,3 +470,64 @@ export interface PerformanceHistoryDocument {
   mark_daily_records?: MarkDailyRecord[];
 }
 
+export interface RaceResultPayoutItem {
+  combination: string;
+  payout_yen: number;
+  popularity?: number | null;
+}
+
+export interface RaceResultTop3Entry {
+  finish_pos: number;
+  horse_num: number;
+  frame_num?: number | null;
+  horse_name: string;
+  popularity?: number | null;
+  win_odds?: number | null;
+  finish_time_sec?: number | null;
+  margin?: string | null;
+  last_3f?: number | null;
+}
+
+export interface RaceBetSettlementItem {
+  status: 'HIT' | 'MISS' | 'REFUND' | 'SKIP';
+  action: 'BUY' | 'SKIP';
+  stake_yen: number;
+  return_yen: number;
+  refund_yen: number;
+  profit_yen: number;
+  tickets_count: number;
+  hit_combos: string[];
+}
+
+export interface RaceResultEntry {
+  race_id: string;
+  race_date: string;
+  venue_name?: string;
+  race_num?: number | null;
+  race_name?: string;
+  is_finished: boolean;
+  race_status: 'FINISHED' | 'CANCELED' | string;
+  top3: RaceResultTop3Entry[];
+  scratched_horse_nums: number[];
+  payouts: {
+    tansho: RaceResultPayoutItem[];
+    fukusho: RaceResultPayoutItem[];
+    wide: RaceResultPayoutItem[];
+    sanrenpuku: RaceResultPayoutItem[];
+  };
+  settlement: {
+    wide_nagashi3: RaceBetSettlementItem;
+    sanrenpuku_box5: RaceBetSettlementItem;
+    sanrenpuku_form12: RaceBetSettlementItem;
+    quant_wide: RaceBetSettlementItem;
+  };
+}
+
+export interface RaceResultsDocument {
+  schema_version: string;
+  model_version?: string;
+  generated_at: string;
+  total_races: number;
+  available_dates: string[];
+  results: Record<string, RaceResultEntry>;
+}

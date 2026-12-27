@@ -1,0 +1,5513 @@
+{
+  "schema_version": "3.2",
+  "model_version": "3.2.0",
+  "generated_at": "2026-12-27T09:57:12.943773+00:00",
+  "total_races": 40,
+  "available_dates": [
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-26",
+    "2026-12-27"
+  ],
+  "results": {
+    "202606050509": {
+      "race_id": "202606050509",
+      "race_date": "2026-12-19",
+      "venue_name": "中山",
+      "race_num": 9,
+      "race_name": "ひいらぎ賞",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 5,
+          "frame_num": 5,
+          "horse_name": "レッドシーカー",
+          "popularity": 2,
+          "win_odds": 3.7,
+          "finish_time_sec": 94.3,
+          "margin": null,
+          "last_3f": 34.6
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "アヴィアトーレ",
+          "popularity": 7,
+          "win_odds": 34.2,
+          "finish_time_sec": 94.6,
+          "margin": "1.3/4",
+          "last_3f": 35.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 7,
+          "frame_num": 7,
+          "horse_name": "サトノフルーク",
+          "popularity": 3,
+          "win_odds": 8.8,
+          "finish_time_sec": 94.6,
+          "margin": "ハナ",
+          "last_3f": 34.9
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "5",
+            "payout_yen": 370,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 340,
+            "popularity": 1
+          },
+          {
+            "combination": "7",
+            "payout_yen": 570,
+            "popularity": 3
+          },
+          {
+            "combination": "1",
+            "payout_yen": 1250,
+            "popularity": 7
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-7",
+            "payout_yen": 510,
+            "popularity": 5
+          },
+          {
+            "combination": "1-5",
+            "payout_yen": 1120,
+            "popularity": 12
+          },
+          {
+            "combination": "1-7",
+            "payout_yen": 1360,
+            "popularity": 15
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-5-7",
+            "payout_yen": 9860,
+            "popularity": 23
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050510": {
+      "race_id": "202606050510",
+      "race_date": "2026-12-19",
+      "venue_name": "中山",
+      "race_num": 10,
+      "race_name": "香取特別",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 7,
+          "frame_num": 7,
+          "horse_name": "タケルムサシ",
+          "popularity": 1,
+          "win_odds": 1.9,
+          "finish_time_sec": 153.4,
+          "margin": null,
+          "last_3f": 39.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "シャローファースト",
+          "popularity": 2,
+          "win_odds": 2.6,
+          "finish_time_sec": 153.4,
+          "margin": "ハナ",
+          "last_3f": 39.1
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 9,
+          "frame_num": 8,
+          "horse_name": "ホークライト",
+          "popularity": 3,
+          "win_odds": 8.3,
+          "finish_time_sec": 153.7,
+          "margin": "2",
+          "last_3f": 39.2
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "7",
+            "payout_yen": 190,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "1",
+            "payout_yen": 110,
+            "popularity": 1
+          },
+          {
+            "combination": "7",
+            "payout_yen": 110,
+            "popularity": 2
+          },
+          {
+            "combination": "9",
+            "payout_yen": 140,
+            "popularity": 3
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-7",
+            "payout_yen": 140,
+            "popularity": 1
+          },
+          {
+            "combination": "7-9",
+            "payout_yen": 270,
+            "popularity": 2
+          },
+          {
+            "combination": "1-9",
+            "payout_yen": 290,
+            "popularity": 3
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-7-9",
+            "payout_yen": 500,
+            "popularity": 1
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050511": {
+      "race_id": "202606050511",
+      "race_date": "2026-12-19",
+      "venue_name": "中山",
+      "race_num": 11,
+      "race_name": "ターコイズS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 12,
+          "frame_num": 6,
+          "horse_name": "ジョイフルニュース",
+          "popularity": 1,
+          "win_odds": 1.9,
+          "finish_time_sec": 92.3,
+          "margin": null,
+          "last_3f": 34.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "ワタシマツワ",
+          "popularity": 11,
+          "win_odds": 49.8,
+          "finish_time_sec": 93.1,
+          "margin": "5",
+          "last_3f": 35.3
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "エリカエクスプレス",
+          "popularity": 2,
+          "win_odds": 5.3,
+          "finish_time_sec": 93.3,
+          "margin": "1.1/4",
+          "last_3f": 35.6
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "12",
+            "payout_yen": 190,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "12",
+            "payout_yen": 110,
+            "popularity": 1
+          },
+          {
+            "combination": "2",
+            "payout_yen": 170,
+            "popularity": 2
+          },
+          {
+            "combination": "15",
+            "payout_yen": 920,
+            "popularity": 14
+          }
+        ],
+        "wide": [
+          {
+            "combination": "2-12",
+            "payout_yen": 300,
+            "popularity": 1
+          },
+          {
+            "combination": "12-15",
+            "payout_yen": 2130,
+            "popularity": 22
+          },
+          {
+            "combination": "2-15",
+            "payout_yen": 3320,
+            "popularity": 36
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-12-15",
+            "payout_yen": 9240,
+            "popularity": 24
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050512": {
+      "race_id": "202606050512",
+      "race_date": "2026-12-19",
+      "venue_name": "中山",
+      "race_num": 12,
+      "race_name": "3歳以上2勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 3,
+          "frame_num": 2,
+          "horse_name": "エコロシード",
+          "popularity": 1,
+          "win_odds": 1.8,
+          "finish_time_sec": 70.4,
+          "margin": null,
+          "last_3f": 37.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 7,
+          "frame_num": 4,
+          "horse_name": "タイセイディアマン",
+          "popularity": 2,
+          "win_odds": 3.5,
+          "finish_time_sec": 70.5,
+          "margin": "クビ",
+          "last_3f": 36.2
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 10,
+          "frame_num": 5,
+          "horse_name": "エンプレスフレーム",
+          "popularity": 14,
+          "win_odds": 280.0,
+          "finish_time_sec": 70.9,
+          "margin": "2.1/2",
+          "last_3f": 36.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "3",
+            "payout_yen": 180,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "7",
+            "payout_yen": 130,
+            "popularity": 1
+          },
+          {
+            "combination": "3",
+            "payout_yen": 140,
+            "popularity": 2
+          },
+          {
+            "combination": "10",
+            "payout_yen": 2160,
+            "popularity": 14
+          }
+        ],
+        "wide": [
+          {
+            "combination": "3-7",
+            "payout_yen": 190,
+            "popularity": 1
+          },
+          {
+            "combination": "3-10",
+            "payout_yen": 3430,
+            "popularity": 32
+          },
+          {
+            "combination": "7-10",
+            "payout_yen": 4200,
+            "popularity": 38
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "3-7-10",
+            "payout_yen": 5890,
+            "popularity": 17
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050609": {
+      "race_id": "202606050609",
+      "race_date": "2026-12-20",
+      "venue_name": "中山",
+      "race_num": 9,
+      "race_name": "チバテレ杯",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 16,
+          "frame_num": 8,
+          "horse_name": "イクシード",
+          "popularity": 1,
+          "win_odds": 2.1,
+          "finish_time_sec": 125.4,
+          "margin": null,
+          "last_3f": 38.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "オモイヲノセテ",
+          "popularity": 6,
+          "win_odds": 16.0,
+          "finish_time_sec": 125.7,
+          "margin": "1.3/4",
+          "last_3f": 38.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 12,
+          "frame_num": 6,
+          "horse_name": "アストリル",
+          "popularity": 2,
+          "win_odds": 5.0,
+          "finish_time_sec": 126.1,
+          "margin": "2",
+          "last_3f": 39.3
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "16",
+            "payout_yen": 210,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "16",
+            "payout_yen": 120,
+            "popularity": 1
+          },
+          {
+            "combination": "12",
+            "payout_yen": 140,
+            "popularity": 2
+          },
+          {
+            "combination": "5",
+            "payout_yen": 270,
+            "popularity": 5
+          }
+        ],
+        "wide": [
+          {
+            "combination": "12-16",
+            "payout_yen": 240,
+            "popularity": 1
+          },
+          {
+            "combination": "5-16",
+            "payout_yen": 680,
+            "popularity": 3
+          },
+          {
+            "combination": "5-12",
+            "payout_yen": 930,
+            "popularity": 10
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-12-16",
+            "payout_yen": 2470,
+            "popularity": 3
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 10,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 500,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -500,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050610": {
+      "race_id": "202606050610",
+      "race_date": "2026-12-20",
+      "venue_name": "中山",
+      "race_num": 10,
+      "race_name": "北総S",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "シーズザスローン",
+          "popularity": 2,
+          "win_odds": 2.9,
+          "finish_time_sec": 110.3,
+          "margin": null,
+          "last_3f": 36.3
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "メディチパワー",
+          "popularity": 1,
+          "win_odds": 2.0,
+          "finish_time_sec": 110.3,
+          "margin": "クビ",
+          "last_3f": 36.6
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 6,
+          "frame_num": 6,
+          "horse_name": "キョウエイフロイデ",
+          "popularity": 4,
+          "win_odds": 11.4,
+          "finish_time_sec": 110.9,
+          "margin": "3.1/2",
+          "last_3f": 36.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "1",
+            "payout_yen": 290,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "3",
+            "payout_yen": 110,
+            "popularity": 1
+          },
+          {
+            "combination": "1",
+            "payout_yen": 120,
+            "popularity": 2
+          },
+          {
+            "combination": "6",
+            "payout_yen": 150,
+            "popularity": 3
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-3",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "3-6",
+            "payout_yen": 260,
+            "popularity": 2
+          },
+          {
+            "combination": "1-6",
+            "payout_yen": 390,
+            "popularity": 5
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-3-6",
+            "payout_yen": 700,
+            "popularity": 2
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 1650,
+          "refund_yen": 0,
+          "profit_yen": 750,
+          "tickets_count": 3,
+          "hit_combos": [
+            "1-6",
+            "1-3"
+          ]
+        },
+        "sanrenpuku_box5": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 700,
+          "refund_yen": 0,
+          "profit_yen": -300,
+          "tickets_count": 10,
+          "hit_combos": [
+            "1-3-6"
+          ]
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050611": {
+      "race_id": "202606050611",
+      "race_date": "2026-12-20",
+      "venue_name": "中山",
+      "race_num": 11,
+      "race_name": "ディセンバーS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 16,
+          "frame_num": 8,
+          "horse_name": "シルトホルン",
+          "popularity": 10,
+          "win_odds": 22.8,
+          "finish_time_sec": 112.0,
+          "margin": null,
+          "last_3f": 37.4
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 7,
+          "frame_num": 4,
+          "horse_name": "ラーンザロープス",
+          "popularity": 7,
+          "win_odds": 10.3,
+          "finish_time_sec": 112.0,
+          "margin": "クビ",
+          "last_3f": 38.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 8,
+          "frame_num": 4,
+          "horse_name": "マイネルケレリウス",
+          "popularity": 9,
+          "win_odds": 17.2,
+          "finish_time_sec": 112.1,
+          "margin": "クビ",
+          "last_3f": 37.3
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "16",
+            "payout_yen": 2280,
+            "popularity": 10
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "7",
+            "payout_yen": 440,
+            "popularity": 8
+          },
+          {
+            "combination": "8",
+            "payout_yen": 500,
+            "popularity": 9
+          },
+          {
+            "combination": "16",
+            "payout_yen": 510,
+            "popularity": 10
+          }
+        ],
+        "wide": [
+          {
+            "combination": "7-8",
+            "payout_yen": 2330,
+            "popularity": 35
+          },
+          {
+            "combination": "7-16",
+            "payout_yen": 3180,
+            "popularity": 46
+          },
+          {
+            "combination": "8-16",
+            "payout_yen": 3880,
+            "popularity": 56
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "7-8-16",
+            "payout_yen": 44610,
+            "popularity": 161
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050612": {
+      "race_id": "202606050612",
+      "race_date": "2026-12-20",
+      "venue_name": "中山",
+      "race_num": 12,
+      "race_name": "3歳以上2勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "ダノンプレサージュ",
+          "popularity": 3,
+          "win_odds": 6.5,
+          "finish_time_sec": 97.4,
+          "margin": null,
+          "last_3f": 37.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 9,
+          "frame_num": 5,
+          "horse_name": "レッドレナート",
+          "popularity": 4,
+          "win_odds": 6.7,
+          "finish_time_sec": 97.8,
+          "margin": "2",
+          "last_3f": 37.9
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "ルールザウェイヴ",
+          "popularity": 2,
+          "win_odds": 4.8,
+          "finish_time_sec": 98.2,
+          "margin": "2.1/2",
+          "last_3f": 38.1
+        }
+      ],
+      "scratched_horse_nums": [
+        2
+      ],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "14",
+            "payout_yen": 650,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "1",
+            "payout_yen": 200,
+            "popularity": 2
+          },
+          {
+            "combination": "9",
+            "payout_yen": 210,
+            "popularity": 3
+          },
+          {
+            "combination": "14",
+            "payout_yen": 240,
+            "popularity": 5
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-9",
+            "payout_yen": 700,
+            "popularity": 5
+          },
+          {
+            "combination": "1-14",
+            "payout_yen": 800,
+            "popularity": 7
+          },
+          {
+            "combination": "9-14",
+            "payout_yen": 860,
+            "popularity": 8
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-9-14",
+            "payout_yen": 4950,
+            "popularity": 8
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 2400,
+          "refund_yen": 0,
+          "profit_yen": 1500,
+          "tickets_count": 3,
+          "hit_combos": [
+            "1-14"
+          ]
+        },
+        "sanrenpuku_box5": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 10,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 600,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -600,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050709": {
+      "race_id": "202606050709",
+      "race_date": "2026-12-26",
+      "venue_name": "中山",
+      "race_num": 9,
+      "race_name": "ベストウィッシュC",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "ゴールドスター",
+          "popularity": 8,
+          "win_odds": 40.1,
+          "finish_time_sec": 70.5,
+          "margin": null,
+          "last_3f": 35.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "スミッコディスコ",
+          "popularity": 7,
+          "win_odds": 12.9,
+          "finish_time_sec": 70.6,
+          "margin": "1/2",
+          "last_3f": 36.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 8,
+          "frame_num": 4,
+          "horse_name": "ガラベイヤ",
+          "popularity": 2,
+          "win_odds": 5.3,
+          "finish_time_sec": 70.6,
+          "margin": "ハナ",
+          "last_3f": 35.9
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "14",
+            "payout_yen": 4010,
+            "popularity": 8
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "8",
+            "payout_yen": 230,
+            "popularity": 3
+          },
+          {
+            "combination": "5",
+            "payout_yen": 460,
+            "popularity": 7
+          },
+          {
+            "combination": "14",
+            "payout_yen": 820,
+            "popularity": 8
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-8",
+            "payout_yen": 1660,
+            "popularity": 20
+          },
+          {
+            "combination": "8-14",
+            "payout_yen": 3100,
+            "popularity": 26
+          },
+          {
+            "combination": "5-14",
+            "payout_yen": 5420,
+            "popularity": 50
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-8-14",
+            "payout_yen": 31240,
+            "popularity": 86
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 16600,
+          "refund_yen": 0,
+          "profit_yen": 15600,
+          "tickets_count": 1,
+          "hit_combos": [
+            "5-8"
+          ]
+        }
+      }
+    },
+    "202606050710": {
+      "race_id": "202606050710",
+      "race_date": "2026-12-26",
+      "venue_name": "中山",
+      "race_num": 10,
+      "race_name": "中山大障害",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 8,
+          "frame_num": 7,
+          "horse_name": "スマイルスルー",
+          "popularity": 3,
+          "win_odds": 7.5,
+          "finish_time_sec": 295.8,
+          "margin": null,
+          "last_3f": 14.4
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 4,
+          "frame_num": 4,
+          "horse_name": "コレクテイニア",
+          "popularity": 4,
+          "win_odds": 15.5,
+          "finish_time_sec": 296.4,
+          "margin": "3.1/2",
+          "last_3f": 14.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "ディナースタ",
+          "popularity": 2,
+          "win_odds": 6.3,
+          "finish_time_sec": 296.5,
+          "margin": "1/2",
+          "last_3f": 14.5
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "8",
+            "payout_yen": 750,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "3",
+            "payout_yen": 320,
+            "popularity": 2
+          },
+          {
+            "combination": "8",
+            "payout_yen": 610,
+            "popularity": 3
+          },
+          {
+            "combination": "4",
+            "payout_yen": 670,
+            "popularity": 4
+          }
+        ],
+        "wide": [
+          {
+            "combination": "3-8",
+            "payout_yen": 480,
+            "popularity": 5
+          },
+          {
+            "combination": "3-4",
+            "payout_yen": 610,
+            "popularity": 7
+          },
+          {
+            "combination": "4-8",
+            "payout_yen": 990,
+            "popularity": 12
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "3-4-8",
+            "payout_yen": 5560,
+            "popularity": 13
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050711": {
+      "race_id": "202606050711",
+      "race_date": "2026-12-26",
+      "venue_name": "中山",
+      "race_num": 11,
+      "race_name": "ホープフルS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "スタースポット",
+          "popularity": 5,
+          "win_odds": 11.6,
+          "finish_time_sec": 122.4,
+          "margin": null,
+          "last_3f": 36.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "アゴルディーノ",
+          "popularity": 7,
+          "win_odds": 32.8,
+          "finish_time_sec": 122.5,
+          "margin": "クビ",
+          "last_3f": 35.2
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "オンユアマークス",
+          "popularity": 2,
+          "win_odds": 4.5,
+          "finish_time_sec": 123.0,
+          "margin": "3.1/2",
+          "last_3f": 35.5
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "11",
+            "payout_yen": 1160,
+            "popularity": 5
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "2",
+            "payout_yen": 230,
+            "popularity": 2
+          },
+          {
+            "combination": "11",
+            "payout_yen": 310,
+            "popularity": 5
+          },
+          {
+            "combination": "13",
+            "payout_yen": 680,
+            "popularity": 8
+          }
+        ],
+        "wide": [
+          {
+            "combination": "2-11",
+            "payout_yen": 840,
+            "popularity": 8
+          },
+          {
+            "combination": "2-13",
+            "payout_yen": 2110,
+            "popularity": 23
+          },
+          {
+            "combination": "11-13",
+            "payout_yen": 2660,
+            "popularity": 32
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-11-13",
+            "payout_yen": 14610,
+            "popularity": 44
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050712": {
+      "race_id": "202606050712",
+      "race_date": "2026-12-26",
+      "venue_name": "中山",
+      "race_num": 12,
+      "race_name": "グレイトフルS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "チャリングクロス",
+          "popularity": 7,
+          "win_odds": 17.4,
+          "finish_time_sec": 156.9,
+          "margin": null,
+          "last_3f": 36.8
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 7,
+          "frame_num": 4,
+          "horse_name": "ビーオンザカバー",
+          "popularity": 12,
+          "win_odds": 72.2,
+          "finish_time_sec": 157.0,
+          "margin": "1",
+          "last_3f": 36.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "バレンタインガール",
+          "popularity": 8,
+          "win_odds": 18.3,
+          "finish_time_sec": 157.3,
+          "margin": "1.3/4",
+          "last_3f": 36.6
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "1",
+            "payout_yen": 1740,
+            "popularity": 7
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "13",
+            "payout_yen": 410,
+            "popularity": 7
+          },
+          {
+            "combination": "1",
+            "payout_yen": 560,
+            "popularity": 8
+          },
+          {
+            "combination": "7",
+            "payout_yen": 1570,
+            "popularity": 13
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-13",
+            "payout_yen": 4500,
+            "popularity": 51
+          },
+          {
+            "combination": "7-13",
+            "payout_yen": 9300,
+            "popularity": 71
+          },
+          {
+            "combination": "1-7",
+            "payout_yen": 12800,
+            "popularity": 81
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-7-13",
+            "payout_yen": 218100,
+            "popularity": 341
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050809": {
+      "race_id": "202606050809",
+      "race_date": "2026-12-27",
+      "venue_name": "中山",
+      "race_num": 9,
+      "race_name": "グッドラックHC",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 8,
+          "frame_num": 5,
+          "horse_name": "イブキ",
+          "popularity": 3,
+          "win_odds": 5.0,
+          "finish_time_sec": 155.6,
+          "margin": null,
+          "last_3f": 35.9
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 12,
+          "frame_num": 7,
+          "horse_name": "ジュンライデン",
+          "popularity": 9,
+          "win_odds": 41.1,
+          "finish_time_sec": 156.0,
+          "margin": "2.1/2",
+          "last_3f": 36.1
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 6,
+          "frame_num": 4,
+          "horse_name": "カレンラップスター",
+          "popularity": 5,
+          "win_odds": 10.7,
+          "finish_time_sec": 156.1,
+          "margin": "1/2",
+          "last_3f": 36.9
+        }
+      ],
+      "scratched_horse_nums": [
+        2
+      ],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "8",
+            "payout_yen": 500,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "8",
+            "payout_yen": 200,
+            "popularity": 3
+          },
+          {
+            "combination": "6",
+            "payout_yen": 310,
+            "popularity": 5
+          },
+          {
+            "combination": "12",
+            "payout_yen": 620,
+            "popularity": 9
+          }
+        ],
+        "wide": [
+          {
+            "combination": "6-8",
+            "payout_yen": 930,
+            "popularity": 11
+          },
+          {
+            "combination": "8-12",
+            "payout_yen": 2010,
+            "popularity": 24
+          },
+          {
+            "combination": "6-12",
+            "payout_yen": 3700,
+            "popularity": 32
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "6-8-12",
+            "payout_yen": 23930,
+            "popularity": 68
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 20100,
+          "refund_yen": 0,
+          "profit_yen": 19100,
+          "tickets_count": 1,
+          "hit_combos": [
+            "8-12"
+          ]
+        }
+      }
+    },
+    "202606050810": {
+      "race_id": "202606050810",
+      "race_date": "2026-12-27",
+      "venue_name": "中山",
+      "race_num": 10,
+      "race_name": "フェアウェルS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 6,
+          "frame_num": 5,
+          "horse_name": "イノセントキャット",
+          "popularity": 2,
+          "win_odds": 3.6,
+          "finish_time_sec": 70.7,
+          "margin": null,
+          "last_3f": 36.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "ハードセルツァー",
+          "popularity": 1,
+          "win_odds": 2.1,
+          "finish_time_sec": 70.7,
+          "margin": "アタマ",
+          "last_3f": 36.7
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 5,
+          "frame_num": 4,
+          "horse_name": "ウィステリアリヴァ",
+          "popularity": 6,
+          "win_odds": 26.1,
+          "finish_time_sec": 70.8,
+          "margin": "1/2",
+          "last_3f": 36.6
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "6",
+            "payout_yen": 360,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "3",
+            "payout_yen": 120,
+            "popularity": 1
+          },
+          {
+            "combination": "6",
+            "payout_yen": 130,
+            "popularity": 2
+          },
+          {
+            "combination": "5",
+            "payout_yen": 350,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "3-6",
+            "payout_yen": 220,
+            "popularity": 1
+          },
+          {
+            "combination": "3-5",
+            "payout_yen": 810,
+            "popularity": 9
+          },
+          {
+            "combination": "5-6",
+            "payout_yen": 1060,
+            "popularity": 12
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "3-5-6",
+            "payout_yen": 2300,
+            "popularity": 5
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 10,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050811": {
+      "race_id": "202606050811",
+      "race_date": "2026-12-27",
+      "venue_name": "中山",
+      "race_num": 11,
+      "race_name": "有馬記念",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "クロワデュノール",
+          "popularity": 1,
+          "win_odds": 4.0,
+          "finish_time_sec": 153.0,
+          "margin": null,
+          "last_3f": 36.7
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "バステール",
+          "popularity": 8,
+          "win_odds": 17.8,
+          "finish_time_sec": 153.0,
+          "margin": "クビ",
+          "last_3f": 36.2
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "ダノンデサイル",
+          "popularity": 2,
+          "win_odds": 5.0,
+          "finish_time_sec": 153.2,
+          "margin": "3/4",
+          "last_3f": 36.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "1",
+            "payout_yen": 400,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "1",
+            "payout_yen": 170,
+            "popularity": 1
+          },
+          {
+            "combination": "2",
+            "payout_yen": 160,
+            "popularity": 2
+          },
+          {
+            "combination": "15",
+            "payout_yen": 320,
+            "popularity": 7
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-2",
+            "payout_yen": 380,
+            "popularity": 1
+          },
+          {
+            "combination": "2-15",
+            "payout_yen": 760,
+            "popularity": 8
+          },
+          {
+            "combination": "1-15",
+            "payout_yen": 1130,
+            "popularity": 17
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-2-15",
+            "payout_yen": 2900,
+            "popularity": 6
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202606050812": {
+      "race_id": "202606050812",
+      "race_date": "2026-12-27",
+      "venue_name": "中山",
+      "race_num": 12,
+      "race_name": "ファイナルS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "アルデトップガン",
+          "popularity": 11,
+          "win_odds": 32.0,
+          "finish_time_sec": 96.3,
+          "margin": null,
+          "last_3f": 35.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "インパクトシー",
+          "popularity": 1,
+          "win_odds": 3.6,
+          "finish_time_sec": 96.4,
+          "margin": "クビ",
+          "last_3f": 35.3
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "クールデイトナ",
+          "popularity": 5,
+          "win_odds": 11.2,
+          "finish_time_sec": 96.5,
+          "margin": "1/2",
+          "last_3f": 35.4
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "15",
+            "payout_yen": 3200,
+            "popularity": 11
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "13",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "11",
+            "payout_yen": 380,
+            "popularity": 6
+          },
+          {
+            "combination": "15",
+            "payout_yen": 600,
+            "popularity": 10
+          }
+        ],
+        "wide": [
+          {
+            "combination": "11-13",
+            "payout_yen": 830,
+            "popularity": 6
+          },
+          {
+            "combination": "13-15",
+            "payout_yen": 1500,
+            "popularity": 16
+          },
+          {
+            "combination": "11-15",
+            "payout_yen": 3930,
+            "popularity": 44
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "11-13-15",
+            "payout_yen": 14010,
+            "popularity": 47
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040509": {
+      "race_id": "202607040509",
+      "race_date": "2026-12-19",
+      "venue_name": "中京",
+      "race_num": 9,
+      "race_name": "クリスマスローズS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 11,
+          "frame_num": 8,
+          "horse_name": "ジャスパートレノ",
+          "popularity": 1,
+          "win_odds": 2.4,
+          "finish_time_sec": 68.8,
+          "margin": null,
+          "last_3f": 34.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 7,
+          "frame_num": 6,
+          "horse_name": "ダイシンドラゴン",
+          "popularity": 3,
+          "win_odds": 4.5,
+          "finish_time_sec": 69.0,
+          "margin": "1.1/4",
+          "last_3f": 33.8
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "タイフーンナイン",
+          "popularity": 6,
+          "win_odds": 21.0,
+          "finish_time_sec": 69.4,
+          "margin": "2.1/2",
+          "last_3f": 33.9
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "11",
+            "payout_yen": 240,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "11",
+            "payout_yen": 130,
+            "popularity": 1
+          },
+          {
+            "combination": "7",
+            "payout_yen": 130,
+            "popularity": 2
+          },
+          {
+            "combination": "1",
+            "payout_yen": 300,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "7-11",
+            "payout_yen": 230,
+            "popularity": 1
+          },
+          {
+            "combination": "1-11",
+            "payout_yen": 750,
+            "popularity": 10
+          },
+          {
+            "combination": "1-7",
+            "payout_yen": 820,
+            "popularity": 11
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-7-11",
+            "payout_yen": 2520,
+            "popularity": 7
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040510": {
+      "race_id": "202607040510",
+      "race_date": "2026-12-19",
+      "venue_name": "中京",
+      "race_num": 10,
+      "race_name": "ヤングJSFR中京第2戦",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "ピコテンダー",
+          "popularity": 2,
+          "win_odds": 3.9,
+          "finish_time_sec": 84.3,
+          "margin": null,
+          "last_3f": 36.2
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 16,
+          "frame_num": 8,
+          "horse_name": "ダイシンリンク",
+          "popularity": 1,
+          "win_odds": 2.9,
+          "finish_time_sec": 85.2,
+          "margin": "5",
+          "last_3f": 37.6
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "サンコンクエスト",
+          "popularity": 11,
+          "win_odds": 36.1,
+          "finish_time_sec": 85.3,
+          "margin": "3/4",
+          "last_3f": 36.5
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "5",
+            "payout_yen": 390,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 150,
+            "popularity": 1
+          },
+          {
+            "combination": "16",
+            "payout_yen": 160,
+            "popularity": 2
+          },
+          {
+            "combination": "1",
+            "payout_yen": 570,
+            "popularity": 10
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-16",
+            "payout_yen": 370,
+            "popularity": 1
+          },
+          {
+            "combination": "1-16",
+            "payout_yen": 1700,
+            "popularity": 21
+          },
+          {
+            "combination": "1-5",
+            "payout_yen": 1760,
+            "popularity": 23
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-5-16",
+            "payout_yen": 6050,
+            "popularity": 20
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040511": {
+      "race_id": "202607040511",
+      "race_date": "2026-12-19",
+      "venue_name": "中京",
+      "race_num": 11,
+      "race_name": "尾頭橋S",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 2,
+          "frame_num": 2,
+          "horse_name": "ミスタージーティー",
+          "popularity": 9,
+          "win_odds": 21.9,
+          "finish_time_sec": 111.0,
+          "margin": null,
+          "last_3f": 36.7
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "アラレタバシル",
+          "popularity": 2,
+          "win_odds": 4.7,
+          "finish_time_sec": 111.9,
+          "margin": "5",
+          "last_3f": 36.9
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 5,
+          "frame_num": 5,
+          "horse_name": "タマモキャリコ",
+          "popularity": 7,
+          "win_odds": 15.9,
+          "finish_time_sec": 111.9,
+          "margin": "クビ",
+          "last_3f": 37.7
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "2",
+            "payout_yen": 2190,
+            "popularity": 9
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "1",
+            "payout_yen": 180,
+            "popularity": 2
+          },
+          {
+            "combination": "5",
+            "payout_yen": 430,
+            "popularity": 7
+          },
+          {
+            "combination": "2",
+            "payout_yen": 680,
+            "popularity": 9
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-5",
+            "payout_yen": 890,
+            "popularity": 8
+          },
+          {
+            "combination": "1-2",
+            "payout_yen": 2130,
+            "popularity": 25
+          },
+          {
+            "combination": "2-5",
+            "payout_yen": 3900,
+            "popularity": 43
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-2-5",
+            "payout_yen": 26120,
+            "popularity": 82
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040512": {
+      "race_id": "202607040512",
+      "race_date": "2026-12-19",
+      "venue_name": "中京",
+      "race_num": 12,
+      "race_name": "3歳以上1勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "フロンティエール",
+          "popularity": 2,
+          "win_odds": 4.8,
+          "finish_time_sec": 81.2,
+          "margin": null,
+          "last_3f": 33.6
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "ベルサ",
+          "popularity": 1,
+          "win_odds": 4.8,
+          "finish_time_sec": 81.3,
+          "margin": "1/2",
+          "last_3f": 34.0
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 7,
+          "frame_num": 4,
+          "horse_name": "ホーリーステップ",
+          "popularity": 7,
+          "win_odds": 11.2,
+          "finish_time_sec": 81.3,
+          "margin": "クビ",
+          "last_3f": 34.4
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "14",
+            "payout_yen": 480,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "11",
+            "payout_yen": 180,
+            "popularity": 1
+          },
+          {
+            "combination": "14",
+            "payout_yen": 200,
+            "popularity": 2
+          },
+          {
+            "combination": "7",
+            "payout_yen": 380,
+            "popularity": 7
+          }
+        ],
+        "wide": [
+          {
+            "combination": "11-14",
+            "payout_yen": 570,
+            "popularity": 1
+          },
+          {
+            "combination": "7-14",
+            "payout_yen": 1170,
+            "popularity": 11
+          },
+          {
+            "combination": "7-11",
+            "payout_yen": 1250,
+            "popularity": 14
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "7-11-14",
+            "payout_yen": 7610,
+            "popularity": 18
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040609": {
+      "race_id": "202607040609",
+      "race_date": "2026-12-20",
+      "venue_name": "中京",
+      "race_num": 9,
+      "race_name": "寒椿賞",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 12,
+          "frame_num": 6,
+          "horse_name": "デザートキャンドル",
+          "popularity": 2,
+          "win_odds": 4.6,
+          "finish_time_sec": 85.1,
+          "margin": null,
+          "last_3f": 37.2
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "ペアスターロード",
+          "popularity": 1,
+          "win_odds": 2.4,
+          "finish_time_sec": 85.1,
+          "margin": "アタマ",
+          "last_3f": 37.6
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "イチネンハナグミ",
+          "popularity": 5,
+          "win_odds": 14.6,
+          "finish_time_sec": 85.3,
+          "margin": "1",
+          "last_3f": 37.9
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "12",
+            "payout_yen": 460,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 120,
+            "popularity": 1
+          },
+          {
+            "combination": "12",
+            "payout_yen": 180,
+            "popularity": 2
+          },
+          {
+            "combination": "11",
+            "payout_yen": 310,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-12",
+            "payout_yen": 320,
+            "popularity": 1
+          },
+          {
+            "combination": "5-11",
+            "payout_yen": 730,
+            "popularity": 6
+          },
+          {
+            "combination": "11-12",
+            "payout_yen": 1320,
+            "popularity": 13
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-11-12",
+            "payout_yen": 4120,
+            "popularity": 7
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040610": {
+      "race_id": "202607040610",
+      "race_date": "2026-12-20",
+      "venue_name": "中京",
+      "race_num": 10,
+      "race_name": "名古屋日刊スポーツ杯",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 6,
+          "frame_num": 4,
+          "horse_name": "メイショウアイル",
+          "popularity": 3,
+          "win_odds": 10.1,
+          "finish_time_sec": 122.5,
+          "margin": null,
+          "last_3f": 34.9
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "ミッキージャンプ",
+          "popularity": 2,
+          "win_odds": 2.6,
+          "finish_time_sec": 122.8,
+          "margin": "1.1/2",
+          "last_3f": 35.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 2,
+          "horse_name": "ハルフロンティア",
+          "popularity": 5,
+          "win_odds": 11.4,
+          "finish_time_sec": 123.0,
+          "margin": "1.1/2",
+          "last_3f": 36.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "6",
+            "payout_yen": 1010,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "3",
+            "payout_yen": 150,
+            "popularity": 2
+          },
+          {
+            "combination": "6",
+            "payout_yen": 240,
+            "popularity": 3
+          },
+          {
+            "combination": "2",
+            "payout_yen": 290,
+            "popularity": 5
+          }
+        ],
+        "wide": [
+          {
+            "combination": "3-6",
+            "payout_yen": 400,
+            "popularity": 2
+          },
+          {
+            "combination": "2-3",
+            "payout_yen": 530,
+            "popularity": 5
+          },
+          {
+            "combination": "2-6",
+            "payout_yen": 1100,
+            "popularity": 13
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-3-6",
+            "payout_yen": 2160,
+            "popularity": 5
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040611": {
+      "race_id": "202607040611",
+      "race_date": "2026-12-20",
+      "venue_name": "中京",
+      "race_num": 11,
+      "race_name": "コールドムーンS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 8,
+          "frame_num": 4,
+          "horse_name": "スマートジュリアス",
+          "popularity": 6,
+          "win_odds": 17.8,
+          "finish_time_sec": 83.7,
+          "margin": null,
+          "last_3f": 36.6
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "ピエマンソン",
+          "popularity": 1,
+          "win_odds": 2.8,
+          "finish_time_sec": 83.7,
+          "margin": "アタマ",
+          "last_3f": 36.0
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 12,
+          "frame_num": 6,
+          "horse_name": "ゲイルライダー",
+          "popularity": 5,
+          "win_odds": 11.5,
+          "finish_time_sec": 83.8,
+          "margin": "3/4",
+          "last_3f": 36.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "8",
+            "payout_yen": 1780,
+            "popularity": 6
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 140,
+            "popularity": 1
+          },
+          {
+            "combination": "12",
+            "payout_yen": 310,
+            "popularity": 5
+          },
+          {
+            "combination": "8",
+            "payout_yen": 380,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-12",
+            "payout_yen": 670,
+            "popularity": 5
+          },
+          {
+            "combination": "5-8",
+            "payout_yen": 950,
+            "popularity": 11
+          },
+          {
+            "combination": "8-12",
+            "payout_yen": 2530,
+            "popularity": 28
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-8-12",
+            "payout_yen": 11920,
+            "popularity": 35
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202607040612": {
+      "race_id": "202607040612",
+      "race_date": "2026-12-20",
+      "venue_name": "中京",
+      "race_num": 12,
+      "race_name": "尾張特別",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "チュウワメロディー",
+          "popularity": 5,
+          "win_odds": 10.2,
+          "finish_time_sec": 82.8,
+          "margin": null,
+          "last_3f": 35.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 16,
+          "frame_num": 8,
+          "horse_name": "ワインクーラー",
+          "popularity": 7,
+          "win_odds": 14.9,
+          "finish_time_sec": 82.9,
+          "margin": "1/2",
+          "last_3f": 35.2
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 18,
+          "frame_num": 8,
+          "horse_name": "ストップザタイム",
+          "popularity": 6,
+          "win_odds": 10.7,
+          "finish_time_sec": 83.0,
+          "margin": "クビ",
+          "last_3f": 35.5
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "14",
+            "payout_yen": 1020,
+            "popularity": 5
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "14",
+            "payout_yen": 300,
+            "popularity": 3
+          },
+          {
+            "combination": "16",
+            "payout_yen": 360,
+            "popularity": 4
+          },
+          {
+            "combination": "18",
+            "payout_yen": 360,
+            "popularity": 5
+          }
+        ],
+        "wide": [
+          {
+            "combination": "14-16",
+            "payout_yen": 1540,
+            "popularity": 13
+          },
+          {
+            "combination": "14-18",
+            "payout_yen": 1640,
+            "popularity": 14
+          },
+          {
+            "combination": "16-18",
+            "payout_yen": 1760,
+            "popularity": 18
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "14-16-18",
+            "payout_yen": 12540,
+            "popularity": 36
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050509": {
+      "race_id": "202609050509",
+      "race_date": "2026-12-19",
+      "venue_name": "阪神",
+      "race_num": 9,
+      "race_name": "ポインセチアS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 8,
+          "frame_num": 6,
+          "horse_name": "エピドゥブレ",
+          "popularity": 1,
+          "win_odds": 3.7,
+          "finish_time_sec": 111.7,
+          "margin": null,
+          "last_3f": 37.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 12,
+          "frame_num": 8,
+          "horse_name": "ユイノリュウギ",
+          "popularity": 6,
+          "win_odds": 10.0,
+          "finish_time_sec": 112.4,
+          "margin": "4",
+          "last_3f": 38.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 7,
+          "frame_num": 6,
+          "horse_name": "エコロヴァルド",
+          "popularity": 10,
+          "win_odds": 26.4,
+          "finish_time_sec": 112.4,
+          "margin": "アタマ",
+          "last_3f": 37.4
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "8",
+            "payout_yen": 370,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "8",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "12",
+            "payout_yen": 250,
+            "popularity": 4
+          },
+          {
+            "combination": "7",
+            "payout_yen": 690,
+            "popularity": 10
+          }
+        ],
+        "wide": [
+          {
+            "combination": "8-12",
+            "payout_yen": 580,
+            "popularity": 3
+          },
+          {
+            "combination": "7-8",
+            "payout_yen": 1180,
+            "popularity": 15
+          },
+          {
+            "combination": "7-12",
+            "payout_yen": 2480,
+            "popularity": 38
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "7-8-12",
+            "payout_yen": 7350,
+            "popularity": 27
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050510": {
+      "race_id": "202609050510",
+      "race_date": "2026-12-19",
+      "venue_name": "阪神",
+      "race_num": 10,
+      "race_name": "境港特別",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "ニュークレド",
+          "popularity": 3,
+          "win_odds": 5.3,
+          "finish_time_sec": 144.3,
+          "margin": null,
+          "last_3f": 34.4
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "メディテラニアン",
+          "popularity": 2,
+          "win_odds": 3.3,
+          "finish_time_sec": 145.0,
+          "margin": "4",
+          "last_3f": 35.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 2,
+          "horse_name": "シホノペルフェット",
+          "popularity": 5,
+          "win_odds": 26.9,
+          "finish_time_sec": 145.2,
+          "margin": "1.1/4",
+          "last_3f": 35.3
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "1",
+            "payout_yen": 530,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "3",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "1",
+            "payout_yen": 230,
+            "popularity": 3
+          },
+          {
+            "combination": "2",
+            "payout_yen": 760,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-3",
+            "payout_yen": 280,
+            "popularity": 3
+          },
+          {
+            "combination": "2-3",
+            "payout_yen": 930,
+            "popularity": 11
+          },
+          {
+            "combination": "1-2",
+            "payout_yen": 1200,
+            "popularity": 13
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-2-3",
+            "payout_yen": 3110,
+            "popularity": 11
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050511": {
+      "race_id": "202609050511",
+      "race_date": "2026-12-19",
+      "venue_name": "阪神",
+      "race_num": 11,
+      "race_name": "タンザナイトS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "ジャスパーディビネ",
+          "popularity": 1,
+          "win_odds": 2.5,
+          "finish_time_sec": 67.6,
+          "margin": null,
+          "last_3f": 34.2
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 16,
+          "frame_num": 8,
+          "horse_name": "アクートゥス",
+          "popularity": 12,
+          "win_odds": 39.7,
+          "finish_time_sec": 68.0,
+          "margin": "2.1/2",
+          "last_3f": 33.7
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 8,
+          "frame_num": 4,
+          "horse_name": "ベイビーキッス",
+          "popularity": 4,
+          "win_odds": 10.3,
+          "finish_time_sec": 68.0,
+          "margin": "アタマ",
+          "last_3f": 34.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "5",
+            "payout_yen": 250,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "8",
+            "payout_yen": 270,
+            "popularity": 3
+          },
+          {
+            "combination": "16",
+            "payout_yen": 670,
+            "popularity": 12
+          }
+        ],
+        "wide": [
+          {
+            "combination": "5-8",
+            "payout_yen": 550,
+            "popularity": 2
+          },
+          {
+            "combination": "5-16",
+            "payout_yen": 1490,
+            "popularity": 15
+          },
+          {
+            "combination": "8-16",
+            "payout_yen": 4060,
+            "popularity": 49
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-8-16",
+            "payout_yen": 16220,
+            "popularity": 48
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050512": {
+      "race_id": "202609050512",
+      "race_date": "2026-12-19",
+      "venue_name": "阪神",
+      "race_num": 12,
+      "race_name": "3歳以上2勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 3,
+          "frame_num": 2,
+          "horse_name": "メランコリニスタ",
+          "popularity": 2,
+          "win_odds": 5.6,
+          "finish_time_sec": 68.3,
+          "margin": null,
+          "last_3f": 34.5
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "マナボニート",
+          "popularity": 3,
+          "win_odds": 6.0,
+          "finish_time_sec": 68.5,
+          "margin": "1.1/2",
+          "last_3f": 34.1
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 6,
+          "frame_num": 3,
+          "horse_name": "グッドピース",
+          "popularity": 4,
+          "win_odds": 7.4,
+          "finish_time_sec": 68.6,
+          "margin": "クビ",
+          "last_3f": 33.9
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "3",
+            "payout_yen": 560,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "6",
+            "payout_yen": 220,
+            "popularity": 2
+          },
+          {
+            "combination": "3",
+            "payout_yen": 250,
+            "popularity": 3
+          },
+          {
+            "combination": "2",
+            "payout_yen": 270,
+            "popularity": 4
+          }
+        ],
+        "wide": [
+          {
+            "combination": "2-3",
+            "payout_yen": 820,
+            "popularity": 6
+          },
+          {
+            "combination": "3-6",
+            "payout_yen": 1090,
+            "popularity": 13
+          },
+          {
+            "combination": "2-6",
+            "payout_yen": 1130,
+            "popularity": 14
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-3-6",
+            "payout_yen": 6650,
+            "popularity": 21
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050609": {
+      "race_id": "202609050609",
+      "race_date": "2026-12-20",
+      "venue_name": "阪神",
+      "race_num": 9,
+      "race_name": "御影S",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 9,
+          "frame_num": 7,
+          "horse_name": "モズカトレア",
+          "popularity": 6,
+          "win_odds": 36.4,
+          "finish_time_sec": 83.0,
+          "margin": null,
+          "last_3f": 35.5
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 4,
+          "frame_num": 4,
+          "horse_name": "ポートデラメール",
+          "popularity": 2,
+          "win_odds": 2.9,
+          "finish_time_sec": 83.2,
+          "margin": "1.1/2",
+          "last_3f": 36.3
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 5,
+          "frame_num": 5,
+          "horse_name": "ニューオーリンズ",
+          "popularity": 1,
+          "win_odds": 2.2,
+          "finish_time_sec": 83.3,
+          "margin": "アタマ",
+          "last_3f": 37.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "9",
+            "payout_yen": 3640,
+            "popularity": 6
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 120,
+            "popularity": 1
+          },
+          {
+            "combination": "4",
+            "payout_yen": 130,
+            "popularity": 2
+          },
+          {
+            "combination": "9",
+            "payout_yen": 450,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "4-5",
+            "payout_yen": 180,
+            "popularity": 1
+          },
+          {
+            "combination": "4-9",
+            "payout_yen": 860,
+            "popularity": 9
+          },
+          {
+            "combination": "5-9",
+            "payout_yen": 930,
+            "popularity": 10
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "4-5-9",
+            "payout_yen": 1590,
+            "popularity": 5
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050610": {
+      "race_id": "202609050610",
+      "race_date": "2026-12-20",
+      "venue_name": "阪神",
+      "race_num": 10,
+      "race_name": "ベテルギウスS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "ショウナンバンライ",
+          "popularity": 1,
+          "win_odds": 2.3,
+          "finish_time_sec": 110.6,
+          "margin": null,
+          "last_3f": 35.9
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "リアライズカミオン",
+          "popularity": 7,
+          "win_odds": 22.8,
+          "finish_time_sec": 110.8,
+          "margin": "1.1/4",
+          "last_3f": 35.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "カナルビーグル",
+          "popularity": 2,
+          "win_odds": 5.5,
+          "finish_time_sec": 111.1,
+          "margin": "2",
+          "last_3f": 36.0
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "15",
+            "payout_yen": 230,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "15",
+            "payout_yen": 160,
+            "popularity": 1
+          },
+          {
+            "combination": "14",
+            "payout_yen": 180,
+            "popularity": 2
+          },
+          {
+            "combination": "13",
+            "payout_yen": 500,
+            "popularity": 8
+          }
+        ],
+        "wide": [
+          {
+            "combination": "14-15",
+            "payout_yen": 330,
+            "popularity": 1
+          },
+          {
+            "combination": "13-15",
+            "payout_yen": 770,
+            "popularity": 6
+          },
+          {
+            "combination": "13-14",
+            "payout_yen": 1410,
+            "popularity": 17
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "13-14-15",
+            "payout_yen": 2990,
+            "popularity": 3
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 10,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050611": {
+      "race_id": "202609050611",
+      "race_date": "2026-12-20",
+      "venue_name": "阪神",
+      "race_num": 11,
+      "race_name": "朝日杯FS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "シェフザーデ",
+          "popularity": 2,
+          "win_odds": 6.2,
+          "finish_time_sec": 93.7,
+          "margin": null,
+          "last_3f": 35.1
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 18,
+          "frame_num": 8,
+          "horse_name": "ディープリメンバー",
+          "popularity": 13,
+          "win_odds": 56.1,
+          "finish_time_sec": 94.0,
+          "margin": "2",
+          "last_3f": 35.0
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 9,
+          "frame_num": 5,
+          "horse_name": "カレンハウ",
+          "popularity": 7,
+          "win_odds": 11.2,
+          "finish_time_sec": 94.0,
+          "margin": "ハナ",
+          "last_3f": 35.3
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "13",
+            "payout_yen": 620,
+            "popularity": 2
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "13",
+            "payout_yen": 240,
+            "popularity": 2
+          },
+          {
+            "combination": "9",
+            "payout_yen": 440,
+            "popularity": 8
+          },
+          {
+            "combination": "18",
+            "payout_yen": 1030,
+            "popularity": 13
+          }
+        ],
+        "wide": [
+          {
+            "combination": "9-13",
+            "payout_yen": 1290,
+            "popularity": 12
+          },
+          {
+            "combination": "13-18",
+            "payout_yen": 4960,
+            "popularity": 54
+          },
+          {
+            "combination": "9-18",
+            "payout_yen": 6250,
+            "popularity": 64
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "9-13-18",
+            "payout_yen": 48090,
+            "popularity": 149
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050612": {
+      "race_id": "202609050612",
+      "race_date": "2026-12-20",
+      "venue_name": "阪神",
+      "race_num": 12,
+      "race_name": "六甲アイランドS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 5,
+          "frame_num": 3,
+          "horse_name": "ホウオウシェリー",
+          "popularity": 10,
+          "win_odds": 36.5,
+          "finish_time_sec": 82.4,
+          "margin": null,
+          "last_3f": 34.8
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 10,
+          "frame_num": 5,
+          "horse_name": "マテンロウサン",
+          "popularity": 9,
+          "win_odds": 30.2,
+          "finish_time_sec": 82.6,
+          "margin": "1.1/4",
+          "last_3f": 34.7
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 2,
+          "frame_num": 1,
+          "horse_name": "ジョヴィアン",
+          "popularity": 7,
+          "win_odds": 11.4,
+          "finish_time_sec": 82.7,
+          "margin": "1",
+          "last_3f": 34.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "5",
+            "payout_yen": 3650,
+            "popularity": 10
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "2",
+            "payout_yen": 420,
+            "popularity": 7
+          },
+          {
+            "combination": "5",
+            "payout_yen": 870,
+            "popularity": 9
+          },
+          {
+            "combination": "10",
+            "payout_yen": 1130,
+            "popularity": 11
+          }
+        ],
+        "wide": [
+          {
+            "combination": "2-5",
+            "payout_yen": 5210,
+            "popularity": 51
+          },
+          {
+            "combination": "2-10",
+            "payout_yen": 5290,
+            "popularity": 52
+          },
+          {
+            "combination": "5-10",
+            "payout_yen": 14270,
+            "popularity": 96
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-5-10",
+            "payout_yen": 135790,
+            "popularity": 300
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050709": {
+      "race_id": "202609050709",
+      "race_date": "2026-12-26",
+      "venue_name": "阪神",
+      "race_num": 9,
+      "race_name": "3歳以上2勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 15,
+          "frame_num": 8,
+          "horse_name": "タイニーワンダー",
+          "popularity": 3,
+          "win_odds": 4.6,
+          "finish_time_sec": 82.9,
+          "margin": null,
+          "last_3f": 36.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 14,
+          "frame_num": 7,
+          "horse_name": "パンサーズ",
+          "popularity": 1,
+          "win_odds": 3.4,
+          "finish_time_sec": 82.9,
+          "margin": "アタマ",
+          "last_3f": 36.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 9,
+          "frame_num": 5,
+          "horse_name": "ジェイエルキャリア",
+          "popularity": 6,
+          "win_odds": 12.1,
+          "finish_time_sec": 83.0,
+          "margin": "3/4",
+          "last_3f": 36.2
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "15",
+            "payout_yen": 460,
+            "popularity": 3
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "14",
+            "payout_yen": 140,
+            "popularity": 1
+          },
+          {
+            "combination": "15",
+            "payout_yen": 170,
+            "popularity": 3
+          },
+          {
+            "combination": "9",
+            "payout_yen": 240,
+            "popularity": 4
+          }
+        ],
+        "wide": [
+          {
+            "combination": "14-15",
+            "payout_yen": 300,
+            "popularity": 2
+          },
+          {
+            "combination": "9-14",
+            "payout_yen": 640,
+            "popularity": 4
+          },
+          {
+            "combination": "9-15",
+            "payout_yen": 1020,
+            "popularity": 10
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "9-14-15",
+            "payout_yen": 2670,
+            "popularity": 4
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050710": {
+      "race_id": "202609050710",
+      "race_date": "2026-12-26",
+      "venue_name": "阪神",
+      "race_num": 10,
+      "race_name": "摩耶S",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 9,
+          "frame_num": 7,
+          "horse_name": "ジャイアンバローズ",
+          "popularity": 1,
+          "win_odds": 3.1,
+          "finish_time_sec": 110.3,
+          "margin": null,
+          "last_3f": 36.8
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 2,
+          "frame_num": 2,
+          "horse_name": "インザモーメント",
+          "popularity": 7,
+          "win_odds": 24.2,
+          "finish_time_sec": 110.3,
+          "margin": "クビ",
+          "last_3f": 37.1
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 3,
+          "frame_num": 3,
+          "horse_name": "メイショウコガシラ",
+          "popularity": 9,
+          "win_odds": 53.9,
+          "finish_time_sec": 110.9,
+          "margin": "3.1/2",
+          "last_3f": 36.6
+        }
+      ],
+      "scratched_horse_nums": [
+        12
+      ],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "9",
+            "payout_yen": 310,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "9",
+            "payout_yen": 150,
+            "popularity": 1
+          },
+          {
+            "combination": "2",
+            "payout_yen": 570,
+            "popularity": 7
+          },
+          {
+            "combination": "3",
+            "payout_yen": 830,
+            "popularity": 9
+          }
+        ],
+        "wide": [
+          {
+            "combination": "2-9",
+            "payout_yen": 1570,
+            "popularity": 18
+          },
+          {
+            "combination": "3-9",
+            "payout_yen": 1810,
+            "popularity": 21
+          },
+          {
+            "combination": "2-3",
+            "payout_yen": 7080,
+            "popularity": 37
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "2-3-9",
+            "payout_yen": 38480,
+            "popularity": 73
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050711": {
+      "race_id": "202609050711",
+      "race_date": "2026-12-26",
+      "venue_name": "阪神",
+      "race_num": 11,
+      "race_name": "阪神C",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 5,
+          "frame_num": 4,
+          "horse_name": "ダイヤモンドノット",
+          "popularity": 1,
+          "win_odds": 2.2,
+          "finish_time_sec": 81.3,
+          "margin": null,
+          "last_3f": 34.2
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 6,
+          "frame_num": 4,
+          "horse_name": "エコロヴァルツ",
+          "popularity": 5,
+          "win_odds": 17.2,
+          "finish_time_sec": 81.3,
+          "margin": "アタマ",
+          "last_3f": 34.4
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "カヴァレリッツォ",
+          "popularity": 2,
+          "win_odds": 4.7,
+          "finish_time_sec": 81.5,
+          "margin": "1",
+          "last_3f": 34.4
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "5",
+            "payout_yen": 220,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "5",
+            "payout_yen": 110,
+            "popularity": 1
+          },
+          {
+            "combination": "1",
+            "payout_yen": 150,
+            "popularity": 2
+          },
+          {
+            "combination": "6",
+            "payout_yen": 360,
+            "popularity": 8
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-5",
+            "payout_yen": 250,
+            "popularity": 1
+          },
+          {
+            "combination": "5-6",
+            "payout_yen": 900,
+            "popularity": 8
+          },
+          {
+            "combination": "1-6",
+            "payout_yen": 1230,
+            "popularity": 15
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-5-6",
+            "payout_yen": 3910,
+            "popularity": 10
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050712": {
+      "race_id": "202609050712",
+      "race_date": "2026-12-26",
+      "venue_name": "阪神",
+      "race_num": 12,
+      "race_name": "3歳以上1勝クラス",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 13,
+          "frame_num": 7,
+          "horse_name": "ピエタンツァ",
+          "popularity": 9,
+          "win_odds": 43.2,
+          "finish_time_sec": 107.5,
+          "margin": null,
+          "last_3f": 33.8
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 11,
+          "frame_num": 6,
+          "horse_name": "マイリトルヒーロー",
+          "popularity": 2,
+          "win_odds": 5.2,
+          "finish_time_sec": 107.5,
+          "margin": "アタマ",
+          "last_3f": 34.1
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 10,
+          "frame_num": 5,
+          "horse_name": "ジーティーメティオ",
+          "popularity": 4,
+          "win_odds": 6.9,
+          "finish_time_sec": 107.6,
+          "margin": "1/2",
+          "last_3f": 34.2
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "13",
+            "payout_yen": 4320,
+            "popularity": 9
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "11",
+            "payout_yen": 210,
+            "popularity": 2
+          },
+          {
+            "combination": "10",
+            "payout_yen": 260,
+            "popularity": 4
+          },
+          {
+            "combination": "13",
+            "payout_yen": 690,
+            "popularity": 9
+          }
+        ],
+        "wide": [
+          {
+            "combination": "10-11",
+            "payout_yen": 750,
+            "popularity": 7
+          },
+          {
+            "combination": "11-13",
+            "payout_yen": 2690,
+            "popularity": 26
+          },
+          {
+            "combination": "10-13",
+            "payout_yen": 4230,
+            "popularity": 34
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "10-11-13",
+            "payout_yen": 18360,
+            "popularity": 57
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050809": {
+      "race_id": "202609050809",
+      "race_date": "2026-12-27",
+      "venue_name": "阪神",
+      "race_num": 9,
+      "race_name": "フォーチュンC",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 10,
+          "frame_num": 6,
+          "horse_name": "サーディンラン",
+          "popularity": 1,
+          "win_odds": 3.8,
+          "finish_time_sec": 93.1,
+          "margin": null,
+          "last_3f": 34.5
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 12,
+          "frame_num": 7,
+          "horse_name": "セルズパワー",
+          "popularity": 12,
+          "win_odds": 45.1,
+          "finish_time_sec": 93.6,
+          "margin": "3",
+          "last_3f": 34.6
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 1,
+          "frame_num": 1,
+          "horse_name": "オーシャントライブ",
+          "popularity": 6,
+          "win_odds": 8.7,
+          "finish_time_sec": 93.6,
+          "margin": "クビ",
+          "last_3f": 34.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "10",
+            "payout_yen": 380,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "10",
+            "payout_yen": 170,
+            "popularity": 1
+          },
+          {
+            "combination": "1",
+            "payout_yen": 260,
+            "popularity": 6
+          },
+          {
+            "combination": "12",
+            "payout_yen": 940,
+            "popularity": 12
+          }
+        ],
+        "wide": [
+          {
+            "combination": "1-10",
+            "payout_yen": 680,
+            "popularity": 4
+          },
+          {
+            "combination": "10-12",
+            "payout_yen": 2690,
+            "popularity": 39
+          },
+          {
+            "combination": "1-12",
+            "payout_yen": 6040,
+            "popularity": 56
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "1-10-12",
+            "payout_yen": 21390,
+            "popularity": 80
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050810": {
+      "race_id": "202609050810",
+      "race_date": "2026-12-27",
+      "venue_name": "阪神",
+      "race_num": 10,
+      "race_name": "サンクフルS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 7,
+          "frame_num": 6,
+          "horse_name": "ゴッドエスパーダ",
+          "popularity": 5,
+          "win_odds": 10.1,
+          "finish_time_sec": 120.5,
+          "margin": null,
+          "last_3f": 35.2
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 9,
+          "frame_num": 7,
+          "horse_name": "パフュームセント",
+          "popularity": 6,
+          "win_odds": 13.6,
+          "finish_time_sec": 120.6,
+          "margin": "1/2",
+          "last_3f": 35.6
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 12,
+          "frame_num": 8,
+          "horse_name": "クルミナーレ",
+          "popularity": 2,
+          "win_odds": 4.0,
+          "finish_time_sec": 120.9,
+          "margin": "1.3/4",
+          "last_3f": 35.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "7",
+            "payout_yen": 1010,
+            "popularity": 5
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "12",
+            "payout_yen": 160,
+            "popularity": 2
+          },
+          {
+            "combination": "9",
+            "payout_yen": 280,
+            "popularity": 5
+          },
+          {
+            "combination": "7",
+            "payout_yen": 320,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "9-12",
+            "payout_yen": 700,
+            "popularity": 10
+          },
+          {
+            "combination": "7-12",
+            "payout_yen": 830,
+            "popularity": 11
+          },
+          {
+            "combination": "7-9",
+            "payout_yen": 1670,
+            "popularity": 21
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "7-9-12",
+            "payout_yen": 7900,
+            "popularity": 29
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050811": {
+      "race_id": "202609050811",
+      "race_date": "2026-12-27",
+      "venue_name": "阪神",
+      "race_num": 11,
+      "race_name": "ギャラクシーS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 7,
+          "frame_num": 4,
+          "horse_name": "スリーピース",
+          "popularity": 13,
+          "win_odds": 65.0,
+          "finish_time_sec": 83.0,
+          "margin": null,
+          "last_3f": 36.4
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 10,
+          "frame_num": 6,
+          "horse_name": "ヨリノレジェンド",
+          "popularity": 1,
+          "win_odds": 3.8,
+          "finish_time_sec": 83.1,
+          "margin": "クビ",
+          "last_3f": 35.8
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 8,
+          "frame_num": 5,
+          "horse_name": "ニシキギミッチー",
+          "popularity": 6,
+          "win_odds": 9.9,
+          "finish_time_sec": 83.4,
+          "margin": "1.3/4",
+          "last_3f": 35.8
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "7",
+            "payout_yen": 6500,
+            "popularity": 13
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "10",
+            "payout_yen": 180,
+            "popularity": 1
+          },
+          {
+            "combination": "8",
+            "payout_yen": 260,
+            "popularity": 4
+          },
+          {
+            "combination": "7",
+            "payout_yen": 1000,
+            "popularity": 13
+          }
+        ],
+        "wide": [
+          {
+            "combination": "8-10",
+            "payout_yen": 1040,
+            "popularity": 11
+          },
+          {
+            "combination": "7-10",
+            "payout_yen": 2110,
+            "popularity": 26
+          },
+          {
+            "combination": "7-8",
+            "payout_yen": 9880,
+            "popularity": 77
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "7-8-10",
+            "payout_yen": 27790,
+            "popularity": 100
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -900,
+          "tickets_count": 3,
+          "hit_combos": []
+        },
+        "sanrenpuku_box5": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 1,
+          "hit_combos": []
+        }
+      }
+    },
+    "202609050812": {
+      "race_id": "202609050812",
+      "race_date": "2026-12-27",
+      "venue_name": "阪神",
+      "race_num": 12,
+      "race_name": "カウントダウンS",
+      "is_finished": true,
+      "race_status": "FINISHED",
+      "top3": [
+        {
+          "finish_pos": 1,
+          "horse_num": 6,
+          "frame_num": 5,
+          "horse_name": "シカゴスティング",
+          "popularity": 1,
+          "win_odds": 2.7,
+          "finish_time_sec": 68.9,
+          "margin": null,
+          "last_3f": 34.0
+        },
+        {
+          "finish_pos": 2,
+          "horse_num": 5,
+          "frame_num": 5,
+          "horse_name": "ジュンヴァンケット",
+          "popularity": 6,
+          "win_odds": 15.6,
+          "finish_time_sec": 69.0,
+          "margin": "1/2",
+          "last_3f": 33.5
+        },
+        {
+          "finish_pos": 3,
+          "horse_num": 9,
+          "frame_num": 7,
+          "horse_name": "ゼロヴィジビリティ",
+          "popularity": 2,
+          "win_odds": 4.1,
+          "finish_time_sec": 69.2,
+          "margin": "1.1/4",
+          "last_3f": 34.2
+        }
+      ],
+      "scratched_horse_nums": [],
+      "payouts": {
+        "tansho": [
+          {
+            "combination": "6",
+            "payout_yen": 270,
+            "popularity": 1
+          }
+        ],
+        "fukusho": [
+          {
+            "combination": "6",
+            "payout_yen": 130,
+            "popularity": 1
+          },
+          {
+            "combination": "9",
+            "payout_yen": 180,
+            "popularity": 3
+          },
+          {
+            "combination": "5",
+            "payout_yen": 290,
+            "popularity": 6
+          }
+        ],
+        "wide": [
+          {
+            "combination": "6-9",
+            "payout_yen": 370,
+            "popularity": 2
+          },
+          {
+            "combination": "5-6",
+            "payout_yen": 760,
+            "popularity": 8
+          },
+          {
+            "combination": "5-9",
+            "payout_yen": 1410,
+            "popularity": 19
+          }
+        ],
+        "sanrenpuku": [
+          {
+            "combination": "5-6-9",
+            "payout_yen": 3640,
+            "popularity": 8
+          }
+        ]
+      },
+      "settlement": {
+        "wide_nagashi3": {
+          "status": "HIT",
+          "action": "BUY",
+          "stake_yen": 900,
+          "return_yen": 1110,
+          "refund_yen": 0,
+          "profit_yen": 210,
+          "tickets_count": 3,
+          "hit_combos": [
+            "6-9"
+          ]
+        },
+        "sanrenpuku_box5": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 10,
+          "hit_combos": []
+        },
+        "sanrenpuku_form12": {
+          "status": "SKIP",
+          "action": "SKIP",
+          "stake_yen": 0,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": 0,
+          "tickets_count": 0,
+          "hit_combos": []
+        },
+        "quant_wide": {
+          "status": "MISS",
+          "action": "BUY",
+          "stake_yen": 1000,
+          "return_yen": 0,
+          "refund_yen": 0,
+          "profit_yen": -1000,
+          "tickets_count": 2,
+          "hit_combos": []
+        }
+      }
+    }
+  }
+}

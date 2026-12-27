@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { BarChart3, CalendarDays, Eye, TrendingUp, Trophy } from 'lucide-react'
-import type { BacktestReport, PerformanceHistoryDocument, PredictionsDocument, Win5Document } from './types'
+import type {
+  BacktestReport,
+  PerformanceHistoryDocument,
+  PredictionsDocument,
+  RaceResultsDocument,
+  Win5Document,
+} from './types'
 import { RaceDashboard } from './pages/RaceDashboard'
 import { Win5Dashboard } from './pages/Win5Dashboard'
 import { PerformanceDashboard } from './pages/PerformanceDashboard'
@@ -29,6 +35,7 @@ export default function App() {
   const [win5, setWin5] = useState<Win5Document | null>(null)
   const [backtest, setBacktest] = useState<BacktestReport | null>(null)
   const [performance, setPerformance] = useState<PerformanceHistoryDocument | null>(null)
+  const [raceResults, setRaceResults] = useState<RaceResultsDocument | null>(null)
   const [apiAvailable, setApiAvailable] = useState<boolean>(false)
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
@@ -40,18 +47,22 @@ export default function App() {
       const isApiOk = Boolean(health?.status === 'ok')
       setApiAvailable(isApiOk)
 
-      const [p, w, b, perf] = await Promise.all([
+      const [p, w, b, perf, rr] = await Promise.all([
         safeFetchJson<PredictionsDocument>(isApiOk ? ['/api/predictions', './predictions.json'] : ['./predictions.json', '/api/predictions']),
         safeFetchJson<Win5Document>(isApiOk ? ['/api/win5', './win5.json'] : ['./win5.json', '/api/win5']),
         safeFetchJson<BacktestReport>(isApiOk ? ['/api/backtest', './backtest_report.json'] : ['./backtest_report.json', '/api/backtest']),
         safeFetchJson<PerformanceHistoryDocument>(
           isApiOk ? ['/api/performance', './performance_history.json'] : ['./performance_history.json', '/api/performance'],
         ),
+        safeFetchJson<RaceResultsDocument>(
+          isApiOk ? ['/api/results', './race_results.json'] : ['./race_results.json', '/api/results'],
+        ),
       ])
       setPredictions(p)
       setWin5(w)
       setBacktest(b)
       setPerformance(perf)
+      setRaceResults(rr)
     } finally {
       setLoading(false)
     }
@@ -154,6 +165,7 @@ export default function App() {
                 data={predictions}
                 performance={performance}
                 backtest={backtest}
+                raceResults={raceResults}
                 onRefreshOdds={handleRefreshOdds}
                 refreshing={refreshing}
                 apiAvailable={apiAvailable}
