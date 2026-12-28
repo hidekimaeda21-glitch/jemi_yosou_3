@@ -45,6 +45,7 @@ class RefreshOddsRequest(BaseModel):
     wide_ev_threshold: float = 1.20
     upset_ev_threshold: float = 1.50
     skip_network: bool = False
+    reinfer_raceday: bool = False
 
 
 def create_app() -> FastAPI:
@@ -143,6 +144,7 @@ def create_app() -> FastAPI:
                 wide_ev_threshold=req.wide_ev_threshold,
                 upset_ev_threshold=req.upset_ev_threshold,
                 skip_network=req.skip_network,
+                reinfer_raceday=req.reinfer_raceday,
             )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

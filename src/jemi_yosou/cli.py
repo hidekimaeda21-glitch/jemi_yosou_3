@@ -801,6 +801,11 @@ def refresh_odds_cmd(
     skip_network: bool = typer.Option(
         False, "--skip-network", help="ネットワーク再取得を省略し閾値変更のみで即時再計算"
     ),
+    reinfer_raceday: bool = typer.Option(
+        False,
+        "--reinfer-raceday/--no-reinfer-raceday",
+        help="未発走レースの当日馬体重・最新馬場状態を出馬表から再取得してL3/L4軽量再推論を行う",
+    ),
     output_dir: Optional[str] = typer.Option(None, "--out-dir", help="JSON出力先（デフォルト: docs/）"),
     verbose: bool = typer.Option(False, "--verbose", "-v"),
 ) -> None:
@@ -824,11 +829,13 @@ def refresh_odds_cmd(
         retry_interval_seconds=retry_interval_sec,
         output_dir=out,
         skip_network=skip_network,
+        reinfer_raceday=reinfer_raceday,
     )
     console.print(
         f"[bold green]最新オッズ＆EV更新完了:[/bold green] "
         f"{', '.join(res['dates'])} | BUY {res['buy_races']}R / SKIP {res['skip_races']}R "
-        f"| 更新対象 {res.get('refreshed_races', 0)}R / 発走済ロック {res.get('locked_races', 0)}R "
+        f"| 更新対象 {res.get('refreshed_races', 0)}R / 軽量再推論 {res.get('reinferred_races', 0)}R "
+        f"/ 発走済ロック {res.get('locked_races', 0)}R "
         f"/ オッズ待ち {res.get('pending_odds_races', 0)}R "
         f"(実通信: {res['network_requests']}回) -> {res['predictions_path']}"
     )

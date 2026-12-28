@@ -245,6 +245,7 @@ jobs:
             if [ "$SNAP_OK" = "yes" ]; then
               jemi refresh-odds \
                 --ev-threshold "$EV_TH" \
+                --reinfer-raceday \
                 --retry-max-minutes 15 \
                 --retry-interval-sec 180
             else

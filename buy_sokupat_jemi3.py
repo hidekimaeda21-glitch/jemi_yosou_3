@@ -60,12 +60,14 @@ HEADLESS_BROWSER: bool = False  # False: ブラウザ画面を目視確認しな
 
 DEFAULT_PREDICTIONS_PATH = Path("docs/predictions.json")
 DEFAULT_WIN5_PATH = Path("docs/win5.json")
+DEFAULT_SELECTORS_PATH = Path("config/sokupat_selectors.json")
+DEFAULT_SCREENSHOT_DIR = Path("logs/screenshots")
 BET_HISTORY_DIR = Path("logs")
 
 JST = timezone(timedelta(hours=9))
 
-# 即PAT画面DOMセレクタ設定（JRA側画面変更時はここだけ差し替えてください）
-SOKUPAT_CONFIG: dict[str, str] = {
+# 即PAT画面DOMセレクタ既定値（外部 config/sokupat_selectors.json がある場合はそちらで上書き）
+SOKUPAT_CONFIG: dict[str, Any] = {
     "login_url": "https://www.ipat.jra.go.jp/",
     "inet_id_input": "input[name='inetid']",
     "login_submit_btn": "a[onclick*='DoLogin'], input[type='submit']",
@@ -73,6 +75,37 @@ SOKUPAT_CONFIG: dict[str, str] = {
     "pin_input": "input[name='p']",
     "pars_input": "input[name='r']",
     "auth_submit_btn": "a[onclick*='DoLogin'], button[type='submit']",
+    "normal_bet_entry_btn": "a[href*='bet'], button:has-text('通常投票'), a:has-text('通常投票')",
+    "venue_btn_template": "button:has-text('{venue}'), a:has-text('{venue}'), label:has-text('{venue}')",
+    "race_btn_template": "button:has-text('{race_no}R'), a:has-text('{race_no}R'), li[data-race='{race_no}']",
+    "bet_type_select": "select#bet-basic-type, select[name='type']",
+    "bet_type_values": {"wide": "5", "sanrenpuku": "7"},
+    "bet_type_btn_templates": {
+        "wide": "button:has-text('ワイド'), a:has-text('ワイド'), label:has-text('ワイド')",
+        "sanrenpuku": "button:has-text('3連複'), a:has-text('3連複'), label:has-text('3連複')",
+    },
+    "bet_method_select": "select#bet-basic-method, select[name='method']",
+    "bet_method_values": {"normal": "1", "box": "3", "formation": "4", "nagashi": "2"},
+    "bet_method_btn_templates": {
+        "normal": "button:has-text('通常'), a:has-text('通常'), label:has-text('通常')",
+        "box": "button:has-text('ボックス'), a:has-text('ボックス'), label:has-text('ボックス')",
+        "formation": (
+            "button:has-text('フォーメーション'), a:has-text('フォーメーション'), "
+            "label:has-text('フォーメーション')"
+        ),
+        "nagashi": "button:has-text('ながし'), a:has-text('ながし'), label:has-text('ながし')",
+    },
+    "horse_checkbox_template": (
+        "label[for='no{horse_num}'], input[name='horse'][value='{horse_num}'], "
+        "tr[data-horse='{horse_num}'] input[type='checkbox']"
+    ),
+    "formation_col_horse_template": (
+        "td.col{col_idx} input[value='{horse_num}'], input[name='col{col_idx}'][value='{horse_num}'], "
+        "label[for='col{col_idx}_no{horse_num}']"
+    ),
+    "amount_hundred_input": "input[name='money'], input#input-money, input[ng-model*='money']",
+    "set_btn": "button:has-text('セット'), a:has-text('セット'), input[value*='セット']",
+    "vote_list_btn": "button:has-text('入力終了'), a:has-text('入力終了'), button:has-text('合計金額確認')",
     # 投票確定前の最終金額確認＆購入確定ボタン（DRY_RUN=True ではここで必ず停止）
     "final_amount_input": "input[name='sum']",
     "final_confirm_btn": "button.btn-vote-confirm, a[onclick*='VoteSubmit']",
@@ -81,6 +114,56 @@ SOKUPAT_CONFIG: dict[str, str] = {
 
 class SafetyAbortError(RuntimeError):
     """安全ガード（テストJSON混入・予算超過・認証不足等）による実行中断例外。"""
+
+
+def load_sokupat_selectors(path: Optional[Path] = None) -> dict[str, Any]:
+    """外部JSONファイルから即PATセレクタ定義を読み込み既定値へマージする。
+
+    - ファイルが存在しない場合は内蔵既定値 SOKUPAT_CONFIG をそのまま返す。
+    - JSON構文エラーやdict以外のルート構造の場合は SafetyAbortError を送出する。
+    """
+    merged: dict[str, Any] = json.loads(json.dumps(SOKUPAT_CONFIG, ensure_ascii=False))
+    target = Path(path) if path is not None else DEFAULT_SELECTORS_PATH
+    if not target.exists():
+        return merged
+    try:
+        loaded = json.loads(target.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise SafetyAbortError(f"即PATセレクタJSONの読み込みに失敗しました ({target}): {exc}") from exc
+    if not isinstance(loaded, dict):
+        raise SafetyAbortError(f"即PATセレクタJSONのルートはオブジェクト(dict)である必要があります: {target}")
+    for key, val in loaded.items():
+        if str(key).startswith("_comment"):
+            continue
+        if isinstance(val, dict) and isinstance(merged.get(key), dict):
+            merged[key].update(val)
+        else:
+            merged[key] = val
+    return merged
+
+
+def _send_notify_event(event: str, **kwargs: Any) -> dict[str, str]:
+    """jemi_yosou.notify が利用可能な場合のみ Discord / LINE 通知を送る（未設定・失敗時は安全継続）。"""
+    try:
+        from jemi_yosou import notify as _notify_mod
+    except ImportError:
+        src_dir = Path(__file__).resolve().parent / "src"
+        if src_dir.exists() and str(src_dir) not in sys.path:
+            sys.path.insert(0, str(src_dir))
+        try:
+            from jemi_yosou import notify as _notify_mod
+        except ImportError:
+            return {"discord": "skipped_module_unavailable", "line": "skipped_module_unavailable"}
+    try:
+        if event == "buy_detected":
+            return _notify_mod.notify_buy_detected(**kwargs)
+        if event == "completed":
+            return _notify_mod.notify_purchase_completed(**kwargs)
+        if event == "error":
+            return _notify_mod.notify_error(**kwargs)
+    except Exception as exc:
+        print(f"[WARN] 通知送信をスキップしました: {exc}", file=sys.stderr)
+    return {"discord": "skipped_error", "line": "skipped_error"}
 
 
 @dataclass(frozen=True)
@@ -1039,14 +1122,122 @@ def validate_daily_budget(plan: ExecutionPlan, max_daily_budget_yen: int = MAX_D
 class SokuPatExecutor:
     """即PATブラウザ操作アダプター。
 
-    DRY_RUN=True（デフォルト）では、すべての入力・金額確認を行ったうえで
+    DRY_RUN=True（デフォルト）では、会場→レース→券種・方式→馬番→金額→セット・
+    確認画面遷移＆スクリーンショット保存を行ったうえで、
     **購入確定ボタンの直前で必ず停止** します。
     """
 
-    def __init__(self, credentials: SokuPatCredentials, dry_run: bool = True, headless: bool = False) -> None:
+    def __init__(
+        self,
+        credentials: SokuPatCredentials,
+        dry_run: bool = True,
+        headless: bool = False,
+        selectors: Optional[dict[str, Any]] = None,
+        screenshot_dir: Path = DEFAULT_SCREENSHOT_DIR,
+    ) -> None:
         self.credentials = credentials
         self.dry_run = dry_run
         self.headless = headless
+        self.selectors: dict[str, Any] = selectors if selectors is not None else load_sokupat_selectors()
+        self.screenshot_dir = Path(screenshot_dir)
+        self.saved_screenshots: list[Path] = []
+        self.dom_action_log: list[str] = []
+
+    def _sel(self, key: str) -> Any:
+        return self.selectors.get(key, SOKUPAT_CONFIG.get(key))
+
+    def _click_selector(self, page: Any, selector: str, label: str, required: bool = True) -> bool:
+        """セレクタに一致する先頭要素をクリックする（required=False の場合は未存在でも安全継続）。"""
+        loc = page.locator(selector)
+        cnt = loc.count()
+        if cnt > 0:
+            loc.first.click()
+            self.dom_action_log.append(f"click:{label}:{selector}")
+            return True
+        if required:
+            raise SafetyAbortError(
+                f"即PAT画面要素が見つかりません [{label}]。config/sokupat_selectors.json を確認してください: "
+                f"{selector}"
+            )
+        return False
+
+    def _select_venue_and_race(self, page: Any, venue: str, race_no: int) -> None:
+        """通常投票画面へ遷移し、会場→レース番号を選択する。"""
+        entry_sel = str(self._sel("normal_bet_entry_btn") or "")
+        if entry_sel:
+            self._click_selector(page, entry_sel, "通常投票ボタン", required=False)
+
+        venue_tpl = str(self._sel("venue_btn_template") or "")
+        self._click_selector(page, venue_tpl.format(venue=venue), f"会場:{venue}")
+
+        race_tpl = str(self._sel("race_btn_template") or "")
+        self._click_selector(page, race_tpl.format(race_no=race_no), f"レース:{race_no}R")
+
+    def _select_bet_type_and_method(self, page: Any, bet_type_key: str, method_key: str) -> None:
+        """券種（wide / sanrenpuku）と方式（normal / box / formation）を選択する。"""
+        bt_select = str(self._sel("bet_type_select") or "")
+        bt_values = self._sel("bet_type_values") or {}
+        bt_btns = self._sel("bet_type_btn_templates") or {}
+        if bt_select and page.locator(bt_select).count() > 0 and bet_type_key in bt_values:
+            page.locator(bt_select).first.select_option(str(bt_values[bet_type_key]))
+            self.dom_action_log.append(f"select:bet_type:{bet_type_key}={bt_values[bet_type_key]}")
+        elif bet_type_key in bt_btns:
+            self._click_selector(page, str(bt_btns[bet_type_key]), f"券種:{bet_type_key}")
+        else:
+            raise SafetyAbortError(f"未対応の券種セレクタ設定です: {bet_type_key}")
+
+        bm_select = str(self._sel("bet_method_select") or "")
+        bm_values = self._sel("bet_method_values") or {}
+        bm_btns = self._sel("bet_method_btn_templates") or {}
+        if bm_select and page.locator(bm_select).count() > 0 and method_key in bm_values:
+            page.locator(bm_select).first.select_option(str(bm_values[method_key]))
+            self.dom_action_log.append(f"select:bet_method:{method_key}={bm_values[method_key]}")
+        elif method_key in bm_btns:
+            self._click_selector(page, str(bm_btns[method_key]), f"方式:{method_key}")
+        else:
+            raise SafetyAbortError(f"未対応の方式セレクタ設定です: {method_key}")
+
+    def _select_horse_nums(self, page: Any, horse_nums: list[int], col_idx: Optional[int] = None) -> None:
+        """指定馬番を選択する（col_idx指定時はフォーメーション列別テンプレートを使用）。"""
+        if col_idx is not None:
+            tpl = str(self._sel("formation_col_horse_template") or "")
+            for hn in horse_nums:
+                sel = tpl.format(col_idx=col_idx, horse_num=int(hn))
+                self._click_selector(page, sel, f"列{col_idx}-馬番{hn}")
+        else:
+            tpl = str(self._sel("horse_checkbox_template") or "")
+            for hn in horse_nums:
+                sel = tpl.format(horse_num=int(hn))
+                self._click_selector(page, sel, f"馬番{hn}")
+
+    def _fill_amount_and_set(self, page: Any, unit_yen: int) -> None:
+        """100円単位の枚数を金額欄へ入力し、「セット」ボタンをクリックする。"""
+        if unit_yen < 100 or unit_yen % 100 != 0:
+            raise SafetyAbortError(f"投票金額は100円単位の正数である必要があります: {unit_yen}")
+        hundreds = str(unit_yen // 100)
+        amt_sel = str(self._sel("amount_hundred_input") or "")
+        if page.locator(amt_sel).count() == 0:
+            raise SafetyAbortError(
+                f"金額入力欄が見つかりません。config/sokupat_selectors.json を確認してください: {amt_sel}"
+            )
+        page.locator(amt_sel).first.fill(hundreds)
+        self.dom_action_log.append(f"fill:amount_hundred:{hundreds}")
+        self._click_selector(page, str(self._sel("set_btn") or ""), "セットボタン")
+
+    def _save_screenshot(self, page: Any, label: str) -> Optional[Path]:
+        """確認用スクリーンショットを screenshot_dir へ自動保存する（失敗時は警告のみで処理継続）。"""
+        try:
+            self.screenshot_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now(JST).strftime("%Y%m%d_%H%M%S_%f")[:19]
+            safe_label = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in label)
+            out_path = self.screenshot_dir / f"{ts}_{safe_label}.png"
+            page.screenshot(path=str(out_path), full_page=True)
+            self.saved_screenshots.append(out_path)
+            print(f"  -> [SCREENSHOT] 確認用画面を保存しました: {out_path}")
+            return out_path
+        except Exception as exc:
+            print(f"  -> [WARN] スクリーンショット保存スキップ: {exc}", file=sys.stderr)
+            return None
 
     def execute_plan(self, plan: ExecutionPlan, history_dir: Path = BET_HISTORY_DIR) -> None:
         validate_daily_budget(plan)
@@ -1084,24 +1275,25 @@ class SokuPatExecutor:
 
     def _login(self, page: Any) -> None:
         """即PATログイン画面へ遷移し、環境変数から取得した認証情報を入力する。"""
-        print(f"[STEP] 即PATログイン画面へアクセス: {SOKUPAT_CONFIG['login_url']}")
-        page.goto(SOKUPAT_CONFIG["login_url"], wait_until="domcontentloaded", timeout=30_000)
+        login_url = str(self._sel("login_url"))
+        print(f"[STEP] 即PATログイン画面へアクセス: {login_url}")
+        page.goto(login_url, wait_until="domcontentloaded", timeout=30_000)
 
         # Step 1: INET-ID 入力
-        page.fill(SOKUPAT_CONFIG["inet_id_input"], self.credentials.inet_id)
-        page.click(SOKUPAT_CONFIG["login_submit_btn"])
+        page.fill(str(self._sel("inet_id_input")), self.credentials.inet_id)
+        page.click(str(self._sel("login_submit_btn")))
         page.wait_for_load_state("domcontentloaded")
 
         # Step 2: 加入者番号・暗証番号・P-ARS番号入力（ログには一切印字しない）
-        page.fill(SOKUPAT_CONFIG["subscriber_input"], self.credentials.subscriber_no)
-        page.fill(SOKUPAT_CONFIG["pin_input"], self.credentials.pin)
-        page.fill(SOKUPAT_CONFIG["pars_input"], self.credentials.pars_no)
-        page.click(SOKUPAT_CONFIG["auth_submit_btn"])
+        page.fill(str(self._sel("subscriber_input")), self.credentials.subscriber_no)
+        page.fill(str(self._sel("pin_input")), self.credentials.pin)
+        page.fill(str(self._sel("pars_input")), self.credentials.pars_no)
+        page.click(str(self._sel("auth_submit_btn")))
         page.wait_for_load_state("domcontentloaded")
         print("[STEP] ログイン認証ステップ送信完了")
 
     def _place_main_race_order(self, page: Any, order: RacePurchaseOrder, history_dir: Path) -> None:
-        """標準メイン2本立て（ワイド◎軸流し3点 900円 / 3連複5頭BOX 1,000円）の入力＆安全停止フック。"""
+        """通常レース投票のDOM遷移（会場→レース→券種・方式→馬番→金額→セット→スクショ→安全停止/確定）。"""
         if order.bet_type == "wide_nagashi_3":
             if order.ticket_stakes and len(set(order.ticket_stakes.values())) > 1:
                 combo_desc = ", ".join(f"{c}:{order.ticket_stakes[c]}円" for c in order.combinations)
@@ -1122,9 +1314,7 @@ class SokuPatExecutor:
                 if len(cols) == 3
                 else f"7頭{order.box_numbers}"
             )
-            desc = (
-                f"新3連複7頭12点F {col_txt} | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
-            )
+            desc = f"新3連複7頭12点F {col_txt} | {order.unit_yen}円×{order.points}点={order.total_yen:,}円"
             dedup_key = f"race:{order.race_id}:sanrenpuku_form_12"
         elif order.bet_type == "quant_wide":
             combo_desc = ", ".join(
@@ -1140,8 +1330,42 @@ class SokuPatExecutor:
             f"[ORDER] {order.venue}{order.race_no}R {order.race_name} ({order.start_time}) "
             f"| {desc} | EV={order.expected_ev:.2f}"
         )
-        # NOTE: JRA即PATの通常投票DOM（会場ボタン -> レース番号 -> 券種・方式 -> 馬番 -> 金額 -> セット）
-        # は週末開催時の実画面に合わせて手元環境でセレクタを微調整してください。
+
+        # 1) 会場選択 → レース選択
+        self._select_venue_and_race(page, order.venue, order.race_no)
+
+        # 2) 券種・方式選択 → 馬番選択 → 金額入力 → セット
+        if order.bet_type in ("quant_wide", "wide_nagashi_3"):
+            self._select_bet_type_and_method(page, "wide", "normal")
+            for combo in order.combinations:
+                parts = [int(p) for p in combo.split("-") if p.isdigit()]
+                if len(parts) != 2:
+                    raise SafetyAbortError(f"不正なワイド組番のため中断しました: {combo}")
+                stake_yen = int(order.ticket_stakes.get(combo, order.unit_yen))
+                self._select_horse_nums(page, parts)
+                self._fill_amount_and_set(page, stake_yen)
+        elif order.bet_type == "sanrenpuku_form_12":
+            if len(order.formation_cols) != 3 or any(len(c) == 0 for c in order.formation_cols):
+                raise SafetyAbortError(f"3連複フォーメーション列が不正です: {order.formation_cols}")
+            self._select_bet_type_and_method(page, "sanrenpuku", "formation")
+            for col_idx, col_horses in enumerate(order.formation_cols, start=1):
+                self._select_horse_nums(page, col_horses, col_idx=col_idx)
+            self._fill_amount_and_set(page, order.unit_yen)
+        elif order.bet_type == "sanrenpuku_box_5":
+            if len(order.box_numbers) != 5:
+                raise SafetyAbortError(f"3連複BOX馬番が5頭ではありません: {order.box_numbers}")
+            self._select_bet_type_and_method(page, "sanrenpuku", "box")
+            self._select_horse_nums(page, order.box_numbers)
+            self._fill_amount_and_set(page, order.unit_yen)
+        else:
+            raise SafetyAbortError(f"未対応のbet_typeです: {order.bet_type}")
+
+        # 3) 投票確認画面へ遷移（存在すればクリック）＆確認用スクリーンショット保存
+        vote_list_sel = str(self._sel("vote_list_btn") or "")
+        if vote_list_sel:
+            self._click_selector(page, vote_list_sel, "合計金額確認ボタン", required=False)
+        self._save_screenshot(page, f"pre_confirm_{order.venue}{order.race_no}R_{order.bet_type}")
+
         if self.dry_run:
             print(
                 f"  -> [DRY_RUN 停止] 購入確定ボタンの直前で安全停止しました "
@@ -1149,10 +1373,14 @@ class SokuPatExecutor:
             )
             return
 
-        # DRY_RUN = False かつ --execute 明示時のみ最終決済ボタンをクリック
-        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
-            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.total_yen))
-        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        # 4) DRY_RUN = False かつ --execute 明示時のみ最終決済ボタンをクリック
+        final_amt_sel = str(self._sel("final_amount_input") or "")
+        if final_amt_sel and page.locator(final_amt_sel).count() > 0:
+            page.fill(final_amt_sel, str(order.total_yen))
+            self.dom_action_log.append(f"fill:final_amount:{order.total_yen}")
+        page.click(str(self._sel("final_confirm_btn")))
+        self.dom_action_log.append(f"click:final_confirm:{order.bet_type}")
+        self._save_screenshot(page, f"executed_{order.venue}{order.race_no}R_{order.bet_type}")
         if order.bet_type == "quant_wide":
             for c in order.combinations:
                 _save_bought_key(order.race_date, f"race:{order.race_id}:quant_wide:{c}", history_dir)
@@ -1173,6 +1401,7 @@ class SokuPatExecutor:
             f"| {bt_jp} {order.combination} (穴:#{order.upset_horse_num} {order.upset_horse_name}) "
             f"| {order.stake_yen:,}円 | EV={order.ev:.2f} | [{badge_txt}]"
         )
+        self._save_screenshot(page, f"pre_confirm_upset_{order.venue}{order.race_no}R_{order.bet_type}")
         if self.dry_run:
             print(
                 f"  -> [DRY_RUN 停止] 穴馬ヒモ/抑え購入確定ボタンの直前で安全停止しました "
@@ -1180,9 +1409,10 @@ class SokuPatExecutor:
             )
             return
 
-        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
-            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.stake_yen))
-        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        final_amt_sel = str(self._sel("final_amount_input") or "")
+        if final_amt_sel and page.locator(final_amt_sel).count() > 0:
+            page.fill(final_amt_sel, str(order.stake_yen))
+        page.click(str(self._sel("final_confirm_btn")))
         _save_bought_key(
             order.race_date,
             f"upset:{order.race_id}:{order.bet_type}:{order.combination}",
@@ -1196,6 +1426,7 @@ class SokuPatExecutor:
             f"[WIN5] {order.target_date} プリセット={order.preset_label} "
             f"| {order.points}点 {order.budget_yen:,}円 | 選択={order.selections}"
         )
+        self._save_screenshot(page, f"pre_confirm_win5_{order.target_date}_{order.preset_key}")
         if self.dry_run:
             print(
                 f"  -> [DRY_RUN 停止] WIN5購入確定ボタンの直前で安全停止しました "
@@ -1203,9 +1434,10 @@ class SokuPatExecutor:
             )
             return
 
-        if page.locator(SOKUPAT_CONFIG["final_amount_input"]).count() > 0:
-            page.fill(SOKUPAT_CONFIG["final_amount_input"], str(order.budget_yen))
-        page.click(SOKUPAT_CONFIG["final_confirm_btn"])
+        final_amt_sel = str(self._sel("final_amount_input") or "")
+        if final_amt_sel and page.locator(final_amt_sel).count() > 0:
+            page.fill(final_amt_sel, str(order.budget_yen))
+        page.click(str(self._sel("final_confirm_btn")))
         _save_bought_key(order.target_date, f"win5:{order.target_date}:{order.preset_key}", history_dir)
         print(f"  -> [EXECUTED] WIN5投票確定＆重複防止履歴へ記録しました: {order.target_date}")
 
@@ -1396,6 +1628,17 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         default=1.50,
         help="展開逆転穴馬ヒモ・抑え買い目の最低EV閾値（デフォルト: 1.50）",
     )
+    parser.add_argument(
+        "--selectors-file",
+        default=str(DEFAULT_SELECTORS_PATH),
+        help="即PAT外部DOMセレクタJSONファイルパス（デフォルト: config/sokupat_selectors.json）",
+    )
+    parser.add_argument(
+        "--screenshot-dir",
+        default=str(DEFAULT_SCREENSHOT_DIR),
+        help="確認用スクリーンショット保存先フォルダ（デフォルト: logs/screenshots）",
+    )
+    parser.add_argument("--no-notify", action="store_true", help="Discord / LINE 通知を無効化する")
     parser.add_argument("--ignore-post-time", action="store_true", help="発走時刻チェックを無視（事前テスト確認用）")
     parser.add_argument("--simulate-only", action="store_true", help="ブラウザを起動せず注文計画・金額検算のみ出力")
     parser.add_argument(
@@ -1407,76 +1650,122 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    load_dotenv_file()
     args = parse_args(argv)
     effective_dry_run = True if (DRY_RUN or not args.execute) else False
+    enable_notify = not args.no_notify
 
-    race_orders: list[RacePurchaseOrder] = []
-    upset_orders: list[UpsetTicketOrder] = []
-    win5_order: Optional[Win5PurchaseOrder] = None
-    skipped: list[str] = []
-    target_date = args.date or ""
+    try:
+        race_orders: list[RacePurchaseOrder] = []
+        upset_orders: list[UpsetTicketOrder] = []
+        win5_order: Optional[Win5PurchaseOrder] = None
+        skipped: list[str] = []
+        target_date = args.date or ""
 
-    if args.mode in ("races", "both"):
-        preds = load_json_source(args.predictions_source)
-        target_date, race_orders, sk = build_race_orders(
-            predictions_payload=preds,
-            target_date=args.date,
-            min_rank=args.min_rank,
-            bet_filter=args.bet_filter,
-            buy_mode=args.buy_mode,
-            sanrenpuku_type=args.sanrenpuku_type,
-            check_post_time=not args.ignore_post_time,
-        )
-        skipped.extend(sk)
-        # S-2: upset_overlay は研究・参考枠へ降格のためデフォルト除外（--include-upset-bets 明示時のみ有効）
-        if (
-            args.include_upset_bets
-            and not args.no_upset_bets
-            and args.buy_mode != "ev_only"
-            and args.bet_filter != "ev_wide"
-        ):
-            _, upset_orders, sk_u = build_upset_orders(
+        if args.mode in ("races", "both"):
+            preds = load_json_source(args.predictions_source)
+            target_date, race_orders, sk = build_race_orders(
                 predictions_payload=preds,
-                target_date=target_date,
-                min_ev=args.upset_min_ev,
+                target_date=args.date,
+                min_rank=args.min_rank,
+                bet_filter=args.bet_filter,
+                buy_mode=args.buy_mode,
+                sanrenpuku_type=args.sanrenpuku_type,
                 check_post_time=not args.ignore_post_time,
             )
-            skipped.extend(sk_u)
+            skipped.extend(sk)
+            # S-2: upset_overlay は研究・参考枠へ降格のためデフォルト除外（--include-upset-bets 明示時のみ有効）
+            if (
+                args.include_upset_bets
+                and not args.no_upset_bets
+                and args.buy_mode != "ev_only"
+                and args.bet_filter != "ev_wide"
+            ):
+                _, upset_orders, sk_u = build_upset_orders(
+                    predictions_payload=preds,
+                    target_date=target_date,
+                    min_ev=args.upset_min_ev,
+                    check_post_time=not args.ignore_post_time,
+                )
+                skipped.extend(sk_u)
 
-    if args.mode in ("win5", "both"):
-        w5 = load_json_source(args.win5_source)
-        w5_date, win5_order, sk_w5 = build_win5_order(
-            win5_payload=w5,
-            preset_key=args.win5_preset,
-            max_points=args.win5_max_points,
-            target_date=args.date,
+        if args.mode in ("win5", "both"):
+            w5 = load_json_source(args.win5_source)
+            w5_date, win5_order, sk_w5 = build_win5_order(
+                win5_payload=w5,
+                preset_key=args.win5_preset,
+                max_points=args.win5_max_points,
+                target_date=args.date,
+            )
+            if not target_date:
+                target_date = w5_date
+            skipped.extend(sk_w5)
+
+        plan = ExecutionPlan(
+            mode=args.mode,
+            dry_run=effective_dry_run,
+            target_date=target_date,
+            buy_mode=args.buy_mode,
+            sanrenpuku_type=args.sanrenpuku_type,
+            race_orders=race_orders,
+            upset_orders=upset_orders,
+            win5_order=win5_order,
+            skipped_reasons=skipped,
         )
-        if not target_date:
-            target_date = w5_date
-        skipped.extend(sk_w5)
+        validate_daily_budget(plan)
+        print_plan_summary(plan)
 
-    plan = ExecutionPlan(
-        mode=args.mode,
-        dry_run=effective_dry_run,
-        target_date=target_date,
-        buy_mode=args.buy_mode,
-        sanrenpuku_type=args.sanrenpuku_type,
-        race_orders=race_orders,
-        upset_orders=upset_orders,
-        win5_order=win5_order,
-        skipped_reasons=skipped,
-    )
-    validate_daily_budget(plan)
-    print_plan_summary(plan)
+        total_orders = len(plan.race_orders) + len(plan.upset_orders) + (1 if plan.win5_order is not None else 0)
+        if enable_notify and total_orders > 0 and not args.simulate_only:
+            order_lines = [
+                f"- {o.venue}{o.race_no}R {o.bet_type} ({o.total_yen:,}円)" for o in plan.race_orders
+            ] + [
+                f"- {u.venue}{u.race_no}R upset {u.combination} ({u.stake_yen:,}円)" for u in plan.upset_orders
+            ]
+            if plan.win5_order is not None:
+                order_lines.append(
+                    f"- WIN5 {plan.win5_order.preset_label} ({plan.win5_order.budget_yen:,}円)"
+                )
+            _send_notify_event(
+                "buy_detected",
+                target_date=target_date,
+                orders_summary=order_lines,
+                total_budget_yen=plan.total_budget_yen,
+                dry_run=effective_dry_run,
+            )
 
-    if args.simulate_only:
-        print("[SIMULATE_ONLY] ブラウザ非起動の検算チェックが正常完了しました。")
+        if args.simulate_only:
+            print("[SIMULATE_ONLY] ブラウザ非起動の検算チェックが正常完了しました。")
+            return 0
+
+        selectors = load_sokupat_selectors(Path(args.selectors_file))
+        creds = load_credentials_from_env()
+        executor = SokuPatExecutor(
+            credentials=creds,
+            dry_run=effective_dry_run,
+            headless=HEADLESS_BROWSER,
+            selectors=selectors,
+            screenshot_dir=Path(args.screenshot_dir),
+        )
+        executor.execute_plan(plan)
+        if enable_notify:
+            _send_notify_event(
+                "completed",
+                target_date=target_date,
+                total_budget_yen=plan.total_budget_yen,
+                order_count=total_orders,
+                screenshot_count=len(executor.saved_screenshots),
+                dry_run=effective_dry_run,
+            )
         return 0
-
-    creds = load_credentials_from_env()
-    executor = SokuPatExecutor(credentials=creds, dry_run=effective_dry_run, headless=HEADLESS_BROWSER)
-    executor.execute_plan(plan)
-    return 0
+    except SafetyAbortError as err:
+        if enable_notify:
+            _send_notify_event("error", title="安全停止", error_detail=str(err))
+        raise
+    except Exception as err:
+        if enable_notify:
+            _send_notify_event("error", title="実行エラー", error_detail=str(err))
+        raise
 
 
 if __name__ == "__main__":

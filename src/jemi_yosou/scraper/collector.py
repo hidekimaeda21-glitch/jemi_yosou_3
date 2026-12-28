@@ -6,7 +6,7 @@ import logging
 import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from jemi_yosou.config import Settings
 from jemi_yosou.db.repository import DatabaseRepository
@@ -381,6 +381,58 @@ class NetkeibaCollector:
             return 0
 
         return self.repo.upsert_payouts(anchor_race_id, payouts)
+
+    def refresh_race_shutuba_conditions(
+        self,
+        race_id: str,
+        race_date: str,
+        force_refresh: bool = True,
+    ) -> dict[str, Any]:
+        """発走前レースの出馬表から当日馬体重・馬場状態・天候・取消状況のみを安全に再取得・差分更新する。
+
+        取得失敗・馬体重未発表時は例外を送出せず、既存DB値を保持したまま結果dictを返す。
+        """
+        url = SHUTUBA_URL.format(race_id=race_id)
+        try:
+            resp = self.client.get(
+                url,
+                cache_type="shutuba",
+                ttl_seconds=self.settings.scraper.ttl_seconds.shutuba,
+                force_refresh=force_refresh,
+            )
+            parsed = parse_shutuba(resp.decode_text(), race_id=race_id, race_date=race_date, source_url=url)
+            race_info = parsed.get("race") or {}
+            entries = parsed.get("entries") or []
+            weights_available = sum(1 for e in entries if e.get("horse_weight") is not None)
+            upd = self.repo.update_raceday_conditions(
+                race_id=race_id,
+                track_condition=race_info.get("track_condition"),
+                weather=race_info.get("weather"),
+                entry_updates=entries,
+            )
+            return {
+                "race_id": race_id,
+                "fetched": True,
+                "weights_available": weights_available,
+                "total_entries": len(entries),
+                "track_condition": race_info.get("track_condition"),
+                "weather": race_info.get("weather"),
+                **upd,
+            }
+        except Exception as exc:
+            logger.warning("当日出馬表（馬体重・馬場状態）の再取得をスキップします (%s): %s", race_id, exc)
+            return {
+                "race_id": race_id,
+                "fetched": False,
+                "skipped_finished": False,
+                "track_condition_changed": False,
+                "weather_changed": False,
+                "weights_updated": 0,
+                "scratched_updated": 0,
+                "weights_available": 0,
+                "has_changes": False,
+                "error": str(exc),
+            }
 
     def collect_upcoming_race(
         self,

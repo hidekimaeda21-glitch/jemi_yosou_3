@@ -1,0 +1,46 @@
+{
+  "_comment": "JRA即PAT（PC版）DOMセレクタ定義。即PAT側のHTML仕様変更時は本ファイルを微調整してください。",
+  "login_url": "https://www.ipat.jra.go.jp/",
+  "inet_id_input": "input[name='inetid']",
+  "login_submit_btn": "a[onclick*='DoLogin'], input[type='submit']",
+  "subscriber_input": "input[name='i']",
+  "pin_input": "input[name='p']",
+  "pars_input": "input[name='r']",
+  "auth_submit_btn": "a[onclick*='DoLogin'], button[type='submit']",
+  "_comment_nav": "通常投票画面への遷移・会場選択・レース番号選択",
+  "normal_bet_entry_btn": "a[href*='bet'], button:has-text('通常投票'), a:has-text('通常投票')",
+  "venue_btn_template": "button:has-text('{venue}'), a:has-text('{venue}'), label:has-text('{venue}')",
+  "race_btn_template": "button:has-text('{race_no}R'), a:has-text('{race_no}R'), li[data-race='{race_no}']",
+  "_comment_bet_type": "券種・方式選択（select要素・ボタン両対応）",
+  "bet_type_select": "select#bet-basic-type, select[name='type']",
+  "bet_type_values": {
+    "wide": "5",
+    "sanrenpuku": "7"
+  },
+  "bet_type_btn_templates": {
+    "wide": "button:has-text('ワイド'), a:has-text('ワイド'), label:has-text('ワイド')",
+    "sanrenpuku": "button:has-text('3連複'), a:has-text('3連複'), label:has-text('3連複')"
+  },
+  "bet_method_select": "select#bet-basic-method, select[name='method']",
+  "bet_method_values": {
+    "normal": "1",
+    "box": "3",
+    "formation": "4",
+    "nagashi": "2"
+  },
+  "bet_method_btn_templates": {
+    "normal": "button:has-text('通常'), a:has-text('通常'), label:has-text('通常')",
+    "box": "button:has-text('ボックス'), a:has-text('ボックス'), label:has-text('ボックス')",
+    "formation": "button:has-text('フォーメーション'), a:has-text('フォーメーション'), label:has-text('フォーメーション')",
+    "nagashi": "button:has-text('ながし'), a:has-text('ながし'), label:has-text('ながし')"
+  },
+  "_comment_horses": "馬番選択・フォーメーション列別選択テンプレート",
+  "horse_checkbox_template": "label[for='no{horse_num}'], input[name='horse'][value='{horse_num}'], tr[data-horse='{horse_num}'] input[type='checkbox']",
+  "formation_col_horse_template": "td.col{col_idx} input[value='{horse_num}'], input[name='col{col_idx}'][value='{horse_num}'], label[for='col{col_idx}_no{horse_num}']",
+  "_comment_amount": "金額入力（100円単位の枚数入力欄）・セット・投票内容確認・最終決済",
+  "amount_hundred_input": "input[name='money'], input#input-money, input[ng-model*='money']",
+  "set_btn": "button:has-text('セット'), a:has-text('セット'), input[value*='セット']",
+  "vote_list_btn": "button:has-text('入力終了'), a:has-text('入力終了'), button:has-text('合計金額確認')",
+  "final_amount_input": "input[name='sum']",
+  "final_confirm_btn": "button.btn-vote-confirm, a[onclick*='VoteSubmit']"
+}

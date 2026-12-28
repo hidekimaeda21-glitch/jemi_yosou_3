@@ -51,6 +51,7 @@ from jemi_yosou.simulation.course_history import (
 )
 from jemi_yosou.simulation.monte_carlo import (
     Layer4MonteCarloSimulator,
+    MonteCarloParams,
     RaceSimulationResult,
     calibrate_mc_params_on_validation,
 )
@@ -228,6 +229,10 @@ class SimulationSnapshot:
     l2_match_by_race: dict[str, dict[int, dict[str, Any]]] = field(default_factory=dict)
     obstacle_win5_race_meta: dict[str, dict[str, Any]] = field(default_factory=dict)
     all_win5_db_races_by_date: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    l3_bundle_path: Optional[str] = None
+    mc_params: Optional[dict[str, Any]] = None
+    bias_table: Optional[EmpiricalTrackBiasTable] = None
+    raceday_reinfer_meta: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 OBSTACLE_SKIP_REASON = "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）"
@@ -1408,6 +1413,9 @@ def run_weekend_prediction(
         l3_probs_by_race.setdefault(rid, {})[hn] = (float(row.l3_base_win_prob), float(row.l3_base_place_prob))
         visual_notes_by_race.setdefault(rid, {})[hn] = visual_store.get_active_note_summary(hid, str(row.race_date))
 
+    l3_bundle_path = settings.models_dir_path / "latest_l3_bundle.pkl"
+    bundle.save(l3_bundle_path)
+
     snapshot = SimulationSnapshot(
         dates=target_dates,
         created_at=utc_now_iso(),
@@ -1421,6 +1429,9 @@ def run_weekend_prediction(
         l2_match_by_race=l2_match_by_race,
         obstacle_win5_race_meta=obstacle_win5_race_meta,
         all_win5_db_races_by_date=all_win5_db_races_by_date,
+        l3_bundle_path=str(l3_bundle_path),
+        mc_params=best_mc_params.to_dict(),
+        bias_table=bias_table,
     )
     snap_path = settings.models_dir_path / "latest_sim_snapshot.pkl"
     snap_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1477,6 +1488,267 @@ def run_weekend_prediction(
     }
 
 
+def _reinfer_mutable_races_on_raceday(
+    settings: Settings,
+    db: DatabaseRepository,
+    snapshot: SimulationSnapshot,
+    mutable_race_ids: list[str],
+    skip_network: bool = False,
+    collector: Optional[NetkeibaCollector] = None,
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """未発走レースのみ当日馬体重・最新馬場状態を再取得し、変更があるレースだけL3/L4軽量再推論する。
+
+    - 発走済み・確定済みレース（mutable_race_ids 外）は一切参照・更新しない。
+    - 馬体重未発表・取得エラー・L3バンドル未存在時は例外を送出せず既存スナップショット値を保持する。
+    """
+    from jemi_yosou.models.lgbm_trainer import Layer3ModelBundle
+
+    flat_mutable = [rid for rid in mutable_race_ids if rid in snapshot.sim_results and rid in snapshot.race_meta]
+    if not flat_mutable:
+        return [], []
+
+    update_logs: list[dict[str, Any]] = []
+    # 1. 出馬表から当日馬体重・最新馬場状態を安全再取得（失敗しても継続）
+    if not skip_network:
+        col = collector or NetkeibaCollector(settings, repo=db)
+        for rid in flat_mutable:
+            rm = snapshot.race_meta[rid]
+            res = col.refresh_race_shutuba_conditions(
+                race_id=rid,
+                race_date=str(rm["race_date"]),
+                force_refresh=True,
+            )
+            update_logs.append(res)
+
+    # 2. スナップショット値とSQLite最新値を比較し、実際に差分がある未発走レースのみ抽出
+    changed_rids: list[str] = []
+    fresh_race_rows: dict[str, dict[str, Any]] = {}
+    fresh_entries_by_race: dict[str, dict[int, dict[str, Any]]] = {}
+    ph = ",".join("?" for _ in flat_mutable)
+    with db.connect() as conn:
+        for row in conn.execute(
+            f"SELECT * FROM races WHERE race_id IN ({ph});",
+            flat_mutable,
+        ).fetchall():
+            fresh_race_rows[str(row["race_id"])] = dict(row)
+        for row in conn.execute(
+            f"SELECT * FROM race_entries WHERE race_id IN ({ph});",
+            flat_mutable,
+        ).fetchall():
+            fresh_entries_by_race.setdefault(str(row["race_id"]), {})[int(row["horse_num"])] = dict(row)
+
+    for rid in flat_mutable:
+        db_race = fresh_race_rows.get(rid)
+        if db_race is None or int(db_race.get("is_finished") or 0) == 1:
+            continue
+        snap_race = snapshot.race_meta[rid]
+        old_tc = str(snap_race.get("track_condition") or "").strip()
+        new_tc = str(db_race.get("track_condition") or "").strip()
+        tc_changed = bool(new_tc and new_tc != old_tc)
+
+        weight_changed = False
+        scratch_changed = False
+        snap_hinfo = snapshot.horse_info_by_race.get(rid, {})
+        for hn, db_ent in fresh_entries_by_race.get(rid, {}).items():
+            snap_ent = snap_hinfo.get(hn)
+            if snap_ent is None:
+                continue
+            new_hw = db_ent.get("horse_weight")
+            if new_hw is not None and (
+                new_hw != snap_ent.get("horse_weight")
+                or (db_ent.get("weight_diff") is not None and db_ent.get("weight_diff") != snap_ent.get("weight_diff"))
+            ):
+                weight_changed = True
+            new_fs = str(db_ent.get("finish_status") or "").strip()
+            old_fs = str(snap_ent.get("finish_status") or "").strip()
+            if new_fs in {"取消", "除外"} and new_fs != old_fs:
+                scratch_changed = True
+
+        if tc_changed or weight_changed or scratch_changed:
+            changed_rids.append(rid)
+
+    if not changed_rids:
+        logger.info("当日馬体重・馬場状態に再推論対象の変更なし（既存予想を維持）。")
+        return [], update_logs
+
+    # 3. 保存済み L3 バンドルで変更レースのみ軽量再推論（再学習なし）
+    bundle_path_raw = getattr(snapshot, "l3_bundle_path", None)
+    bundle_path = Path(bundle_path_raw) if bundle_path_raw else (settings.models_dir_path / "latest_l3_bundle.pkl")
+    if not bundle_path.exists():
+        logger.warning(
+            "L3学習済みバンドルが見つからないため当日軽量再推論をスキップし既存予想を維持します: %s",
+            bundle_path,
+        )
+        return [], update_logs
+
+    try:
+        guard = FeatureRegistryGuard(settings.feature_registry_file)
+        bundle = Layer3ModelBundle.load(bundle_path)
+        changed_set = set(changed_rids)
+        max_changed_date = max(str(snapshot.race_meta[rid]["race_date"]) for rid in changed_rids)
+
+        builder = OrthogonalFeatureBuilder(settings, repo=db)
+        all_df, _ = builder.build_dataset(
+            start_date=None,
+            end_date=max_changed_date,
+            only_finished=False,
+            exclude_obstacle=True,
+        )
+        pred_df = all_df[all_df["race_id"].isin(changed_set)].copy()
+        if pred_df.empty:
+            logger.warning("当日軽量再推論の特徴量行が空のため既存予想を維持します: %s", changed_rids)
+            return [], update_logs
+
+        pred_l3 = bundle.predict_base_probabilities(pred_df, guard=guard)
+        pos_extractor = Layer4PositionExtractor(db)
+        pos_extractor.load_all()
+        pred_l4_in, pred_meta, _ = prepare_layer4_input_frame(pred_l3, db, pos_extractor)
+
+        visual_store = VisualFeatureStore(settings.visual_features_file, settings.layer2_visual)
+        history_analyzer = CoursePaceHistoryAnalyzer(db)
+        course_attrition_map: dict[str, float] = {}
+        pace_hint_by_race: dict[str, str] = {}
+        new_course_patterns: dict[str, CoursePacePattern] = {}
+        new_l2_match: dict[str, dict[int, dict[str, Any]]] = {}
+
+        for rid_val, rgrp in pred_l4_in.groupby("race_id", sort=False):
+            rid_str = str(rid_val)
+            db_r = fresh_race_rows[rid_str]
+            rm_updated = dict(snapshot.race_meta[rid_str])
+            if db_r.get("track_condition"):
+                rm_updated["track_condition"] = db_r["track_condition"]
+            if db_r.get("weather"):
+                rm_updated["weather"] = db_r["weather"]
+
+            cp = history_analyzer.analyze_course_pattern(
+                target_race_date=str(rm_updated["race_date"]),
+                venue_code=str(rm_updated.get("venue_code") or ""),
+                venue_name=str(rm_updated.get("venue_name") or ""),
+                surface=str(rm_updated.get("surface") or "unknown"),
+                distance=rm_updated.get("distance"),
+                track_condition=rm_updated.get("track_condition"),
+            )
+            new_course_patterns[rid_str] = cp
+            course_attrition_map[rid_str] = cp.attrition_index
+
+            early_vals = rgrp["l4_early_speed_index"].astype(float)
+            front_ratio = float((early_vals <= 0.35).mean()) if len(early_vals) else 0.0
+            if front_ratio >= 0.36 or cp.pattern_code == "HIGH_PACE_ATTRITION":
+                pace_hint_by_race[rid_str] = "HIGH"
+            elif front_ratio <= 0.20 or cp.pattern_code == "SLOW_PACE_FRONT":
+                pace_hint_by_race[rid_str] = "SLOW"
+            else:
+                pace_hint_by_race[rid_str] = "AVERAGE"
+
+        fast3f_flags: list[float] = []
+        l2_match_boosts: list[float] = []
+        existing_evid_map = getattr(snapshot, "reversal_evidence_by_race", {}) or {}
+        for row in pred_l4_in[["race_id", "horse_id", "l4_horse_num"]].itertuples(index=False):
+            rid_str = str(row.race_id)
+            hid_str = str(row.horse_id)
+            hn = int(row.l4_horse_num)
+            db_r = fresh_race_rows[rid_str]
+            evid = existing_evid_map.get(rid_str, {}).get(hn)
+            fast3f_flags.append(1.0 if (evid is not None and evid.same_cond_fast3f_count >= 1) else 0.0)
+            l2_match = visual_store.evaluate_condition_match(
+                horse_id=hid_str,
+                target_race_date=str(db_r["race_date"]),
+                venue_name=str(db_r.get("venue_name") or ""),
+                surface=str(db_r.get("surface") or "unknown"),
+                distance=db_r.get("distance"),
+                track_condition=db_r.get("track_condition") or snapshot.race_meta[rid_str].get("track_condition"),
+                expected_pace=pace_hint_by_race.get(rid_str),
+            )
+            new_l2_match.setdefault(rid_str, {})[hn] = l2_match
+            l2_match_boosts.append(float(l2_match.get("match_boost_score", 0.0)))
+
+        pred_l4_in = pred_l4_in.copy()
+        pred_l4_in["l4_same_cond_fast3f_flag"] = fast3f_flags
+        pred_l4_in["l4_l2_cond_match_boost"] = l2_match_boosts
+
+        bias_table = getattr(snapshot, "bias_table", None) or EmpiricalTrackBiasTable(prior_strength=80.0)
+        mc_params_dict = getattr(snapshot, "mc_params", None)
+        mc_params = MonteCarloParams(**mc_params_dict) if isinstance(mc_params_dict, dict) else MonteCarloParams()
+
+        sim_engine = Layer4MonteCarloSimulator(
+            guard=guard,
+            track_bias_table=bias_table,
+            params=mc_params,
+            n_trials=settings.simulation.n_trials,
+            random_seed=settings.simulation.random_seed,
+        )
+        _, new_sim_results = sim_engine.simulate_batch(
+            pred_l4_in,
+            pred_meta,
+            course_attrition_map=course_attrition_map,
+        )
+
+        # 更新成功したレースのみスナップショットへ安全反映
+        reinferred_rids: list[str] = []
+        now_iso = utc_now_iso()
+        hid_to_hnum_new = {
+            (rid, str(info["horse_id"])): hn
+            for rid in new_sim_results.keys()
+            for hn, info in fresh_entries_by_race.get(rid, {}).items()
+        }
+        new_l3_probs: dict[str, dict[int, tuple[float, float]]] = {}
+        for row in pred_l3[["race_id", "horse_id", "l3_base_win_prob", "l3_base_place_prob"]].itertuples(index=False):
+            rid_str = str(row.race_id)
+            hn = hid_to_hnum_new.get((rid_str, str(row.horse_id)))
+            if hn is not None:
+                new_l3_probs.setdefault(rid_str, {})[hn] = (
+                    float(row.l3_base_win_prob),
+                    float(row.l3_base_place_prob),
+                )
+
+        if not hasattr(snapshot, "raceday_reinfer_meta") or snapshot.raceday_reinfer_meta is None:
+            snapshot.raceday_reinfer_meta = {}
+
+        for rid in changed_rids:
+            if rid not in new_sim_results:
+                continue
+            snapshot.sim_results[rid] = new_sim_results[rid]
+            if rid in new_l3_probs:
+                snapshot.l3_probs_by_race[rid] = new_l3_probs[rid]
+            if rid in fresh_race_rows:
+                if fresh_race_rows[rid].get("track_condition"):
+                    snapshot.race_meta[rid]["track_condition"] = fresh_race_rows[rid]["track_condition"]
+                if fresh_race_rows[rid].get("weather"):
+                    snapshot.race_meta[rid]["weather"] = fresh_race_rows[rid]["weather"]
+            if rid in fresh_entries_by_race:
+                h_map = snapshot.horse_info_by_race.setdefault(rid, {})
+                for hn, db_ent in fresh_entries_by_race[rid].items():
+                    if hn not in h_map:
+                        h_map[hn] = dict(db_ent)
+                    else:
+                        if db_ent.get("horse_weight") is not None:
+                            h_map[hn]["horse_weight"] = db_ent["horse_weight"]
+                        if db_ent.get("weight_diff") is not None:
+                            h_map[hn]["weight_diff"] = db_ent["weight_diff"]
+                        if str(db_ent.get("finish_status") or "") in {"取消", "除外"}:
+                            h_map[hn]["finish_status"] = db_ent["finish_status"]
+            if rid in new_course_patterns:
+                snapshot.course_patterns[rid] = new_course_patterns[rid]
+            if rid in new_l2_match:
+                snapshot.l2_match_by_race[rid] = new_l2_match[rid]
+            snapshot.raceday_reinfer_meta[rid] = {
+                "reinferred_at": now_iso,
+                "track_condition": snapshot.race_meta[rid].get("track_condition"),
+                "weights_present": sum(
+                    1
+                    for info in snapshot.horse_info_by_race.get(rid, {}).values()
+                    if info.get("horse_weight") is not None
+                ),
+            }
+            reinferred_rids.append(rid)
+
+        logger.info("当日軽量再推論完了: %dR (%s)", len(reinferred_rids), ", ".join(reinferred_rids))
+        return reinferred_rids, update_logs
+    except Exception as exc:
+        logger.warning("当日軽量再推論中にエラーが発生したため既存予想をそのまま維持します: %s", exc)
+        return [], update_logs
+
+
 def refresh_live_odds_and_recompute(
     settings: Settings,
     box_ev_threshold: float = 1.10,
@@ -1489,13 +1761,14 @@ def refresh_live_odds_and_recompute(
     retry_interval_seconds: float = 300.0,
     output_dir: Optional[Path] = None,
     skip_network: bool = False,
+    reinfer_raceday: bool = False,
     repo: Optional[DatabaseRepository] = None,
     now_jst: Optional[datetime] = None,
     allow_post_race_overwrite: bool = False,
 ) -> dict[str, Any]:
-    """発走前の未発走レースのみ最新オッズを再取得し、EV・BUY/SKIP・互換JSONを数秒で最新化する。
+    """発走前の未発走レースのみ最新オッズ（＋任意で当日馬体重・馬場状態の軽量再推論）を反映する。
 
-    すでに発走時刻を過ぎたレース／確定済みレースはオッズ取得・再計算・上書きを完全にスキップし、
+    すでに発走時刻を過ぎたレース／確定済みレースはオッズ取得・再推論・上書きを完全にスキップし、
     既存の predictions.json の発走前予想をそのまま凍結維持する。
     """
     from jemi_yosou.scraper.retry_runner import run_intermittent_retry
@@ -1553,6 +1826,7 @@ def refresh_live_odds_and_recompute(
             mutable_race_ids.append(rid)
 
     network_reqs = 0
+    collector: Optional[NetkeibaCollector] = None
     if not skip_network and mutable_race_ids:
         collector = NetkeibaCollector(settings, repo=db)
         pending_ids = list(mutable_race_ids)
@@ -1582,6 +1856,23 @@ def refresh_live_odds_and_recompute(
             retry_interval_seconds=retry_interval_seconds,
             max_attempts=1 if retry_max_minutes <= 0 else None,
         )
+
+    reinferred_rids: list[str] = []
+    raceday_updates: list[dict[str, Any]] = []
+    if reinfer_raceday and mutable_race_ids:
+        reinferred_rids, raceday_updates = _reinfer_mutable_races_on_raceday(
+            settings=settings,
+            db=db,
+            snapshot=snapshot,
+            mutable_race_ids=mutable_race_ids,
+            skip_network=skip_network,
+            collector=collector,
+        )
+        if reinferred_rids:
+            with snap_path.open("wb") as f:
+                pickle.dump(snapshot, f)
+
+    if collector is not None:
         network_reqs = collector.client.stats.network_requests
 
     odds_map = _load_latest_odds_for_races(db, race_ids)
@@ -1621,6 +1912,8 @@ def refresh_live_odds_and_recompute(
         "box5_buy_races": box5_buy_count,
         "locked_races": locked_count,
         "refreshed_races": len(mutable_race_ids),
+        "reinferred_races": len(reinferred_rids),
+        "raceday_updates": raceday_updates,
         "pending_odds_races": pending_odds_count,
         "upset_bets_count": upset_bet_count,
         "network_requests": network_reqs,

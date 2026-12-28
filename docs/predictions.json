@@ -8,15 +8,14 @@
     "2026-12-26",
     "2026-12-27"
   ],
-  "generated_at": "2026-12-27T11:43:19.693707+00:00",
-  "odds_updated_at": "2026-12-27T11:43:19.693707+00:00",
+  "generated_at": "2026-12-27T02:43:04.263505+00:00",
+  "odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
   "ev_policy": {
     "main_strategy": "dual_wide_nagashi3_and_box5",
     "wide_nagashi3_ev_threshold": 1.2,
     "wide_nagashi3_unit_yen": 300,
     "wide_nagashi3_cost_yen": 900,
     "sanrenpuku_box5_ev_threshold": 1.1,
-    "sanrenpuku_form12_ev_threshold": 1.1,
     "wide_ev_threshold": 1.25,
     "sanrenpuku_formation_ev_threshold": 1.6,
     "tansho_ev_threshold": 1.3,
@@ -410,7 +409,6 @@
         "skip_reason": "期待値不足(EV=0.67 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -1113,7 +1111,6 @@
         "skip_reason": "障害レース（平地AIモデル対象外・通常買い目SKIP／WIN5のみオッズ基準フォールバック適用）",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [],
       "simulation_summary": {},
       "course_pace_history": {},
@@ -1495,7 +1492,6 @@
         "skip_reason": "期待値不足(EV=0.40 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [],
       "simulation_summary": {
         "n_trials": 1000,
@@ -2218,7 +2214,6 @@
         "skip_reason": "期待値不足(EV=0.59 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "tansho",
@@ -3147,7 +3142,6 @@
         "skip_reason": "期待値不足(EV=0.58 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "sanrenpuku",
@@ -3886,7 +3880,6 @@
         "skip_reason": "期待値不足(EV=0.87 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -4588,7 +4581,6 @@
         "skip_reason": "期待値不足(EV=0.80 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -5328,7 +5320,6 @@
         "skip_reason": "期待値不足(EV=0.48 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -6044,8 +6035,8 @@
       "skip_reason": "期待値不足(EV=0.56 < 1.10)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(14:15)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -6110,7 +6101,6 @@
         "skip_reason": "期待値不足(EV=0.56 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -6679,8 +6669,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(14:50)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -6816,7 +6806,6 @@
           }
         ]
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -7499,8 +7488,8 @@
       "skip_reason": "期待値不足(EV=0.55 < 1.10)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(15:40)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -7565,7 +7554,6 @@
         "skip_reason": "期待値不足(EV=0.55 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -8388,8 +8376,8 @@
       "skip_reason": "期待値不足(EV=0.51 < 1.10)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(16:25)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -8454,7 +8442,6 @@
         "skip_reason": "期待値不足(EV=0.51 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "tansho",
@@ -9066,8 +9053,8 @@
       "skip_reason": "期待値不足(EV=0.61 < 1.10)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(14:00)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -9132,7 +9119,6 @@
         "skip_reason": "期待値不足(EV=0.61 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "sanrenpuku",
@@ -9781,8 +9767,8 @@
       "skip_reason": "期待値不足(EV=0.94 < 1.10)",
       "main_action": "SKIP",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(14:35)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -9847,7 +9833,6 @@
         "skip_reason": "期待値不足(EV=0.94 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "sanrenpuku",
@@ -10390,8 +10375,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(15:15)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -10456,7 +10441,6 @@
         "skip_reason": "期待値不足(EV=0.81 < 1.10)",
         "tickets": []
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",
@@ -11276,8 +11260,8 @@
       "skip_reason": null,
       "main_action": "BUY",
       "odds_status": "AVAILABLE",
-      "is_locked_after_post": true,
-      "locked_reason": "発走時刻(16:05)経過済みのため予想ロック",
+      "is_locked_after_post": false,
+      "locked_reason": null,
       "race_odds_updated_at": "2026-12-27T02:43:04.263505+00:00",
       "prob_source": null,
       "prob_source_label": null,
@@ -11423,7 +11407,6 @@
           }
         ]
       },
-      "sanrenpuku_form12_bet": {},
       "optimal_bets": [
         {
           "bet_type": "wide",

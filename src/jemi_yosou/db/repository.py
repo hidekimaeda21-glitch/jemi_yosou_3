@@ -10,7 +10,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator, Optional
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
@@ -221,6 +221,119 @@ class DatabaseRepository:
                 conn.execute(sql_entry, row)
                 count += 1
         return count
+
+    def update_raceday_conditions(
+        self,
+        race_id: str,
+        track_condition: Optional[str] = None,
+        weather: Optional[str] = None,
+        entry_updates: Optional[Iterable[dict[str, Any]]] = None,
+    ) -> dict[str, Any]:
+        """未確定レースのみ、当日馬場状態・天候・当日馬体重・取消状態を安全差分更新する。
+
+        確定済み（is_finished=1）レースおよび未登録レースは一切書き換えない。
+        馬体重が None（未発表）の場合は既存の有効値を絶対に上書きしない。
+        """
+        now = utc_now_iso()
+        track_changed = False
+        weather_changed = False
+        weights_updated = 0
+        scratched_updated = 0
+
+        with self.transaction() as conn:
+            race_row = conn.execute(
+                "SELECT is_finished, track_condition, weather FROM races WHERE race_id = ?;",
+                (race_id,),
+            ).fetchone()
+            if race_row is None or int(race_row["is_finished"] or 0) == 1:
+                return {
+                    "skipped_finished": True,
+                    "track_condition_changed": False,
+                    "weather_changed": False,
+                    "weights_updated": 0,
+                    "scratched_updated": 0,
+                    "has_changes": False,
+                }
+
+            old_tc = str(race_row["track_condition"] or "").strip()
+            new_tc = str(track_condition or "").strip()
+            old_w = str(race_row["weather"] or "").strip()
+            new_w = str(weather or "").strip()
+
+            set_parts: list[str] = []
+            params: list[Any] = []
+            if new_tc and new_tc != old_tc:
+                set_parts.append("track_condition = ?")
+                params.append(new_tc)
+                track_changed = True
+            if new_w and new_w != old_w:
+                set_parts.append("weather = ?")
+                params.append(new_w)
+                weather_changed = True
+            if set_parts:
+                set_parts.append("updated_at = ?")
+                params.append(now)
+                params.append(race_id)
+                conn.execute(
+                    f"UPDATE races SET {', '.join(set_parts)} WHERE race_id = ? AND is_finished = 0;",
+                    params,
+                )
+
+            if entry_updates:
+                for item in entry_updates:
+                    hn = item.get("horse_num")
+                    if hn is None:
+                        continue
+                    ent_row = conn.execute(
+                        "SELECT horse_weight, weight_diff, finish_status FROM race_entries "
+                        "WHERE race_id = ? AND horse_num = ?;",
+                        (race_id, int(hn)),
+                    ).fetchone()
+                    if ent_row is None:
+                        continue
+
+                    e_sets: list[str] = []
+                    e_params: list[Any] = []
+
+                    new_hw = item.get("horse_weight")
+                    new_wd = item.get("weight_diff")
+                    if new_hw is not None:
+                        hw_int = int(new_hw)
+                        wd_int = int(new_wd) if new_wd is not None else None
+                        old_hw = ent_row["horse_weight"]
+                        old_wd = ent_row["weight_diff"]
+                        if old_hw != hw_int or (wd_int is not None and old_wd != wd_int):
+                            e_sets.append("horse_weight = ?")
+                            e_params.append(hw_int)
+                            if wd_int is not None:
+                                e_sets.append("weight_diff = ?")
+                                e_params.append(wd_int)
+                            weights_updated += 1
+
+                    new_fs = str(item.get("finish_status") or "").strip()
+                    old_fs = str(ent_row["finish_status"] or "").strip()
+                    if new_fs in {"取消", "除外"} and old_fs != new_fs:
+                        e_sets.append("finish_status = ?")
+                        e_params.append(new_fs)
+                        scratched_updated += 1
+
+                    if e_sets:
+                        e_sets.append("updated_at = ?")
+                        e_params.append(now)
+                        e_params.extend([race_id, int(hn)])
+                        conn.execute(
+                            f"UPDATE race_entries SET {', '.join(e_sets)} WHERE race_id = ? AND horse_num = ?;",
+                            e_params,
+                        )
+
+        return {
+            "skipped_finished": False,
+            "track_condition_changed": track_changed,
+            "weather_changed": weather_changed,
+            "weights_updated": weights_updated,
+            "scratched_updated": scratched_updated,
+            "has_changes": bool(track_changed or weights_updated > 0 or scratched_updated > 0),
+        }
 
     def upsert_payouts(self, race_id: str, payouts: Iterable[dict[str, Any]]) -> int:
         now = utc_now_iso()
