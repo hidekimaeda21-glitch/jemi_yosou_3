@@ -47,11 +47,48 @@ class ScraperConfig(BaseModel):
     backoff_base_sec: float = 2.0
     cooldown_429_sec: float = 30.0
     cooldown_403_sec: float = 8.0
+    batch_pause_every: int = 0
+    batch_pause_min_sec: float = 30.0
+    batch_pause_max_sec: float = 60.0
+    consecutive_403_limit: int = 0
     user_agent: str = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     )
     ttl_seconds: ScraperTTLConfig = Field(default_factory=ScraperTTLConfig)
+
+    def with_profile(self, profile: str) -> "ScraperConfig":
+        """用途別（default / backfill / pedigree）の安全レート制御プロファイルを返す。"""
+        name = (profile or "default").strip().lower()
+        if name in {"default", "normal"}:
+            return self.model_copy(deep=True)
+        if name == "backfill":
+            return self.model_copy(
+                deep=True,
+                update={
+                    "min_sleep_sec": max(self.min_sleep_sec, 2.0),
+                    "max_sleep_sec": max(self.max_sleep_sec, 3.8),
+                    "batch_pause_every": 100,
+                    "batch_pause_min_sec": 30.0,
+                    "batch_pause_max_sec": 60.0,
+                    "consecutive_403_limit": 3,
+                    "cooldown_403_sec": max(self.cooldown_403_sec, 12.0),
+                },
+            )
+        if name == "pedigree":
+            return self.model_copy(
+                deep=True,
+                update={
+                    "min_sleep_sec": max(self.min_sleep_sec, 2.2),
+                    "max_sleep_sec": max(self.max_sleep_sec, 4.0),
+                    "batch_pause_every": 80,
+                    "batch_pause_min_sec": 35.0,
+                    "batch_pause_max_sec": 65.0,
+                    "consecutive_403_limit": 3,
+                    "cooldown_403_sec": max(self.cooldown_403_sec, 15.0),
+                },
+            )
+        raise ValueError(f"未対応のスクレイパープロファイルです: {profile}（default / backfill / pedigree）")
 
 
 class Layer2VisualConfig(BaseModel):

@@ -21,6 +21,11 @@ scraper:
   backoff_base_sec: 2.0
   cooldown_429_sec: 30.0
   cooldown_403_sec: 8.0
+  # 通常運用は0（無効）。backfill / pedigree プロファイル選択時に自動で低速待機・バッチ休息・連続403サーキットブレーカーを有効化
+  batch_pause_every: 0
+  batch_pause_min_sec: 30.0
+  batch_pause_max_sec: 60.0
+  consecutive_403_limit: 0
   user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
   # 確定済み過去データ（result / horse / race_list過去日）は永久キャッシュ(ttl_sec: null)
   # 開催前出馬表・直前オッズのみ明示TTLまたはforce_refreshで更新

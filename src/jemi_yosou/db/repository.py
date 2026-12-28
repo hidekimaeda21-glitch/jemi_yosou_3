@@ -51,14 +51,29 @@ class DatabaseRepository:
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         with self.transaction() as conn:
             conn.executescript(schema_sql)
-            # 既存DB向け冪等マイグレーション：start_time / race_status カラムがなければ追加
+            # 既存DB向け冪等マイグレーション：start_time / race_status / ラップ4カラムがなければ追加
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(races);").fetchall()}
             if "start_time" not in cols:
                 conn.execute("ALTER TABLE races ADD COLUMN start_time TEXT;")
             if "race_status" not in cols:
                 conn.execute("ALTER TABLE races ADD COLUMN race_status TEXT NOT NULL DEFAULT 'UPCOMING';")
+            for col_name, col_type in (
+                ("first_3f_sec", "REAL"),
+                ("last_3f_sec", "REAL"),
+                ("pace_diff_sec", "REAL"),
+                ("pace_label", "TEXT"),
+            ):
+                if col_name not in cols:
+                    conn.execute(f"ALTER TABLE races ADD COLUMN {col_name} {col_type};")
             conn.execute(
                 "UPDATE races SET race_status = 'FINISHED' WHERE is_finished = 1 AND race_status = 'UPCOMING';"
+            )
+            # 既存DB向け冪等マイグレーション：horses.pedigree_fetched_at カラムとインデックス
+            horse_cols = {r["name"] for r in conn.execute("PRAGMA table_info(horses);").fetchall()}
+            if "pedigree_fetched_at" not in horse_cols:
+                conn.execute("ALTER TABLE horses ADD COLUMN pedigree_fetched_at TEXT;")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_horses_pedigree_fetched ON horses(pedigree_fetched_at);"
             )
 
     # ------------------------------------------------------------------
@@ -70,13 +85,15 @@ class DatabaseRepository:
         INSERT INTO races (
             race_id, race_date, venue_code, venue_name, race_num, race_name,
             start_time, surface, distance, direction, weather, track_condition,
-            grade_class, class_level, field_size, is_win5_leg, is_finished,
-            race_status, source_url, updated_at
+            grade_class, class_level, field_size,
+            first_3f_sec, last_3f_sec, pace_diff_sec, pace_label,
+            is_win5_leg, is_finished, race_status, source_url, updated_at
         ) VALUES (
             :race_id, :race_date, :venue_code, :venue_name, :race_num, :race_name,
             :start_time, :surface, :distance, :direction, :weather, :track_condition,
-            :grade_class, :class_level, :field_size, :is_win5_leg, :is_finished,
-            :race_status, :source_url, :updated_at
+            :grade_class, :class_level, :field_size,
+            :first_3f_sec, :last_3f_sec, :pace_diff_sec, :pace_label,
+            :is_win5_leg, :is_finished, :race_status, :source_url, :updated_at
         )
         ON CONFLICT(race_id) DO UPDATE SET
             race_date = COALESCE(excluded.race_date, races.race_date),
@@ -93,6 +110,10 @@ class DatabaseRepository:
             grade_class = COALESCE(excluded.grade_class, races.grade_class),
             class_level = COALESCE(excluded.class_level, races.class_level),
             field_size = COALESCE(excluded.field_size, races.field_size),
+            first_3f_sec = COALESCE(excluded.first_3f_sec, races.first_3f_sec),
+            last_3f_sec = COALESCE(excluded.last_3f_sec, races.last_3f_sec),
+            pace_diff_sec = COALESCE(excluded.pace_diff_sec, races.pace_diff_sec),
+            pace_label = COALESCE(excluded.pace_label, races.pace_label),
             is_win5_leg = MAX(races.is_win5_leg, excluded.is_win5_leg),
             is_finished = MAX(races.is_finished, excluded.is_finished),
             race_status = CASE
@@ -121,6 +142,10 @@ class DatabaseRepository:
             "grade_class": race.get("grade_class"),
             "class_level": race.get("class_level"),
             "field_size": race.get("field_size"),
+            "first_3f_sec": race.get("first_3f_sec"),
+            "last_3f_sec": race.get("last_3f_sec"),
+            "pace_diff_sec": race.get("pace_diff_sec"),
+            "pace_label": race.get("pace_label"),
             "is_win5_leg": int(race.get("is_win5_leg", 0)),
             "is_finished": is_fin,
             "race_status": status,
@@ -544,6 +569,12 @@ class DatabaseRepository:
 
         構造化データ（races / race_entries / horse_past_runs / payouts / odds_snapshots）は一切削除しない。
         """
+        if self.db_path.exists():
+            cconn = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+            try:
+                cconn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            finally:
+                cconn.close()
         before_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
         deleted_rows = 0
 
@@ -763,6 +794,286 @@ class DatabaseRepository:
                     bt_dict = payouts_map.setdefault(rid_s, {}).setdefault(bt_s, {})
                     bt_dict[combo] = bt_dict.get(combo, 0) + int(r["payout_yen"])
         return payouts_map
+
+    # ------------------------------------------------------------------
+    # M-1: 血統・ラップカバレッジ・WIN5確認・バックフィルチェックポイント
+    # ------------------------------------------------------------------
+    def upsert_horse_pedigree(
+        self,
+        horse_id: str,
+        sire: Optional[str],
+        dam: Optional[str],
+        damsire: Optional[str],
+        birth_year: Optional[int] = None,
+        horse_name: Optional[str] = None,
+        sex: Optional[str] = None,
+        mark_fetched: bool = True,
+    ) -> None:
+        """競走馬の血統・生年・補助プロフィールを安全に保存する（空文字で既存馬名を上書きしない）。"""
+        now = utc_now_iso()
+        fetched_at = now if mark_fetched else None
+        clean_name = str(horse_name or "").strip()
+        sql = """
+        INSERT INTO horses (
+            horse_id, horse_name, sex, birth_year, sire, dam, damsire, pedigree_fetched_at, updated_at
+        ) VALUES (
+            :horse_id, :horse_name, :sex, :birth_year, :sire, :dam, :damsire, :pedigree_fetched_at, :updated_at
+        )
+        ON CONFLICT(horse_id) DO UPDATE SET
+            horse_name = CASE WHEN excluded.horse_name != '' THEN excluded.horse_name ELSE horses.horse_name END,
+            sex = COALESCE(excluded.sex, horses.sex),
+            birth_year = COALESCE(excluded.birth_year, horses.birth_year),
+            sire = COALESCE(excluded.sire, horses.sire),
+            dam = COALESCE(excluded.dam, horses.dam),
+            damsire = COALESCE(excluded.damsire, horses.damsire),
+            pedigree_fetched_at = COALESCE(excluded.pedigree_fetched_at, horses.pedigree_fetched_at),
+            updated_at = excluded.updated_at;
+        """
+        with self.transaction() as conn:
+            conn.execute(
+                sql,
+                {
+                    "horse_id": str(horse_id),
+                    "horse_name": clean_name,
+                    "sex": sex,
+                    "birth_year": birth_year,
+                    "sire": sire,
+                    "dam": dam,
+                    "damsire": damsire,
+                    "pedigree_fetched_at": fetched_at,
+                    "updated_at": now,
+                },
+            )
+
+    def list_horses_missing_pedigree(
+        self,
+        tier: str = "tier1",
+        limit: Optional[int] = None,
+        min_race_date: Optional[str] = None,
+    ) -> list[str]:
+        """血統未取得の競走馬ID一覧を優先度（tier1/tier2/all）順に返す。"""
+        if tier not in {"tier1", "tier2", "all"}:
+            raise ValueError(f"不正な tier 指定です: {tier}（tier1 / tier2 / all のいずれか）")
+
+        params: list[Any] = []
+        date_filter_sql = ""
+        if min_race_date:
+            date_filter_sql = " AND r.race_date >= ?"
+            params.append(min_race_date)
+
+        if tier == "tier1":
+            sql = f"""
+            SELECT h.horse_id
+            FROM horses h
+            JOIN race_entries e ON e.horse_id = h.horse_id
+            JOIN races r ON r.race_id = e.race_id
+            WHERE h.pedigree_fetched_at IS NULL
+              AND h.horse_id NOT LIKE 'unknown_%'
+              AND LENGTH(h.horse_id) >= 6
+              AND r.race_num BETWEEN 9 AND 12
+              {date_filter_sql}
+            GROUP BY h.horse_id
+            ORDER BY MAX(r.race_date) DESC, COUNT(*) DESC, h.horse_id ASC
+            """
+        elif tier == "tier2":
+            sql = f"""
+            SELECT h.horse_id
+            FROM horses h
+            JOIN race_entries e ON e.horse_id = h.horse_id
+            JOIN races r ON r.race_id = e.race_id
+            WHERE h.pedigree_fetched_at IS NULL
+              AND h.horse_id NOT LIKE 'unknown_%'
+              AND LENGTH(h.horse_id) >= 6
+              {date_filter_sql}
+            GROUP BY h.horse_id
+            HAVING MAX(CASE WHEN r.race_num BETWEEN 9 AND 12 THEN 1 ELSE 0 END) = 0
+            ORDER BY MAX(r.race_date) DESC, COUNT(*) DESC, h.horse_id ASC
+            """
+        else:
+            sql = f"""
+            SELECT h.horse_id
+            FROM horses h
+            LEFT JOIN race_entries e ON e.horse_id = h.horse_id
+            LEFT JOIN races r ON r.race_id = e.race_id
+            WHERE h.pedigree_fetched_at IS NULL
+              AND h.horse_id NOT LIKE 'unknown_%'
+              AND LENGTH(h.horse_id) >= 6
+              {date_filter_sql}
+            GROUP BY h.horse_id
+            ORDER BY MAX(CASE WHEN r.race_num BETWEEN 9 AND 12 THEN 1 ELSE 0 END) DESC,
+                     COALESCE(MAX(r.race_date), '') DESC,
+                     COUNT(e.race_id) DESC,
+                     h.horse_id ASC
+            """
+
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(max(0, int(limit)))
+
+        with self.connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+            return [str(r["horse_id"]) for r in rows]
+
+    def get_pedigree_coverage(self) -> dict[str, Any]:
+        """血統データの取得進捗（全体・Tier 1=9R〜12R出走馬）を返す。"""
+        with self.connect() as conn:
+            overall = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_horses,
+                    SUM(CASE WHEN pedigree_fetched_at IS NOT NULL THEN 1 ELSE 0 END) AS fetched_horses,
+                    SUM(CASE WHEN sire IS NOT NULL AND sire != '' THEN 1 ELSE 0 END) AS with_sire,
+                    SUM(CASE WHEN damsire IS NOT NULL AND damsire != '' THEN 1 ELSE 0 END) AS with_damsire
+                FROM horses
+                WHERE horse_id NOT LIKE 'unknown_%' AND LENGTH(horse_id) >= 6;
+                """
+            ).fetchone()
+            t1 = conn.execute(
+                """
+                SELECT
+                    COUNT(DISTINCT h.horse_id) AS tier1_total,
+                    COUNT(DISTINCT CASE WHEN h.pedigree_fetched_at IS NOT NULL THEN h.horse_id END) AS tier1_fetched
+                FROM horses h
+                JOIN race_entries e ON e.horse_id = h.horse_id
+                JOIN races r ON r.race_id = e.race_id
+                WHERE h.horse_id NOT LIKE 'unknown_%'
+                  AND LENGTH(h.horse_id) >= 6
+                  AND r.race_num BETWEEN 9 AND 12;
+                """
+            ).fetchone()
+
+        t1_total = int(t1["tier1_total"] or 0)
+        t1_fetched = int(t1["tier1_fetched"] or 0)
+        return {
+            "total_horses": int(overall["total_horses"] or 0),
+            "fetched_horses": int(overall["fetched_horses"] or 0),
+            "with_sire": int(overall["with_sire"] or 0),
+            "with_damsire": int(overall["with_damsire"] or 0),
+            "tier1_total": t1_total,
+            "tier1_fetched": t1_fetched,
+            "tier1_remaining": max(0, t1_total - t1_fetched),
+        }
+
+    def get_lap_coverage(self) -> dict[str, Any]:
+        """確定レースの前後半3Fラップ・ペースラベル収録状況を返す。"""
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS finished_races,
+                    SUM(CASE WHEN first_3f_sec IS NOT NULL AND last_3f_sec IS NOT NULL THEN 1 ELSE 0 END)
+                        AS races_with_lap,
+                    SUM(CASE WHEN pace_label IS NOT NULL AND pace_label != '' THEN 1 ELSE 0 END)
+                        AS races_with_pace_label
+                FROM races
+                WHERE is_finished = 1;
+                """
+            ).fetchone()
+        return {
+            "finished_races": int(row["finished_races"] or 0),
+            "races_with_lap": int(row["races_with_lap"] or 0),
+            "races_with_pace_label": int(row["races_with_pace_label"] or 0),
+        }
+
+    def has_win5_payout_for_date(self, race_date: str) -> bool:
+        """指定開催日のWIN5確定払戻金が既にpayoutsテーブルへ保存済みか返す。"""
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT 1
+                FROM payouts p
+                JOIN races r ON r.race_id = p.race_id
+                WHERE r.race_date = ? AND p.bet_type = 'win5'
+                LIMIT 1;
+                """,
+                (race_date,),
+            ).fetchone()
+            return row is not None
+
+    def upsert_checkpoint(
+        self,
+        task_key: str,
+        task_type: str,
+        status: str,
+        scope_start: Optional[str] = None,
+        scope_end: Optional[str] = None,
+        processed_items: int = 0,
+        total_items: int = 0,
+        last_cursor: Optional[str] = None,
+        error_message: Optional[str] = None,
+    ) -> None:
+        """バックフィル・血統収集タスクの進捗チェックポイントを保存・更新する。"""
+        now = utc_now_iso()
+        sql = """
+        INSERT INTO backfill_checkpoints (
+            task_key, task_type, scope_start, scope_end, status,
+            processed_items, total_items, last_cursor, error_message, started_at, updated_at
+        ) VALUES (
+            :task_key, :task_type, :scope_start, :scope_end, :status,
+            :processed_items, :total_items, :last_cursor, :error_message, :started_at, :updated_at
+        )
+        ON CONFLICT(task_key) DO UPDATE SET
+            task_type = excluded.task_type,
+            scope_start = COALESCE(excluded.scope_start, backfill_checkpoints.scope_start),
+            scope_end = COALESCE(excluded.scope_end, backfill_checkpoints.scope_end),
+            status = excluded.status,
+            processed_items = excluded.processed_items,
+            total_items = excluded.total_items,
+            last_cursor = COALESCE(excluded.last_cursor, backfill_checkpoints.last_cursor),
+            error_message = excluded.error_message,
+            updated_at = excluded.updated_at;
+        """
+        with self.transaction() as conn:
+            conn.execute(
+                sql,
+                {
+                    "task_key": task_key,
+                    "task_type": task_type,
+                    "scope_start": scope_start,
+                    "scope_end": scope_end,
+                    "status": status,
+                    "processed_items": int(processed_items),
+                    "total_items": int(total_items),
+                    "last_cursor": last_cursor,
+                    "error_message": error_message,
+                    "started_at": now,
+                    "updated_at": now,
+                },
+            )
+
+    def get_checkpoint(self, task_key: str) -> Optional[dict[str, Any]]:
+        """指定タスクキーのチェックポイントを取得する。"""
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM backfill_checkpoints WHERE task_key = ?;",
+                (task_key,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+
+    def list_checkpoints(self, task_type: Optional[str] = None) -> list[dict[str, Any]]:
+        """チェックポイント一覧をタスクキー昇順で取得する。"""
+        with self.connect() as conn:
+            if task_type:
+                rows = conn.execute(
+                    "SELECT * FROM backfill_checkpoints WHERE task_type = ? ORDER BY task_key ASC;",
+                    (task_type,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM backfill_checkpoints ORDER BY task_type ASC, task_key ASC;"
+                ).fetchall()
+            return [dict(r) for r in rows]
+
+    def delete_checkpoint(self, task_key: Optional[str] = None, delete_all: bool = False) -> int:
+        """指定タスクキー（または delete_all=True で全件）のチェックポイントを削除する。"""
+        if not task_key and not delete_all:
+            raise ValueError("task_key を指定するか delete_all=True を指定してください。")
+        with self.transaction() as conn:
+            if delete_all and not task_key:
+                cur = conn.execute("DELETE FROM backfill_checkpoints;")
+            else:
+                cur = conn.execute("DELETE FROM backfill_checkpoints WHERE task_key = ?;", (str(task_key),))
+            return int(cur.rowcount or 0)
 
 
 def normalize_combination_str(combo: str) -> str:

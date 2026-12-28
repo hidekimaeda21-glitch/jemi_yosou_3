@@ -56,7 +56,9 @@ def _seed_sample_db(db_path: Path) -> DatabaseRepository:
     )
 
     # 確定済みHTML（削除対象）・未確定の新鮮HTML（保持対象）・古いカレンダーキャッシュ（keep_days超過で削除対象）
-    big_payload = ("<html>" + ("x" * 20000) + "</html>").encode("utf-8")
+    import random
+
+    big_payload = random.Random(42).randbytes(24000)
     cache.put(
         url="https://race.netkeiba.com/race/result.html?race_id=202506010111",
         cache_type="race_result",

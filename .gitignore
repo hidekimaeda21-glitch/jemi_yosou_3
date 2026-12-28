@@ -25,6 +25,8 @@ build/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+data/*.db.gz
+data/backups/
 data/models/*.pkl
 data/test_replay/
 data/audit_features_*.json

@@ -897,6 +897,255 @@ def settle_performance(
         )
 
 
+def _parse_ym_tuple(value: str) -> tuple[int, int]:
+    """'YYYY-MM' 形式を検証し (year, month) タプルへ変換する。"""
+    raw = str(value or "").strip()
+    parts = raw.split("-")
+    if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        raise typer.BadParameter(f"年月は YYYY-MM 形式で指定してください: {value}")
+    y, m = int(parts[0]), int(parts[1])
+    if not (2000 <= y <= 2100 and 1 <= m <= 12):
+        raise typer.BadParameter(f"年月の範囲が不正です: {value}")
+    return y, m
+
+
+def _expand_month_range(start_ym: str, end_ym: str) -> list[tuple[int, int]]:
+    sy, sm = _parse_ym_tuple(start_ym)
+    ey, em = _parse_ym_tuple(end_ym)
+    if (sy, sm) > (ey, em):
+        raise typer.BadParameter("--start-month は --end-month 以下を指定してください。")
+    out: list[tuple[int, int]] = []
+    cy, cm = sy, sm
+    while (cy, cm) <= (ey, em):
+        out.append((cy, cm))
+        cm += 1
+        if cm > 12:
+            cm = 1
+            cy += 1
+    return out
+
+
+@app.command("backfill-month")
+def backfill_month_cmd(
+    months: Optional[list[str]] = typer.Option(
+        None, "--month", "-m", help="対象年月（複数指定可: -m 2026-11 -m 2026-12）"
+    ),
+    start_month: Optional[str] = typer.Option(None, "--start-month", help="開始年月（YYYY-MM）"),
+    end_month: Optional[str] = typer.Option(None, "--end-month", help="終了年月（YYYY-MM）"),
+    min_race_num: int = typer.Option(1, "--min-race-num", help="収集開始レース番号（デフォルト1R）"),
+    max_race_num: int = typer.Option(12, "--max-race-num", help="収集終了レース番号（デフォルト12R）"),
+    include_past5: bool = typer.Option(False, "--past5/--no-past5", help="過去5走HTMLも同時取得（通常は不要）"),
+    include_odds: bool = typer.Option(False, "--odds/--no-odds", help="確定オッズAPIも同時取得（通常は不要）"),
+    profile: str = typer.Option(
+        "backfill", "--profile", help="レート制御プロファイル（backfill / pedigree / default）"
+    ),
+    resume: bool = typer.Option(True, "--resume/--no-resume", help="チェックポイントから中断再開する"),
+    force: bool = typer.Option(False, "--force", help="完了済み月も強制的に再取得する"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """【M-1】指定年月の全レース結果を低速・レジューム・403サーキットブレーカー付きで分割収集する。"""
+    from jemi_yosou.scraper.client import CircuitBreakerOpenError
+
+    _configure_logging(verbose)
+    ym_targets: list[tuple[int, int]] = []
+    if months:
+        for mv in months:
+            ym_targets.append(_parse_ym_tuple(mv))
+    elif start_month and end_month:
+        ym_targets = _expand_month_range(start_month, end_month)
+    else:
+        raise typer.BadParameter("--month (-m) または --start-month / --end-month の両方を指定してください。")
+
+    # 順序保持で重複除去
+    ym_targets = list(dict.fromkeys(ym_targets))
+    settings = load_settings()
+    collector = NetkeibaCollector(settings, profile=profile)
+
+    tbl = Table(title=f"月次バックフィル実行結果 ({min_race_num}R〜{max_race_num}R / profile={profile})")
+    tbl.add_column("対象月", style="cyan")
+    tbl.add_column("状態")
+    tbl.add_column("処理日/全日", justify="right")
+    tbl.add_column("保存R", justify="right", style="green")
+    tbl.add_column("出走", justify="right")
+    tbl.add_column("払戻", justify="right")
+    tbl.add_column("WIN5", justify="right")
+    tbl.add_column("通信/休止", justify="right")
+
+    circuit_tripped = False
+    for y, m in ym_targets:
+        def _on_day(idx: int, total: int, d_str: str, summ: object) -> None:
+            console.print(
+                f"  [dim]{y:04d}-{m:02d} [{idx}/{total}] {d_str}: "
+                f"races={getattr(summ, 'races_saved', 0)}, net={getattr(summ, 'network_requests', 0)}[/dim]"
+            )
+
+        res = collector.backfill_month(
+            year=y,
+            month=m,
+            min_race_num=min_race_num,
+            max_race_num=max_race_num,
+            include_past5=include_past5,
+            include_odds=include_odds,
+            resume=resume,
+            force=force,
+            progress_cb=_on_day,
+        )
+        tbl.add_row(
+            f"{y:04d}-{m:02d}",
+            res.status,
+            f"{res.dates_processed} (+{res.dates_skipped_resume}skip)/{res.dates_total}",
+            str(res.races_saved),
+            str(res.entries_saved),
+            str(res.payouts_saved),
+            str(res.win5_payouts_saved),
+            f"{res.network_requests}/{res.batch_pauses}",
+        )
+        if res.circuit_breaker_tripped:
+            circuit_tripped = True
+            console.print(
+                f"[bold red]403サーキットブレーカー作動 ({y:04d}-{m:02d}):[/bold red] {res.error_message}\n"
+                "[yellow]チェックポイントを保存して安全停止しました。時間を空けて同じコマンドで再開できます。[/yellow]"
+            )
+            break
+
+    console.print(tbl)
+    if circuit_tripped:
+        raise typer.Exit(code=CircuitBreakerOpenError.EXIT_CODE)
+
+
+@app.command("collect-pedigree")
+def collect_pedigree_cmd(
+    tier: str = typer.Option("tier1", "--tier", help="取得優先度（tier1: 9R〜12R出走馬 / tier2 / all）"),
+    limit: int = typer.Option(500, "--limit", help="1回の実行で取得する最大頭数"),
+    min_race_date: Optional[str] = typer.Option(None, "--min-race-date", help="対象馬の最小出走日（YYYY-MM-DD）"),
+    profile: str = typer.Option(
+        "pedigree", "--profile", help="レート制御プロファイル（pedigree / backfill / default）"
+    ),
+    force_refresh: bool = typer.Option(False, "--force-refresh", help="キャッシュを無視して再取得する"),
+    verbose: bool = typer.Option(False, "--verbose", "-v"),
+) -> None:
+    """【M-1】db.netkeiba.com から血統（父・母・母父・生年）を優先度順に安全バッチ取得する。"""
+    from jemi_yosou.scraper.client import CircuitBreakerOpenError
+
+    _configure_logging(verbose)
+    settings = load_settings()
+    collector = NetkeibaCollector(settings, profile=profile)
+    before = collector.repo.get_pedigree_coverage()
+
+    def _on_horse(idx: int, total: int, hid: str, info: dict) -> None:
+        if idx % 10 == 0 or idx == total or idx == 1:
+            console.print(
+                f"  [dim][{idx}/{total}] {hid} {info.get('horse_name') or ''} "
+                f"sire={info.get('sire') or '-'} damsire={info.get('damsire') or '-'} "
+                f"saved={info.get('saved')}[/dim]"
+            )
+
+    res = collector.collect_pedigrees_batch(
+        tier=tier,
+        limit=limit,
+        min_race_date=min_race_date,
+        force_refresh=force_refresh,
+        progress_cb=_on_horse,
+    )
+    after = collector.repo.get_pedigree_coverage()
+
+    tbl = Table(title=f"血統バッチ収集結果 (tier={tier} / status={res.status})")
+    tbl.add_column("項目", style="cyan")
+    tbl.add_column("値", justify="right", style="green")
+    tbl.add_row("今回対象 / 処理 / 更新", f"{res.targeted_horses} / {res.processed_horses} / {res.updated_horses}")
+    tbl.add_row("血統表不在 / 失敗", f"{res.missing_blood_table} / {len(res.failed_horses)}")
+    tbl.add_row("実通信 / キャッシュ / 休止", f"{res.network_requests} / {res.cache_hits} / {res.batch_pauses}")
+    tbl.add_row(
+        "全体取得済み（前 → 後）",
+        f"{before['fetched_horses']} → {after['fetched_horses']} / {after['total_horses']}",
+    )
+    tbl.add_row(
+        "Tier 1（9R〜12R）残数",
+        f"{before['tier1_remaining']} → {after['tier1_remaining']} (母数 {after['tier1_total']})",
+    )
+    console.print(tbl)
+
+    if res.circuit_breaker_tripped:
+        console.print(
+            f"[bold red]403サーキットブレーカー作動:[/bold red] {res.error_message}\n"
+            "[yellow]取得済み分はDB保存済みです。時間を空けて同じコマンドで続きから再開できます。[/yellow]"
+        )
+        raise typer.Exit(code=CircuitBreakerOpenError.EXIT_CODE)
+
+
+@app.command("backfill-status")
+def backfill_status_cmd() -> None:
+    """【M-1】DB件数・ラップ収録率・血統カバレッジ・バックフィル進捗チェックポイントを表示する。"""
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    stats = repo.get_db_summary()
+    lap = repo.get_lap_coverage()
+    ped = repo.get_pedigree_coverage()
+    cps = repo.list_checkpoints()
+
+    summary_tbl = Table(title=f"M-1 データ基盤ステータス ({settings.db_file})")
+    summary_tbl.add_column("指標", style="cyan")
+    summary_tbl.add_column("値", justify="right", style="magenta")
+    summary_tbl.add_row("races / race_entries", f"{stats['races']:,} / {stats['race_entries']:,}")
+    summary_tbl.add_row(
+        "horses / horse_past_runs / payouts",
+        f"{stats['horses']:,} / {stats['horse_past_runs']:,} / {stats['payouts']:,}",
+    )
+    summary_tbl.add_row("期間", f"{stats['min_race_date']} 〜 {stats['max_race_date']}")
+    if settings.db_file.exists():
+        summary_tbl.add_row("DBファイルサイズ", f"{settings.db_file.stat().st_size / (1024 * 1024):.2f} MB")
+    fin_r = lap["finished_races"]
+    lap_pct = (lap["races_with_lap"] / fin_r * 100.0) if fin_r > 0 else 0.0
+    summary_tbl.add_row("ラップ収録率 (前後3F)", f"{lap['races_with_lap']:,} / {fin_r:,} ({lap_pct:.1f}%)")
+    summary_tbl.add_row("ペースラベル収録", f"{lap['races_with_pace_label']:,} / {fin_r:,}")
+    tot_h = ped["total_horses"]
+    ped_pct = (ped["fetched_horses"] / tot_h * 100.0) if tot_h > 0 else 0.0
+    summary_tbl.add_row("血統取得済み（全体）", f"{ped['fetched_horses']:,} / {tot_h:,} ({ped_pct:.1f}%)")
+    summary_tbl.add_row(
+        "血統取得済み（Tier 1: 9R〜12R）",
+        f"{ped['tier1_fetched']:,} / {ped['tier1_total']:,} (残 {ped['tier1_remaining']:,})",
+    )
+    console.print(summary_tbl)
+
+    if cps:
+        cp_tbl = Table(title="バックフィル・血統チェックポイント一覧")
+        cp_tbl.add_column("task_key", style="cyan")
+        cp_tbl.add_column("種別")
+        cp_tbl.add_column("状態")
+        cp_tbl.add_column("進捗", justify="right")
+        cp_tbl.add_column("last_cursor")
+        cp_tbl.add_column("error")
+        for cp in cps:
+            cp_tbl.add_row(
+                str(cp["task_key"]),
+                str(cp["task_type"]),
+                str(cp["status"]),
+                f"{cp['processed_items']}/{cp['total_items']}",
+                str(cp["last_cursor"] or "-"),
+                str(cp["error_message"] or "-"),
+            )
+        console.print(cp_tbl)
+    else:
+        console.print("[dim]チェックポイント記録はまだありません。[/dim]")
+
+
+@app.command("backfill-reset")
+def backfill_reset_cmd(
+    task_key: Optional[str] = typer.Option(
+        None, "--task-key", "-k", help="削除対象のチェックポイントキー（例: pedigree:tier1 / month:2026-11:1-12）"
+    ),
+    delete_all: bool = typer.Option(False, "--all", help="すべてのチェックポイントを削除する"),
+) -> None:
+    """【M-1】指定または全てのバックフィル・血統チェックポイントをリセットする（取得済みDBデータは保持）。"""
+    if not task_key and not delete_all:
+        raise typer.BadParameter("--task-key (-k) または --all を指定してください。")
+    settings = load_settings()
+    repo = DatabaseRepository(settings.db_file)
+    deleted = repo.delete_checkpoint(task_key=task_key, delete_all=delete_all)
+    target = task_key if task_key else "ALL"
+    console.print(f"[bold green]チェックポイント削除完了:[/bold green] 対象={target} / 削除件数={deleted}件")
+
+
 @app.command("serve")
 def serve(
     host: str = typer.Option("127.0.0.1", "--host"),

@@ -134,6 +134,94 @@ def _parse_payouts(soup: BeautifulSoup) -> list[dict[str, Any]]:
     return payouts
 
 
+def _interpolate_cumulative_time(points: list[tuple[int, float]], target_dist: int) -> Optional[float]:
+    """距離-累積タイム系列から任意距離の累積タイムを取得（未一致時は隣接2点から線形補間）。"""
+    if not points:
+        return None
+    for dist, sec in points:
+        if dist == target_dist:
+            return sec
+    for (d_lo, s_lo), (d_hi, s_hi) in zip(points, points[1:]):
+        if d_lo < target_dist < d_hi and d_hi > d_lo:
+            ratio = (target_dist - d_lo) / (d_hi - d_lo)
+            return s_lo + ratio * (s_hi - s_lo)
+    return None
+
+
+def _parse_lap_and_pace(soup: BeautifulSoup) -> dict[str, Any]:
+    """table.Race_HaronTime および .RapPace_Title から前後半3F・ペース差・ペースラベルを抽出する。"""
+    pace_label: Optional[str] = None
+    pace_el = soup.select_one(".RapPace_Title")
+    if pace_el is not None:
+        pace_txt = pace_el.get_text(" ", strip=True)
+        m_p = re.search(r"ペース\s*[:：]\s*([HMS])", pace_txt, flags=re.IGNORECASE)
+        if not m_p:
+            m_p = re.search(r"\b([HMS])\b", pace_txt, flags=re.IGNORECASE)
+        if m_p:
+            pace_label = m_p.group(1).upper()
+
+    first_3f: Optional[float] = None
+    last_3f: Optional[float] = None
+
+    tbl = soup.select_one("table.Race_HaronTime")
+    if tbl is not None:
+        trs = tbl.select("tr")
+        dists: list[int] = []
+        cum_secs: list[Optional[float]] = []
+        sec_laps: list[Optional[float]] = []
+
+        if len(trs) >= 1:
+            for c in trs[0].select("th,td"):
+                m_d = re.search(r"(\d+)\s*m", c.get_text("", strip=True), flags=re.IGNORECASE)
+                if m_d:
+                    dists.append(int(m_d.group(1)))
+        if len(trs) >= 2:
+            cum_secs = [parse_time_to_seconds(c.get_text("", strip=True)) for c in trs[1].select("td,th")]
+        if len(trs) >= 3:
+            sec_laps = [_parse_float(c.get_text("", strip=True)) for c in trs[2].select("td,th")]
+
+        if dists and len(dists) == len(cum_secs):
+            points = sorted(
+                ((d, s) for d, s in zip(dists, cum_secs) if s is not None),
+                key=lambda x: x[0],
+            )
+            if points:
+                total_dist = points[-1][0]
+                if total_dist >= 600:
+                    f3 = _interpolate_cumulative_time(points, 600)
+                    if f3 is not None:
+                        first_3f = round(f3, 2)
+                    c_end = _interpolate_cumulative_time(points, total_dist)
+                    c_prev = _interpolate_cumulative_time(points, total_dist - 600)
+                    if total_dist == 600 and c_end is not None:
+                        last_3f = round(c_end, 2)
+                    elif c_end is not None and c_prev is not None:
+                        last_3f = round(c_end - c_prev, 2)
+
+        # 距離ヘッダ欠落時のみ区間ラップ先頭/末尾3ハロンの合算へフォールバック
+        if first_3f is None and len(sec_laps) >= 3 and all(v is not None for v in sec_laps[:3]):
+            first_3f = round(sum(float(v) for v in sec_laps[:3] if v is not None), 2)
+        if last_3f is None and len(sec_laps) >= 3 and all(v is not None for v in sec_laps[-3:]):
+            last_3f = round(sum(float(v) for v in sec_laps[-3:] if v is not None), 2)
+
+    # 異常値ガード（25.0秒〜55.0秒外は欠損扱い）
+    if first_3f is not None and not (25.0 <= first_3f <= 55.0):
+        first_3f = None
+    if last_3f is not None and not (25.0 <= last_3f <= 55.0):
+        last_3f = None
+
+    pace_diff: Optional[float] = None
+    if first_3f is not None and last_3f is not None:
+        pace_diff = round(first_3f - last_3f, 2)
+
+    return {
+        "first_3f_sec": first_3f,
+        "last_3f_sec": last_3f,
+        "pace_diff_sec": pace_diff,
+        "pace_label": pace_label,
+    }
+
+
 def parse_race_result(
     html: str,
     race_id: str,
@@ -268,6 +356,7 @@ def parse_race_result(
         )
 
     payouts = _parse_payouts(soup)
+    lap_info = _parse_lap_and_pace(soup)
     field_size = len(entries) if entries else None
     is_finished = 1 if any(e["finish_pos"] == 1 for e in entries) else 0
 
@@ -301,6 +390,10 @@ def parse_race_result(
         "grade_class": grade_class,
         "class_level": class_level,
         "field_size": field_size,
+        "first_3f_sec": lap_info["first_3f_sec"],
+        "last_3f_sec": lap_info["last_3f_sec"],
+        "pace_diff_sec": lap_info["pace_diff_sec"],
+        "pace_label": lap_info["pace_label"],
         "is_win5_leg": is_win5_leg,
         "is_finished": is_finished,
         "race_status": race_status,

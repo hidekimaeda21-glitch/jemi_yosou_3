@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import logging
 import time
 from dataclasses import dataclass, field
@@ -11,7 +12,8 @@ from typing import Any, Callable, Optional
 from jemi_yosou.config import Settings
 from jemi_yosou.db.repository import DatabaseRepository
 from jemi_yosou.scraper.cache_store import HttpCacheStore
-from jemi_yosou.scraper.client import NetkeibaClient
+from jemi_yosou.scraper.client import CircuitBreakerOpenError, NetkeibaClient
+from jemi_yosou.scraper.horse_parser import parse_horse_profile
 from jemi_yosou.scraper.odds_parser import ODDS_TYPE_MAP, parse_jra_odds_json
 from jemi_yosou.scraper.race_list_parser import (
     RaceListItem,
@@ -30,6 +32,8 @@ WIN5_RESULT_URL = "https://race.netkeiba.com/top/win5.html?date={ymd}"
 RESULT_URL = "https://race.netkeiba.com/race/result.html?race_id={race_id}"
 SHUTUBA_URL = "https://race.netkeiba.com/race/shutuba.html?race_id={race_id}"
 SHUTUBA_PAST_URL = "https://race.netkeiba.com/race/shutuba_past.html?race_id={race_id}"
+HORSE_PROFILE_URL = "https://db.netkeiba.com/horse/{horse_id}/"
+HORSE_PEDIGREE_URL = "https://db.netkeiba.com/horse/ped/{horse_id}/"
 # NOTE: netkeiba の api_get_jra_odds.html は発走前・前売り発売中（status=middle）において
 # `&action=init` を付けないと空レスポンス（reason="result odds empty"）を返す仕様。
 # 確定後（status=result）も `&action=init` 付きで同一の確定オッズが返るため常時付与する。
@@ -78,19 +82,61 @@ class CollectSummary:
         return self.expected_races > 0 and not self.skipped_race_ids and not self.incomplete_race_ids
 
 
+@dataclass
+class BackfillMonthSummary:
+    task_key: str
+    year: int
+    month: int
+    status: str  # DONE / PARTIAL / PAUSED_403 / SKIPPED_DONE
+    scope_start: str
+    scope_end: str
+    dates_total: int = 0
+    dates_processed: int = 0
+    dates_skipped_resume: int = 0
+    races_saved: int = 0
+    entries_saved: int = 0
+    payouts_saved: int = 0
+    win5_payouts_saved: int = 0
+    skipped_race_ids: list[str] = field(default_factory=list)
+    network_requests: int = 0
+    cache_hits: int = 0
+    batch_pauses: int = 0
+    circuit_breaker_tripped: bool = False
+    error_message: Optional[str] = None
+
+
+@dataclass
+class PedigreeCollectSummary:
+    task_key: str
+    tier: str
+    status: str  # DONE / PARTIAL / PAUSED_403
+    targeted_horses: int = 0
+    processed_horses: int = 0
+    updated_horses: int = 0
+    missing_blood_table: int = 0
+    failed_horses: list[str] = field(default_factory=list)
+    network_requests: int = 0
+    cache_hits: int = 0
+    batch_pauses: int = 0
+    circuit_breaker_tripped: bool = False
+    error_message: Optional[str] = None
+
+
 class NetkeibaCollector:
-    """開催日・期間指定で netkeiba からレース結果・払戻金・過去5走・オッズを安全に収集する。"""
+    """開催日・期間指定で netkeiba からレース結果・払戻金・過去5走・オッズ・血統を安全に収集する。"""
 
     def __init__(
         self,
         settings: Settings,
         repo: Optional[DatabaseRepository] = None,
         client: Optional[NetkeibaClient] = None,
+        profile: str = "default",
     ) -> None:
         self.settings = settings
+        self.profile = profile
         self.repo = repo or DatabaseRepository(settings.db_file)
         self.cache = HttpCacheStore(self.repo)
-        self.client = client or NetkeibaClient(self.cache, settings.scraper)
+        self.client = client or NetkeibaClient(self.cache, settings.scraper.with_profile(profile))
 
     def fetch_kaisai_dates(self, year: int, month: int, force_refresh: bool = False) -> list[str]:
         """指定年月のJRA開催日一覧（YYYY-MM-DD）を取得する。"""
@@ -160,6 +206,8 @@ class NetkeibaCollector:
                 items = self.fetch_race_list_for_date(ds, force_refresh=force_refresh)
                 if items:
                     found.append(ds)
+            except CircuitBreakerOpenError:
+                raise
             except Exception as exc:
                 logger.warning("代替ルート(race_list_sub)での開催確認失敗 (%s): %s", ds, exc)
         return found
@@ -209,6 +257,8 @@ class NetkeibaCollector:
                 for d_str in month_dates:
                     if start_date <= d_str <= end_date:
                         target_dates.append(d_str)
+            except CircuitBreakerOpenError:
+                raise
             except Exception as exc:
                 logger.warning(
                     "calendar.html (%04d-%02d) 取得失敗 (%s)。race_list_sub.html 代替ルートへフォールバックします。",
@@ -629,6 +679,8 @@ class NetkeibaCollector:
                     summary.entries_saved += e_n
                     summary.past_runs_saved += past_n
                     summary.odds_saved += o_n
+            except CircuitBreakerOpenError:
+                raise
             except FrameNotReadyError as exc:
                 logger.warning("枠順/結果未確定のため待機対象に記録 %s (%s): %s", it.race_id, race_date, exc)
                 summary.incomplete_race_ids.append(it.race_id)
@@ -637,12 +689,17 @@ class NetkeibaCollector:
                 summary.skipped_race_ids.append(it.race_id)
 
         if any(it.is_win5_leg and it.is_finished for it in items):
-            try:
-                w5_n = self.collect_win5_payout(race_date=race_date, force_refresh=force_refresh)
-                summary.win5_payouts_saved += w5_n
-                summary.payouts_saved += w5_n
-            except Exception as exc:
-                logger.warning("WIN5払戻金の取得をスキップしました (%s): %s", race_date, exc)
+            if skip_already_ready and self.repo.has_win5_payout_for_date(race_date):
+                logger.debug("WIN5払戻金は既にDB保存済みのためスキップします (%s)", race_date)
+            else:
+                try:
+                    w5_n = self.collect_win5_payout(race_date=race_date, force_refresh=force_refresh)
+                    summary.win5_payouts_saved += w5_n
+                    summary.payouts_saved += w5_n
+                except CircuitBreakerOpenError:
+                    raise
+                except Exception as exc:
+                    logger.warning("WIN5払戻金の取得をスキップしました (%s): %s", race_date, exc)
 
         summary.cache_hits = self.client.stats.cache_hits
         summary.network_requests = self.client.stats.network_requests
@@ -693,3 +750,330 @@ class NetkeibaCollector:
             sleep_fn=sleep_fn,
             monotonic_fn=monotonic_fn,
         )
+
+    # ------------------------------------------------------------------
+    # M-1: 月次レジューム対応バックフィル ＆ 血統バッチ収集
+    # ------------------------------------------------------------------
+    def backfill_month(
+        self,
+        year: int,
+        month: int,
+        min_race_num: int = 1,
+        max_race_num: int = 12,
+        include_past5: bool = False,
+        include_odds: bool = False,
+        resume: bool = True,
+        force: bool = False,
+        progress_cb: Optional[Callable[[int, int, str, CollectSummary], None]] = None,
+    ) -> BackfillMonthSummary:
+        """指定年月のJRA開催レースをレジューム・403サーキットブレーカー付きで安全収集する。"""
+        if not (1 <= month <= 12):
+            raise ValueError(f"月は1〜12で指定してください: {month}")
+
+        last_day = calendar.monthrange(year, month)[1]
+        month_start = date(year, month, 1)
+        yesterday = date.today() - timedelta(days=1)
+        month_end = min(date(year, month, last_day), yesterday)
+        scope_start = month_start.isoformat()
+        scope_end = month_end.isoformat()
+        task_key = f"month:{year:04d}-{month:02d}:{min_race_num}-{max_race_num}"
+
+        result = BackfillMonthSummary(
+            task_key=task_key,
+            year=year,
+            month=month,
+            status="DONE",
+            scope_start=scope_start,
+            scope_end=scope_end,
+        )
+
+        if month_start > month_end:
+            result.status = "SKIPPED_DONE"
+            return result
+
+        prev_cp = self.repo.get_checkpoint(task_key) if (resume and not force) else None
+        if prev_cp and str(prev_cp.get("status") or "") == "DONE":
+            result.status = "SKIPPED_DONE"
+            result.dates_total = int(prev_cp.get("total_items") or 0)
+            result.dates_skipped_resume = result.dates_total
+            return result
+
+        resume_cursor = str(prev_cp.get("last_cursor") or "") if prev_cp else ""
+
+        start_net = self.client.stats.network_requests
+        start_cache = self.client.stats.cache_hits
+        start_pauses = self.client.stats.batch_pauses
+
+        try:
+            kaisai_dates = self.discover_kaisai_dates_in_range(start_date=scope_start, end_date=scope_end)
+        except CircuitBreakerOpenError as exc:
+            result.status = "PAUSED_403"
+            result.circuit_breaker_tripped = True
+            result.error_message = str(exc)
+            result.network_requests = self.client.stats.network_requests - start_net
+            result.cache_hits = self.client.stats.cache_hits - start_cache
+            result.batch_pauses = self.client.stats.batch_pauses - start_pauses
+            self.repo.upsert_checkpoint(
+                task_key=task_key,
+                task_type="month_backfill",
+                status="PAUSED_403",
+                scope_start=scope_start,
+                scope_end=scope_end,
+                processed_items=0,
+                total_items=0,
+                last_cursor=resume_cursor or None,
+                error_message=str(exc),
+            )
+            return result
+
+        result.dates_total = len(kaisai_dates)
+        processed_count = 0
+        last_completed_cursor: Optional[str] = resume_cursor or None
+
+        self.repo.upsert_checkpoint(
+            task_key=task_key,
+            task_type="month_backfill",
+            status="RUNNING",
+            scope_start=scope_start,
+            scope_end=scope_end,
+            processed_items=0,
+            total_items=len(kaisai_dates),
+            last_cursor=last_completed_cursor,
+            error_message=None,
+        )
+
+        for idx, d_str in enumerate(kaisai_dates, start=1):
+            if resume_cursor and d_str <= resume_cursor:
+                result.dates_skipped_resume += 1
+                processed_count += 1
+                continue
+
+            try:
+                summ = self.collect_date(
+                    race_date=d_str,
+                    min_race_num=min_race_num,
+                    max_race_num=max_race_num,
+                    include_past5=include_past5,
+                    include_odds=include_odds,
+                    only_finished=True,
+                    force_refresh=force,
+                    skip_already_ready=(not force),
+                )
+            except CircuitBreakerOpenError as exc:
+                result.status = "PAUSED_403"
+                result.circuit_breaker_tripped = True
+                result.error_message = str(exc)
+                self.repo.upsert_checkpoint(
+                    task_key=task_key,
+                    task_type="month_backfill",
+                    status="PAUSED_403",
+                    scope_start=scope_start,
+                    scope_end=scope_end,
+                    processed_items=processed_count,
+                    total_items=len(kaisai_dates),
+                    last_cursor=last_completed_cursor,
+                    error_message=str(exc),
+                )
+                break
+            except Exception as exc:
+                logger.warning("月次バックフィルで一時エラー (%s): %s", d_str, exc)
+                result.skipped_race_ids.append(f"DATE:{d_str}")
+                result.error_message = str(exc)
+                self.repo.upsert_checkpoint(
+                    task_key=task_key,
+                    task_type="month_backfill",
+                    status="PARTIAL",
+                    scope_start=scope_start,
+                    scope_end=scope_end,
+                    processed_items=processed_count,
+                    total_items=len(kaisai_dates),
+                    last_cursor=last_completed_cursor,
+                    error_message=str(exc),
+                )
+                continue
+
+            result.dates_processed += 1
+            result.races_saved += summ.races_saved
+            result.entries_saved += summ.entries_saved
+            result.payouts_saved += summ.payouts_saved
+            result.win5_payouts_saved += summ.win5_payouts_saved
+            result.skipped_race_ids.extend(summ.skipped_race_ids)
+
+            if not summ.skipped_race_ids:
+                processed_count += 1
+                last_completed_cursor = d_str
+            else:
+                result.error_message = f"skipped_races={len(result.skipped_race_ids)}"
+
+            self.repo.upsert_checkpoint(
+                task_key=task_key,
+                task_type="month_backfill",
+                status="PARTIAL" if result.skipped_race_ids else "RUNNING",
+                scope_start=scope_start,
+                scope_end=scope_end,
+                processed_items=processed_count,
+                total_items=len(kaisai_dates),
+                last_cursor=last_completed_cursor,
+                error_message=result.error_message,
+            )
+
+            if progress_cb is not None:
+                progress_cb(idx, len(kaisai_dates), d_str, summ)
+
+        if not result.circuit_breaker_tripped:
+            final_status = "PARTIAL" if result.skipped_race_ids else "DONE"
+            result.status = final_status
+            self.repo.upsert_checkpoint(
+                task_key=task_key,
+                task_type="month_backfill",
+                status=final_status,
+                scope_start=scope_start,
+                scope_end=scope_end,
+                processed_items=processed_count,
+                total_items=len(kaisai_dates),
+                last_cursor=last_completed_cursor,
+                error_message=result.error_message,
+            )
+
+        result.network_requests = self.client.stats.network_requests - start_net
+        result.cache_hits = self.client.stats.cache_hits - start_cache
+        result.batch_pauses = self.client.stats.batch_pauses - start_pauses
+        return result
+
+    def collect_horse_pedigree(self, horse_id: str, force_refresh: bool = False) -> dict[str, Any]:
+        """db.netkeiba.com/horse/ped/{horse_id}/（静的5代血統表）から血統・生年を取得しDB保存する。"""
+        url = HORSE_PEDIGREE_URL.format(horse_id=horse_id)
+        resp = self.client.get(
+            url,
+            cache_type="horse_pedigree",
+            ttl_seconds=None,
+            force_refresh=force_refresh,
+        )
+        parsed = parse_horse_profile(resp.decode_text(), horse_id=horse_id)
+        valid_pedigree = bool(parsed.get("has_blood_table") or parsed.get("sire"))
+        if valid_pedigree:
+            self.repo.upsert_horse_pedigree(
+                horse_id=horse_id,
+                sire=parsed.get("sire"),
+                dam=parsed.get("dam"),
+                damsire=parsed.get("damsire"),
+                birth_year=parsed.get("birth_year"),
+                horse_name=parsed.get("horse_name"),
+                sex=parsed.get("sex"),
+                mark_fetched=True,
+            )
+        return {**parsed, "saved": valid_pedigree, "from_cache": resp.from_cache}
+
+    def collect_pedigrees_batch(
+        self,
+        tier: str = "tier1",
+        limit: Optional[int] = 500,
+        min_race_date: Optional[str] = None,
+        force_refresh: bool = False,
+        progress_cb: Optional[Callable[[int, int, str, dict[str, Any]], None]] = None,
+    ) -> PedigreeCollectSummary:
+        """未取得馬の血統データを優先度（tier1/tier2/all）順にバッチ取得する。"""
+        task_key = f"pedigree:{tier}"
+        target_ids = self.repo.list_horses_missing_pedigree(
+            tier=tier,
+            limit=limit,
+            min_race_date=min_race_date,
+        )
+        summary = PedigreeCollectSummary(
+            task_key=task_key,
+            tier=tier,
+            status="DONE",
+            targeted_horses=len(target_ids),
+        )
+        if not target_ids:
+            self.repo.upsert_checkpoint(
+                task_key=task_key,
+                task_type="pedigree_batch",
+                status="DONE",
+                scope_start=min_race_date,
+                processed_items=0,
+                total_items=0,
+                error_message=None,
+            )
+            return summary
+
+        start_net = self.client.stats.network_requests
+        start_cache = self.client.stats.cache_hits
+        start_pauses = self.client.stats.batch_pauses
+        last_cursor: Optional[str] = None
+
+        self.repo.upsert_checkpoint(
+            task_key=task_key,
+            task_type="pedigree_batch",
+            status="RUNNING",
+            scope_start=min_race_date,
+            processed_items=0,
+            total_items=len(target_ids),
+            last_cursor=None,
+            error_message=None,
+        )
+
+        for idx, hid in enumerate(target_ids, start=1):
+            try:
+                info = self.collect_horse_pedigree(hid, force_refresh=force_refresh)
+            except CircuitBreakerOpenError as exc:
+                summary.status = "PAUSED_403"
+                summary.circuit_breaker_tripped = True
+                summary.error_message = str(exc)
+                self.repo.upsert_checkpoint(
+                    task_key=task_key,
+                    task_type="pedigree_batch",
+                    status="PAUSED_403",
+                    scope_start=min_race_date,
+                    processed_items=summary.processed_horses,
+                    total_items=len(target_ids),
+                    last_cursor=last_cursor,
+                    error_message=str(exc),
+                )
+                break
+            except Exception as exc:
+                logger.warning("血統取得をスキップします (%s): %s", hid, exc)
+                summary.failed_horses.append(hid)
+                summary.error_message = str(exc)
+                continue
+
+            summary.processed_horses += 1
+            last_cursor = hid
+            if info.get("saved"):
+                summary.updated_horses += 1
+            else:
+                summary.missing_blood_table += 1
+
+            if progress_cb is not None:
+                progress_cb(idx, len(target_ids), hid, info)
+
+            if idx % 25 == 0:
+                self.repo.upsert_checkpoint(
+                    task_key=task_key,
+                    task_type="pedigree_batch",
+                    status="RUNNING",
+                    scope_start=min_race_date,
+                    processed_items=summary.processed_horses,
+                    total_items=len(target_ids),
+                    last_cursor=last_cursor,
+                    error_message=summary.error_message,
+                )
+
+        if not summary.circuit_breaker_tripped:
+            final_status = "PARTIAL" if (summary.failed_horses or summary.missing_blood_table) else "DONE"
+            summary.status = final_status
+            self.repo.upsert_checkpoint(
+                task_key=task_key,
+                task_type="pedigree_batch",
+                status=final_status,
+                scope_start=min_race_date,
+                processed_items=summary.processed_horses,
+                total_items=len(target_ids),
+                last_cursor=last_cursor,
+                error_message=summary.error_message,
+            )
+
+        summary.network_requests = self.client.stats.network_requests - start_net
+        summary.cache_hits = self.client.stats.cache_hits - start_cache
+        summary.batch_pauses = self.client.stats.batch_pauses - start_pauses
+        return summary

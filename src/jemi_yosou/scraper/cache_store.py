@@ -24,26 +24,51 @@ class CachedResponse:
     fetched_at: str
     from_cache: bool = True
 
-    def decode_text(self, fallback_encodings: tuple[str, ...] = ("euc-jp", "cp932", "utf-8")) -> str:
-        """netkeiba（EUC-JP / UTF-8混在）を安全にテキストへデコードする。"""
+    def decode_text(
+        self, fallback_encodings: tuple[str, ...] = ("euc_jis_2004", "euc-jp", "utf-8", "cp932")
+    ) -> str:
+        """netkeiba（EUC-JP拡張文字 / UTF-8混在）を文字化けせず安全にデコードする。"""
         tried: list[str] = []
+
+        def _push(enc_name: str) -> None:
+            norm = enc_name.strip().lower()
+            if norm and norm not in tried:
+                tried.append(norm)
+
+        # HTML先頭（meta charset / Content-Type）から宣言文字コードを優先検出
+        head = self.body_bytes[:4096].decode("ascii", errors="ignore").lower()
+        ct_lower = (self.content_type or "").lower()
+        declares_euc = ("euc-jp" in head or "x-euc-jp" in head or "euc-jp" in ct_lower or "x-euc-jp" in ct_lower)
+        declares_utf8 = ("utf-8" in head or "utf-8" in ct_lower)
+
+        if declares_euc:
+            _push("euc_jis_2004")
+            _push("euc-jp")
+        elif declares_utf8:
+            _push("utf-8")
+
+        # requests のヘッダ未指定時デフォルト（ISO-8859-1 / latin-1 / ascii）は日本語ページを壊すため後回しにする
         if self.encoding:
-            tried.append(self.encoding)
-        # HTMLメタタグのcharsetヒントを優先検出
-        head = self.body_bytes[:2048].decode("ascii", errors="ignore").lower()
-        if "euc-jp" in head and "euc-jp" not in tried:
-            tried.insert(0, "euc-jp")
-        elif "utf-8" in head and "utf-8" not in tried:
-            tried.insert(0, "utf-8")
+            enc_lower = self.encoding.strip().lower()
+            if enc_lower in {"iso-8859-1", "latin-1", "latin1", "ascii", "us-ascii"}:
+                pass
+            elif enc_lower in {"euc-jp", "euc_jp", "x-euc-jp"}:
+                _push("euc_jis_2004")
+                _push("euc-jp")
+            else:
+                _push(self.encoding)
+
         for enc in fallback_encodings:
-            if enc not in tried:
-                tried.append(enc)
+            _push(enc)
 
         for enc in tried:
             try:
                 return self.body_bytes.decode(enc)
             except (UnicodeDecodeError, LookupError):
                 continue
+
+        if declares_euc:
+            return self.body_bytes.decode("euc_jis_2004", errors="replace")
         return self.body_bytes.decode("utf-8", errors="replace")
 
 

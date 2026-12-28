@@ -12,7 +12,7 @@ import logging
 import random
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 
 import requests
 
@@ -22,11 +22,19 @@ from jemi_yosou.scraper.cache_store import CachedResponse, HttpCacheStore
 logger = logging.getLogger(__name__)
 
 
+class CircuitBreakerOpenError(RuntimeError):
+    """403 Forbidden が連続規定回数に達したため安全停止するサーキットブレーカー例外。"""
+
+    EXIT_CODE: int = 75
+
+
 @dataclass
 class FetchStats:
     cache_hits: int = 0
     network_requests: int = 0
     retries: int = 0
+    batch_pauses: int = 0
+    consecutive_403_trips: int = 0
 
 
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({403, 429, 500, 502, 503, 504})
@@ -119,17 +127,26 @@ def _build_request_headers_for_url(url: str) -> dict[str, str]:
             "Sec-Fetch-Mode": "cors",
             "Sec-Fetch-Site": "same-origin",
         }
+    if "/horse/ped/" in url:
+        import re
+
+        m_hid = re.search(r"/horse/ped/([A-Za-z0-9]+)/?", url)
+        referer = f"https://db.netkeiba.com/horse/{m_hid.group(1)}/" if m_hid else "https://db.netkeiba.com/"
+        return {"Referer": referer}
+    if "db.netkeiba.com" in url:
+        return {"Referer": "https://db.netkeiba.com/"}
     return {"Referer": "https://race.netkeiba.com/top/"}
 
 
 class NetkeibaClient:
-    """netkeiba（race.netkeiba.com）専用のレート制御＆永続キャッシュHTTPクライアント。"""
+    """netkeiba（race.netkeiba.com / db.netkeiba.com）専用のレート制御＆永続キャッシュHTTPクライアント。"""
 
     def __init__(
         self,
         cache_store: HttpCacheStore,
         config: ScraperConfig,
         session: Optional[requests.Session] = None,
+        sleep_fn: Optional[Callable[[float], None]] = None,
     ) -> None:
         if config.min_sleep_sec < 0.5:
             raise ValueError("サーバー負荷配慮のため min_sleep_sec は 0.5 秒以上にしてください。")
@@ -137,10 +154,17 @@ class NetkeibaClient:
         self.config = config
         self._owns_session = session is None
         self.session = session or requests.Session()
+        self._sleep_fn = sleep_fn
         self._profile_idx = 0
         self.session.headers.update(_build_base_browser_headers(config.user_agent, self._profile_idx))
         self._last_request_monotonic: Optional[float] = None
+        self._network_requests_since_pause: int = 0
+        self._consecutive_403_responses: int = 0
         self.stats = FetchStats()
+
+    def _sleep(self, seconds: float) -> None:
+        fn = self._sleep_fn if self._sleep_fn is not None else time.sleep
+        fn(seconds)
 
     def _rotate_session_on_403(self) -> None:
         """403 Forbidden 発生時にヘッダープロファイルを切替え、自前セッションならCookieをリフレッシュする。"""
@@ -153,6 +177,20 @@ class NetkeibaClient:
             self.session = requests.Session()
         self.session.headers.update(_build_base_browser_headers(self.config.user_agent, self._profile_idx))
 
+    def _maybe_batch_pause(self) -> None:
+        """規定件数の実HTTP送信ごとに長めのランダム休息を挿入する（キャッシュヒットは非計上）。"""
+        every = int(getattr(self.config, "batch_pause_every", 0) or 0)
+        if every <= 0:
+            return
+        if self._network_requests_since_pause >= every:
+            lo = float(getattr(self.config, "batch_pause_min_sec", 30.0))
+            hi = max(lo, float(getattr(self.config, "batch_pause_max_sec", 60.0)))
+            pause_sec = random.uniform(lo, hi)
+            logger.info("バックフィル負荷軽減のためバッチ休息 %.1f秒 を挿入します (%d req経過)", pause_sec, every)
+            self._sleep(pause_sec)
+            self._network_requests_since_pause = 0
+            self.stats.batch_pauses += 1
+
     def _sleep_respectfully(self) -> None:
         """前回ネットワークアクセスからの経過時間を考慮し、必ず規定間隔＋ランダムジッター以上待機する。"""
         target_interval = random.uniform(
@@ -163,7 +201,7 @@ class NetkeibaClient:
             elapsed = time.monotonic() - self._last_request_monotonic
             remaining = target_interval - elapsed
             if remaining > 0:
-                time.sleep(remaining)
+                self._sleep(remaining)
 
     def _compute_backoff_wait(self, attempt: int, status_code: Optional[int], retry_after: Optional[str]) -> float:
         base_wait = self.config.backoff_base_sec * (2 ** (attempt - 1))
@@ -193,11 +231,14 @@ class NetkeibaClient:
                 return cached
 
         last_exc: Optional[Exception] = None
+        cb_limit = int(getattr(self.config, "consecutive_403_limit", 0) or 0)
         for attempt in range(1, self.config.max_retries + 1):
+            self._maybe_batch_pause()
             self._sleep_respectfully()
             try:
                 self._last_request_monotonic = time.monotonic()
                 self.stats.network_requests += 1
+                self._network_requests_since_pause += 1
                 req_headers = _build_request_headers_for_url(url)
                 try:
                     resp = self.session.get(url, timeout=self.config.timeout_sec, headers=req_headers)
@@ -206,6 +247,7 @@ class NetkeibaClient:
                     resp = self.session.get(url, timeout=self.config.timeout_sec)
 
                 if resp.status_code == 200:
+                    self._consecutive_403_responses = 0
                     return self.cache_store.put(
                         url=url,
                         cache_type=cache_type,
@@ -214,6 +256,17 @@ class NetkeibaClient:
                         content_type=resp.headers.get("Content-Type"),
                         encoding=resp.encoding,
                     )
+
+                if resp.status_code == 403:
+                    self._consecutive_403_responses += 1
+                    if cb_limit > 0 and self._consecutive_403_responses >= cb_limit:
+                        self.stats.consecutive_403_trips += 1
+                        raise CircuitBreakerOpenError(
+                            f"HTTP 403 Forbidden が連続 {self._consecutive_403_responses} 回発生したため"
+                            f"サーキットブレーカーにより安全停止しました: {url}"
+                        )
+                else:
+                    self._consecutive_403_responses = 0
 
                 if resp.status_code in RETRYABLE_STATUS_CODES:
                     self.stats.retries += 1
@@ -235,10 +288,12 @@ class NetkeibaClient:
                         attempt,
                         self.config.max_retries,
                     )
-                    time.sleep(wait)
+                    self._sleep(wait)
                     continue
 
                 resp.raise_for_status()
+            except CircuitBreakerOpenError:
+                raise
             except requests.RequestException as exc:
                 last_exc = exc
                 self.stats.retries += 1
@@ -253,6 +308,6 @@ class NetkeibaClient:
                     attempt,
                     self.config.max_retries,
                 )
-                time.sleep(wait)
+                self._sleep(wait)
 
         raise RuntimeError(f"netkeibaからの取得に失敗しました: {url}") from last_exc

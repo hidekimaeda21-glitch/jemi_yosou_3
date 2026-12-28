@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS races (
     grade_class TEXT,                     -- G1 / G2 / G3 / L / OP / 3勝 / 2勝 / 1勝 / 未勝利 / 新馬
     class_level REAL,                     -- 数値化されたクラス水準レート
     field_size INTEGER,
+    first_3f_sec REAL,                    -- 前半3F（秒）
+    last_3f_sec REAL,                     -- 後半3F（秒）
+    pace_diff_sec REAL,                   -- 前半3F - 後半3F（負=前傾/H, 正=後傾/S）
+    pace_label TEXT,                      -- H / M / S
     is_win5_leg INTEGER NOT NULL DEFAULT 0,
     is_finished INTEGER NOT NULL DEFAULT 0,
     race_status TEXT NOT NULL DEFAULT 'UPCOMING',  -- UPCOMING / FINISHED / CANCELED
@@ -53,6 +57,7 @@ CREATE TABLE IF NOT EXISTS horses (
     sire TEXT,
     dam TEXT,
     damsire TEXT,
+    pedigree_fetched_at TEXT,             -- 血統取得完了時刻（ISO8601, NULL=未取得）
     updated_at TEXT NOT NULL
 );
 
@@ -167,4 +172,19 @@ CREATE TABLE IF NOT EXISTS backtest_runs (
     test_end_date TEXT NOT NULL,
     config_json TEXT NOT NULL,
     summary_json TEXT NOT NULL
+);
+
+-- 9. バックフィル・血統収集チェックポイント（中断再開・冪等制御）
+CREATE TABLE IF NOT EXISTS backfill_checkpoints (
+    task_key TEXT PRIMARY KEY,
+    task_type TEXT NOT NULL,              -- month_backfill / pedigree_batch
+    scope_start TEXT,
+    scope_end TEXT,
+    status TEXT NOT NULL DEFAULT 'RUNNING',  -- RUNNING / DONE / PARTIAL / PAUSED_403
+    processed_items INTEGER NOT NULL DEFAULT 0,
+    total_items INTEGER NOT NULL DEFAULT 0,
+    last_cursor TEXT,
+    error_message TEXT,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
