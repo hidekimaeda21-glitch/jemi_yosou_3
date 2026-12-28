@@ -1,46 +1,46 @@
 @echo off
-chcp 65001 > nul
 setlocal
 cd /d "%~dp0"
+set PYTHONUTF8=1
 
 set PY=python
 if exist ".venv\Scripts\python.exe" set PY=".venv\Scripts\python.exe"
 
 echo ============================================================
-echo   ã‚¸ã‚§ãƒŸäºˆæƒ³3ï¼ˆJemi Yosou Nextï¼‰ æœ¬ç•ªè‡ªå‹•è³¼å…¥ãƒ©ãƒ³ãƒãƒ£ãƒ¼
-echo   ã€é‡è¦ãƒ»äºŒé‡ãƒ­ãƒƒã‚¯ã€‘
-echo   1. buy_sokupat_jemi3.py ã® DRY_RUN = False ã¸ã®å¤‰æ›´ãŒå¿…è¦ã§ã™
-echo   2. äº‹å‰æ¤œç®—ç¢ºèªå¾Œã« YES ã¨å…¥åŠ›ã—ãŸå ´åˆã®ã¿ --execute å®Ÿè¡Œã—ã¾ã™
+echo   ƒWƒFƒ~—\‘z3 –{”ÔŽ©“®w“üƒ‰ƒ“ƒ`ƒƒ[
+echo   [d—vE“ñdƒƒbƒN]
+echo   1. buy_sokupat_jemi3.py ‚Ì DRY_RUN = False ‚Ö‚Ì•ÏX‚ª•K—v‚Å‚·
+echo   2. Ž–‘OŒŸŽZŠm”FŒã‚É YES ‚Æ“ü—Í‚µ‚½ê‡‚Ì‚Ý --execute ŽÀs‚µ‚Ü‚·
 echo ============================================================
-echo   [1] ä¸»åŠ›ï¼ˆEVåŽ³é¸ãƒ¯ã‚¤ãƒ‰ï¼‹3é€£è¤‡7é ­12ç‚¹Fï¼‰
-echo   [2] EVåŽ³é¸ãƒ¯ã‚¤ãƒ‰ã®ã¿
-echo   [3] WIN5ï¼ˆãƒŸãƒ‰ãƒ«æœ€å¤§32ç‚¹ï¼‰
+echo   [1] Žå—ÍiEVŒµ‘IƒƒCƒh + 3˜A•¡7“ª12“_Fj
+echo   [2] EVŒµ‘IƒƒCƒh‚Ì‚Ý
+echo   [3] WIN5iƒ~ƒhƒ‹Å‘å32“_j
 echo ============================================================
-set /p CHOICE="ç•ªå·ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„ (1-3): "
+set /p CHOICE="”Ô†‚ð“ü—Í‚µ‚Ä‚­‚¾‚³‚¢ (1-3): "
 
 set ARGS=
 if "%CHOICE%"=="1" set ARGS=--mode races --buy-mode primary
 if "%CHOICE%"=="2" set ARGS=--mode races --buy-mode ev_only
 if "%CHOICE%"=="3" set ARGS=--mode win5 --preset middle
 if "%ARGS%"=="" (
-  echo ç„¡åŠ¹ãªé¸æŠžã§ã™ã€‚çµ‚äº†ã—ã¾ã™ã€‚
+  echo –³Œø‚È‘I‘ð‚Å‚·BI—¹‚µ‚Ü‚·B
   pause
   exit /b 1
 )
 
 echo.
-echo [äº‹å‰æ¤œç®—] å¯¾è±¡è²·ã„ç›®ãƒ»åˆè¨ˆé‡‘é¡ã‚’è¡¨ç¤ºã—ã¾ã™...
+echo [Ž–‘OŒŸŽZ] ‘ÎÛ”ƒ‚¢–ÚE‡Œv‹àŠz‚ð•\Ž¦‚µ‚Ü‚·...
 %PY% buy_sokupat_jemi3.py %ARGS% --simulate-only
 if errorlevel 1 (
-  echo äº‹å‰æ¤œç®—ã§åœæ­¢ã—ã¾ã—ãŸã€‚å®‰å…¨ã®ãŸã‚çµ‚äº†ã—ã¾ã™ã€‚
+  echo Ž–‘OŒŸŽZ‚Å’âŽ~‚µ‚Ü‚µ‚½BˆÀ‘S‚Ì‚½‚ßI—¹‚µ‚Ü‚·B
   pause
   exit /b 2
 )
 
 echo.
-set /p CONFIRM="æœ¬å½“ã«æœ¬ç•ªè³¼å…¥ã‚’å®Ÿè¡Œã—ã¾ã™ã‹ï¼Ÿ å®Ÿè¡Œã™ã‚‹å ´åˆã¯ YES ã¨å…¥åŠ›ã—ã¦ãã ã•ã„: "
+set /p CONFIRM="–{“–‚É–{”Ôw“ü‚ðŽÀs‚µ‚Ü‚·‚©H ŽÀs‚·‚éê‡‚Í YES ‚Æ“ü—Í‚µ‚Ä‚­‚¾‚³‚¢: "
 if not "%CONFIRM%"=="YES" (
-  echo ã‚­ãƒ£ãƒ³ã‚»ãƒ«ã—ã¾ã—ãŸã€‚è³¼å…¥ã¯å®Ÿè¡Œã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚
+  echo ƒLƒƒƒ“ƒZƒ‹‚µ‚Ü‚µ‚½Bw“ü‚ÍŽÀs‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB
   pause
   exit /b 0
 )

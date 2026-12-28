@@ -516,7 +516,7 @@ def test_notify_module_skips_unconfigured_and_handles_mock_http(monkeypatch: pyt
     assert err_res.startswith("error:")
 
 
-def test_windows_bat_launchers_crlf_and_utf8() -> None:
+def test_windows_bat_launchers_crlf_and_cp932() -> None:
     dry_path = ROOT / "run_jemi3_dryrun.bat"
     live_path = ROOT / "run_jemi3_live.bat"
     assert dry_path.exists()
@@ -527,11 +527,14 @@ def test_windows_bat_launchers_crlf_and_utf8() -> None:
         assert b"\r\n" in raw
         # 単独 LF が混入していないこと
         assert b"\n" not in raw.replace(b"\r\n", b"")
-        text = raw.decode("utf-8")
-        assert "chcp 65001" in text
+        # Windows cmd.exe 行崩れ防止のため chcp 65001 を含めないこと
+        assert b"chcp 65001" not in raw
+        # Shift-JIS (CP932) で厳密にデコードできること
+        text = raw.decode("cp932")
+        assert "set PYTHONUTF8=1" in text
         assert "buy_sokupat_jemi3.py" in text
 
-    assert "--simulate-only" in dry_path.read_text(encoding="utf-8")
-    live_txt = live_path.read_text(encoding="utf-8")
+    assert "--simulate-only" in dry_path.read_bytes().decode("cp932")
+    live_txt = live_path.read_bytes().decode("cp932")
     assert "YES" in live_txt
     assert "--execute" in live_txt
