@@ -62,9 +62,17 @@ def test_wide_nagashi3_decision_buy_and_skip() -> None:
     assert axis_hn == 1
     assert partners == [2, 3, 4]
 
-    # 全票3.0倍以上の高オッズ -> 均等 300円×3点＝900円 BUY
+    # 全票3.0倍以上の高オッズ -> 従来モード（均等配分）なら 300円×3点＝900円 BUY
     high_odds = {"1-2": 3.2, "1-3": 3.5, "1-4": 5.0}
-    dec_buy = build_wide_nagashi3_decision(sim=sim, wide_odds=high_odds, ev_threshold=1.20, unit_yen=300, min_runners=6)
+    dec_buy = build_wide_nagashi3_decision(
+        sim=sim,
+        wide_odds=high_odds,
+        ev_threshold=1.20,
+        unit_yen=300,
+        min_runners=6,
+        min_ticket_ev=0.0,
+        use_kelly_tilt=False,
+    )
     assert dec_buy.action == "BUY"
     assert dec_buy.total_stake_yen == 900
     assert len(dec_buy.tickets) == 3
@@ -74,7 +82,13 @@ def test_wide_nagashi3_decision_buy_and_skip() -> None:
     # 1票が3.0倍未満（2.5倍）-> トリガミ回避の傾斜配分（400/300/200 = 900円、全票 stake*odds >= 900）
     tilted_odds = {"1-2": 2.5, "1-3": 3.5, "1-4": 5.0}
     dec_tilt = build_wide_nagashi3_decision(
-        sim=sim, wide_odds=tilted_odds, ev_threshold=1.20, unit_yen=300, min_runners=6
+        sim=sim,
+        wide_odds=tilted_odds,
+        ev_threshold=1.20,
+        unit_yen=300,
+        min_runners=6,
+        min_ticket_ev=0.0,
+        use_kelly_tilt=False,
     )
     assert dec_tilt.action == "BUY"
     assert dec_tilt.total_stake_yen == 900
@@ -87,7 +101,13 @@ def test_wide_nagashi3_decision_buy_and_skip() -> None:
     # 3票では予算900円内でトリガミ回避不能（1.8倍・1.9倍・5.0倍）-> 低オッズ票を除外＆残票へ再配分
     drop_odds = {"1-2": 1.8, "1-3": 1.9, "1-4": 5.0}
     dec_drop = build_wide_nagashi3_decision(
-        sim=sim, wide_odds=drop_odds, ev_threshold=1.10, unit_yen=300, min_runners=6
+        sim=sim,
+        wide_odds=drop_odds,
+        ev_threshold=1.10,
+        unit_yen=300,
+        min_runners=6,
+        min_ticket_ev=0.0,
+        use_kelly_tilt=False,
     )
     assert dec_drop.total_stake_yen in (0, 900)
     if dec_drop.action == "BUY":
@@ -255,7 +275,13 @@ def test_buy_sokupat_jemi3_dual_main_race_budget_guard(tmp_path: Path) -> None:
 
     # 1レース上限1,900円では両方BUY（900+1,000=1,900円）が正常に通過する
     _, orders, _ = mod.build_race_orders(
-        payload, target_date="2026-12-20", check_post_time=False, max_per_race_yen=1_900, history_dir=tmp_path
+        payload,
+        target_date="2026-12-20",
+        buy_mode="main_only",
+        sanrenpuku_type="box5",
+        check_post_time=False,
+        max_per_race_yen=1_900,
+        history_dir=tmp_path,
     )
     assert len(orders) == 2
     assert sum(o.total_yen for o in orders) == 1_900
@@ -264,7 +290,13 @@ def test_buy_sokupat_jemi3_dual_main_race_budget_guard(tmp_path: Path) -> None:
     # 1レース上限1,800円にすると安全ガードが発動する
     with pytest.raises(mod.SafetyAbortError):
         mod.build_race_orders(
-            payload, target_date="2026-12-20", check_post_time=False, max_per_race_yen=1_800, history_dir=tmp_path
+            payload,
+            target_date="2026-12-20",
+            buy_mode="main_only",
+            sanrenpuku_type="box5",
+            check_post_time=False,
+            max_per_race_yen=1_800,
+            history_dir=tmp_path,
         )
 
 
@@ -516,7 +548,13 @@ def test_m1_buy_sokupat_jemi3_accepts_tilted_and_guarded_wide_tickets(tmp_path: 
         ],
     }
 
-    _, orders, _ = mod.build_race_orders(payload, target_date="2026-12-20", check_post_time=False, history_dir=tmp_path)
+    _, orders, _ = mod.build_race_orders(
+        payload,
+        target_date="2026-12-20",
+        buy_mode="main_only",
+        check_post_time=False,
+        history_dir=tmp_path,
+    )
     assert len(orders) == 2
     o1, o2 = orders
     assert o1.total_yen == 900

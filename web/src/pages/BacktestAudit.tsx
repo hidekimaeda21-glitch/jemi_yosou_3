@@ -21,57 +21,79 @@ interface Props {
 }
 
 const STRATEGY_LABELS: Record<string, string> = {
-  dual_main_wide120_box110: '★メイン2本立て合算（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.10）',
-  dual_main_wide120_box110_l4: 'メイン2本立て L4基準（ワイド900円＋3連複BOX5 L4 EV≧1.10）',
-  dual_main_wide120_box140: 'メイン2本立て参考（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.40）',
-  dual_main_wide120_box140_l4: 'メイン2本立て L4参考（ワイド900円＋3連複BOX5 L4 EV≧1.40）',
-  dual_main_wide120_box180: 'メイン2本立て 旧基準（ワイド900円 EV≧1.20＋3連複BOX5 1,000円 EV≧1.80）',
-  dual_main_wide120_box180_l4: 'メイン2本立て L4旧基準（ワイド900円＋3連複BOX5 L4 EV≧1.80）',
-  wide_nagashi3_ev: '【メイン①】ワイド◎軸流し3点（L3上位4頭×L4 MC・900円）',
+  primary_portfolio_evwide_form12: '★実戦主力合算（EV厳選ワイド EV≧1.20＋3連複7頭12点F EV≧1.15）',
+  aux_dual_widecut_box5l4: '標準補助合算（ワイド死に票カット EV≧1.20＋BOX5 L4 MC EV≧1.10）',
+  dual_main_wide120_box110: '旧メイン合算 L3（ワイド EV≧1.20＋3連複BOX5 L3 EV≧1.10）',
+  dual_main_wide120_box110_l4: '補助合算 L4基準（ワイド EV≧1.20＋3連複BOX5 L4 EV≧1.10）',
+  dual_main_wide120_box140: '参考合算 L3（ワイド EV≧1.20＋3連複BOX5 L3 EV≧1.40）',
+  dual_main_wide120_box140_l4: '参考合算 L4（ワイド EV≧1.20＋3連複BOX5 L4 EV≧1.40）',
+  dual_main_wide120_box180: '旧基準合算 L3（ワイド EV≧1.20＋3連複BOX5 L3 EV≧1.80）',
+  dual_main_wide120_box180_l4: '旧基準合算 L4（ワイド EV≧1.20＋3連複BOX5 L4 EV≧1.80）',
+  wide_nagashi3_ev: '【補助①】ワイド◎軸流し（死に票カット1〜3点・EV傾斜）',
   wide_nagashi3_all_l4_mc: 'ワイド◎軸流し3点（L4 MC・全R 900円）',
   wide_nagashi3_all_l3_place: 'ワイド◎軸流し3点（L3基礎・全R 900円）',
-  sanrenpuku_box5_ev_l3_place: '【メイン②】3連複5頭BOX（L3上位5頭×L4 MC・1,000円）',
-  sanrenpuku_box5_ev: '3連複5頭BOX（L4 MC・EV厳選）',
+  sanrenpuku_box5_ev_l3_place: '参考：3連複5頭BOX（L3上位5頭×L4 MC・1,000円）',
+  sanrenpuku_box5_ev: '【補助②】3連複5頭BOX（L4 MC選出・1,000円）',
   sanrenpuku_box5_all_l4_mc: '3連複5頭BOX（L4 MC・全R）',
   sanrenpuku_box5_all_l3_place: '3連複5頭BOX（L3基礎・全R）',
-  sanrenpuku_form12_ev_l3_place: '【新方式】3連複7頭12点F（L3上位7頭×L4 MC・1,200円）',
+  sanrenpuku_form12_ev_l3_place: '【主力②】3連複7頭12点F（L3上位7頭×L4 MC・1,200円）',
   sanrenpuku_form12_ev: '3連複7頭12点F（L4 MC・EV厳選・1,200円）',
   sanrenpuku_form12_all_l4_mc: '3連複7頭12点F（L4 MC・全R・1,200円）',
   sanrenpuku_form12_all_l3_place: '3連複7頭12点F（L3基礎・全R・1,200円）',
-  wide_ev: 'ワイド EV厳選',
-  sanrenpuku_formation_ev: '3連複フォーメーション EV厳選',
-  umaren_ev: '馬連 EV厳選',
-  tansho_ev: '単勝 EV厳選',
+  wide_ev: '【主力①】★通常定量EV厳選（ワイド）',
+  sanrenpuku_formation_ev: '研究参考：3連複フォーメーション EV厳選',
+  umaren_ev: '研究参考：馬連 EV厳選',
+  tansho_ev: '研究参考：単勝 EV厳選',
 }
 
 function resolveBox5Threshold(report: BacktestReport | null): number {
   const dms = report?.walk_forward_summary?.dual_main_strategies
   if (Array.isArray(dms)) {
-    const found = dms.find((x) => x.strategy === 'sanrenpuku_box5_ev_l3_place')
+    const found = dms.find(
+      (x) => x.strategy === 'sanrenpuku_box5_ev' || x.strategy === 'sanrenpuku_box5_ev_l3_place',
+    )
     if (found && typeof found.ev_threshold === 'number') return found.ev_threshold
   }
   const has110 = report?.strategy_matrix?.some(
-    (r) => r.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(r.ev_threshold - 1.1) < 1e-6,
+    (r) =>
+      (r.strategy === 'sanrenpuku_box5_ev' || r.strategy === 'sanrenpuku_box5_ev_l3_place') &&
+      Math.abs(r.ev_threshold - 1.1) < 1e-6,
   )
   return has110 ? 1.1 : 1.8
 }
 
+function resolvePrimaryThreshold(report: BacktestReport | null, strategy: string, fallback: number): number {
+  const ps = report?.walk_forward_summary?.primary_strategies
+  if (Array.isArray(ps)) {
+    const found = ps.find((x) => x.strategy === strategy)
+    if (found && typeof found.ev_threshold === 'number') return found.ev_threshold
+  }
+  return fallback
+}
+
 function resolveDualKey(box5Thr: number): string {
   const tag = Math.round(box5Thr * 100)
-  return `dual_main_wide120_box${tag}`
+  return `dual_main_wide120_box${tag}_l4`
 }
 
 export const BacktestAudit: React.FC<Props> = ({ report }) => {
   const [shapTarget, setShapTarget] = useState<'win' | 'place'>('win')
   const adoptedBox5Thr = useMemo(() => resolveBox5Threshold(report), [report])
+  const adoptedWideEvThr = useMemo(() => resolvePrimaryThreshold(report, 'wide_ev', 1.2), [report])
+  const adoptedForm12Thr = useMemo(
+    () => resolvePrimaryThreshold(report, 'sanrenpuku_form12_ev_l3_place', 1.15),
+    [report],
+  )
   const adoptedDualKey = useMemo(() => resolveDualKey(adoptedBox5Thr), [adoptedBox5Thr])
   const [curveKey, setCurveKey] = useState<string>('')
 
   const isPrimaryMainRow = (row: StrategyResult): boolean =>
-    row.strategy === adoptedDualKey ||
+    row.strategy === 'primary_portfolio_evwide_form12' ||
+    row.strategy === 'aux_dual_widecut_box5l4' ||
+    (row.strategy === 'wide_ev' && Math.abs(row.ev_threshold - adoptedWideEvThr) < 1e-6) ||
+    (row.strategy === 'sanrenpuku_form12_ev_l3_place' && Math.abs(row.ev_threshold - adoptedForm12Thr) < 1e-6) ||
     (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) ||
-    (row.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6) ||
-    (row.strategy === 'sanrenpuku_form12_ev_l3_place' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6)
+    (row.strategy === 'sanrenpuku_box5_ev' && Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6)
 
   const curveOptions = useMemo(() => {
     if (!report) return []
@@ -83,20 +105,32 @@ export const BacktestAudit: React.FC<Props> = ({ report }) => {
       items.push({ key, label, result, priority })
     }
 
-    // メイン2本立て合算・メイン①・メイン②を先頭に優先配置
+    // 主力ポートフォリオ＆補助枠を先頭に優先配置
     for (const row of report.strategy_matrix) {
       const k = `${row.strategy}@${row.ev_threshold}`
-      if (row.strategy === adoptedDualKey) {
-        addItem(k, `${STRATEGY_LABELS[row.strategy] || row.strategy} (ROI ${row.roi_pct}%)`, row, 1)
-      } else if (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) {
-        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.20 (ROI ${row.roi_pct}%)`, row, 2)
+      if (row.strategy === 'primary_portfolio_evwide_form12') {
+        addItem(
+          k,
+          `★実戦主力合算（EV厳選ワイド EV≧${adoptedWideEvThr.toFixed(2)}＋3連複7頭12点F EV≧${adoptedForm12Thr.toFixed(2)}） (ROI ${row.roi_pct}%)`,
+          row,
+          0,
+        )
+      } else if (row.strategy === 'wide_ev' && Math.abs(row.ev_threshold - adoptedWideEvThr) < 1e-6) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=${adoptedWideEvThr.toFixed(2)} (ROI ${row.roi_pct}%)`, row, 1)
       } else if (
-        row.strategy === 'sanrenpuku_box5_ev_l3_place' &&
+        row.strategy === 'sanrenpuku_form12_ev_l3_place' &&
+        Math.abs(row.ev_threshold - adoptedForm12Thr) < 1e-6
+      ) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=${adoptedForm12Thr.toFixed(2)} (ROI ${row.roi_pct}%)`, row, 2)
+      } else if (row.strategy === 'aux_dual_widecut_box5l4' || row.strategy === adoptedDualKey) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy] || row.strategy} (ROI ${row.roi_pct}%)`, row, 3)
+      } else if (row.strategy === 'wide_nagashi3_ev' && Math.abs(row.ev_threshold - 1.2) < 1e-6) {
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=1.20 (ROI ${row.roi_pct}%)`, row, 4)
+      } else if (
+        row.strategy === 'sanrenpuku_box5_ev' &&
         Math.abs(row.ev_threshold - adoptedBox5Thr) < 1e-6
       ) {
-        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=${adoptedBox5Thr.toFixed(2)} (ROI ${row.roi_pct}%)`, row, 3)
-      } else if (row.strategy === 'dual_main_wide120_box140') {
-        addItem(k, `${STRATEGY_LABELS[row.strategy]} (ROI ${row.roi_pct}%)`, row, 4)
+        addItem(k, `${STRATEGY_LABELS[row.strategy]} EV>=${adoptedBox5Thr.toFixed(2)} (ROI ${row.roi_pct}%)`, row, 5)
       }
     }
 

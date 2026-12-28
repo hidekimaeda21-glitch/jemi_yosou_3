@@ -30,52 +30,52 @@ _REFUND_STATUSES: frozenset[str] = frozenset({"取消", "除外", "出走取消"
 
 CATEGORY_SPECS: tuple[dict[str, str], ...] = (
     {
-        "key": "wide_nagashi3",
-        "label": "【メイン①】ワイド ◎軸流し3点（900円・EV≧1.20）",
-        "group": "標準購入対象（メイン2本立て）",
-        "description": (
-            "安定収益の柱：L3基礎複勝上位4頭（◎→○▲△）× L4 MC（5,000回）"
-            "同時EV≧1.20・トリガミ回避配分対応（計900円）"
-        ),
-    },
-    {
-        "key": "sanrenpuku_box5",
-        "label": "【メイン②】3連複5頭BOX（1,000円・EV≧1.10）",
-        "group": "標準購入対象（メイン2本立て）",
-        "description": "高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）",
-    },
-    {
         "key": "quant_wide",
-        "label": "★通常定量EV厳選（ワイド）",
-        "group": "EV厳選・新方式",
+        "label": "【主力①】★通常定量EV厳選（ワイド）",
+        "group": "主力ポートフォリオ（実戦推奨）",
         "description": (
-            "高回収率の柱（--buy-mode ev_only / both 対象）："
-            "5,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選"
+            "実戦主力①（--buy-mode primary / ev_only 対象）："
+            "5,000回MC同時確率 × オッズ EV≧1.20 のワイド厳選"
         ),
     },
     {
         "key": "sanrenpuku_form12",
-        "label": "【新方式】3連複7頭12点フォーメーション（1,200円・EV≧1.10）",
-        "group": "EV厳選・新方式",
-        "description": "ジェミ2方式：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位（100円×12点＝1,200円・EV≧1.10）",
+        "label": "【主力②】3連複7頭12点フォーメーション（1,200円・EV≧1.15）",
+        "group": "主力ポートフォリオ（実戦推奨）",
+        "description": "実戦主力②：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位（100円×12点＝1,200円・EV≧1.15）",
     },
     {
-        "key": "quant_formation",
-        "label": "参考：通常定量EV厳選（3連複F）",
-        "group": "参考・補助区分",
-        "description": "5,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション（参考指標）",
+        "key": "wide_nagashi3",
+        "label": "【補助①】ワイド ◎軸流し（死に票カット1〜3点・EV傾斜）",
+        "group": "標準補助枠（死に票カット・L4 MC統一）",
+        "description": (
+            "個別票EV≧1.10のみ残し上限付きハーフ・ケリー傾斜配分"
+            "（L3上位4頭 × L4 MC 同時EV≧1.20・トリガミ回避）"
+        ),
     },
     {
-        "key": "upset_overlay",
-        "label": "参考：展開逆転穴（ヒモ・抑え）",
-        "group": "参考・補助区分",
-        "description": "過去同条件・上がり実績・L2特注の穴馬ヒモ3連複/抑えワイド（EV≧1.50）",
+        "key": "sanrenpuku_box5",
+        "label": "【補助②】3連複5頭BOX（L4 MC選出・1,000円・EV≧1.10）",
+        "group": "標準補助枠（死に票カット・L4 MC統一）",
+        "description": "L4 MC最終複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）",
     },
     {
         "key": "win5_middle",
         "label": "WIN5（ミドル最大32点）",
-        "group": "参考・補助区分",
-        "description": "Layer 4最終1着確率 大域最適化フォーメーション（初期プリセット基準）",
+        "group": "研究・参考枠（自動購入対象外）",
+        "description": "Layer 4最終1着確率 大域最適化フォーメーション（参考・別枠購入）",
+    },
+    {
+        "key": "quant_formation",
+        "label": "研究参考：通常定量EV厳選（3連複F）",
+        "group": "研究・参考枠（自動購入対象外）",
+        "description": "低的中率・回収率低迷のため研究参考枠へ降格（EV≧1.60・自動購入対象外）",
+    },
+    {
+        "key": "upset_overlay",
+        "label": "研究参考：展開逆転穴（ヒモ・抑え）",
+        "group": "研究・参考枠（自動購入対象外）",
+        "description": "本番回収率0.0%のため研究参考枠へ降格（自動購入デフォルト除外）",
     },
 )
 
@@ -891,14 +891,52 @@ def _resolve_backtest_box5_threshold(bt_data: dict[str, Any]) -> float:
     dms = (bt_data.get("walk_forward_summary") or {}).get("dual_main_strategies")
     if isinstance(dms, list):
         for item in dms:
-            if isinstance(item, dict) and item.get("strategy") == "sanrenpuku_box5_ev_l3_place":
+            if isinstance(item, dict) and item.get("strategy") in (
+                "sanrenpuku_box5_ev",
+                "sanrenpuku_box5_ev_l3_place",
+            ):
                 thr = item.get("ev_threshold")
                 if thr is not None:
                     return float(thr)
-    for cand in (1.10, 1.80):
-        if _find_strategy_curve(bt_data, "sanrenpuku_box5_ev_l3_place", cand):
-            return cand
+    for strat_key in ("sanrenpuku_box5_ev", "sanrenpuku_box5_ev_l3_place"):
+        for cand in (1.10, 1.80):
+            if _find_strategy_curve(bt_data, strat_key, cand):
+                return cand
     return 1.10
+
+
+def _resolve_backtest_wide_ev_threshold(bt_data: dict[str, Any]) -> float:
+    """backtest_report.json の primary_strategies または strategy_matrix から主力① wide_ev 閾値を動的取得する。"""
+    ps = (bt_data.get("walk_forward_summary") or {}).get("primary_strategies")
+    if isinstance(ps, list):
+        for item in ps:
+            if isinstance(item, dict) and item.get("strategy") == "wide_ev":
+                thr = item.get("ev_threshold")
+                if thr is not None:
+                    return float(thr)
+    for cand in (1.20, 1.25):
+        if _find_strategy_curve(bt_data, "wide_ev", cand):
+            return cand
+    return 1.20
+
+
+def _resolve_backtest_form12_threshold(bt_data: dict[str, Any]) -> float:
+    """backtest_report.json の primary_strategies または strategy_matrix から主力② form12 閾値を動的取得する。"""
+    ps = (bt_data.get("walk_forward_summary") or {}).get("primary_strategies")
+    if isinstance(ps, list):
+        for item in ps:
+            if isinstance(item, dict) and item.get("strategy") in (
+                "sanrenpuku_form12_ev_l3_place",
+                "sanrenpuku_form12_ev",
+            ):
+                thr = item.get("ev_threshold")
+                if thr is not None:
+                    return float(thr)
+    for strat_key in ("sanrenpuku_form12_ev_l3_place", "sanrenpuku_form12_ev"):
+        for cand in (1.15, 1.10):
+            if _find_strategy_curve(bt_data, strat_key, cand):
+                return cand
+    return _resolve_backtest_box5_threshold(bt_data)
 
 
 def _empty_bet_settlement(action: str = "SKIP") -> dict[str, Any]:
@@ -1238,11 +1276,18 @@ def export_performance_history(
     if bt_data is not None:
         bt_ver = _resolve_doc_model_version(bt_data, model_version)
         box5_thr = _resolve_backtest_box5_threshold(bt_data)
+        wide_ev_thr = _resolve_backtest_wide_ev_threshold(bt_data)
+        form12_thr = _resolve_backtest_form12_threshold(bt_data)
+        box5_strat = (
+            "sanrenpuku_box5_ev"
+            if _find_strategy_curve(bt_data, "sanrenpuku_box5_ev", box5_thr)
+            else "sanrenpuku_box5_ev_l3_place"
+        )
         curve_mapping = (
             ("wide_nagashi3", "wide_nagashi3_ev", 1.20),
-            ("sanrenpuku_box5", "sanrenpuku_box5_ev_l3_place", box5_thr),
-            ("sanrenpuku_form12", "sanrenpuku_form12_ev_l3_place", box5_thr),
-            ("quant_wide", "wide_ev", 1.25),
+            ("sanrenpuku_box5", box5_strat, box5_thr),
+            ("sanrenpuku_form12", "sanrenpuku_form12_ev_l3_place", form12_thr),
+            ("quant_wide", "wide_ev", wide_ev_thr),
             ("quant_formation", "sanrenpuku_formation_ev", 1.60),
         )
         for cat_key, strat_name, ev_thr in curve_mapping:
@@ -1378,18 +1423,25 @@ def export_performance_history(
     categories_out = [dict(c) for c in CATEGORY_SPECS]
     if bt_data is not None:
         bt_box5_thr = _resolve_backtest_box5_threshold(bt_data)
+        bt_wide_ev_thr = _resolve_backtest_wide_ev_threshold(bt_data)
+        bt_form12_thr = _resolve_backtest_form12_threshold(bt_data)
         for c in categories_out:
-            if c["key"] == "sanrenpuku_box5":
-                c["label"] = f"【メイン②】3連複5頭BOX（1,000円・EV≧{bt_box5_thr:.2f}）"
+            if c["key"] == "quant_wide":
                 c["description"] = (
-                    f"高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧{bt_box5_thr:.2f}"
+                    "実戦主力①（--buy-mode primary / ev_only 対象）："
+                    f"5,000回MC同時確率 × オッズ EV≧{bt_wide_ev_thr:.2f} のワイド厳選"
+                )
+            elif c["key"] == "sanrenpuku_box5":
+                c["label"] = f"【補助②】3連複5頭BOX（L4 MC選出・1,000円・EV≧{bt_box5_thr:.2f}）"
+                c["description"] = (
+                    f"L4 MC最終複勝上位5頭 × L4 MC（5,000回）同時EV≧{bt_box5_thr:.2f}"
                     "（100円×10点＝1,000円固定）"
                 )
             elif c["key"] == "sanrenpuku_form12":
-                c["label"] = f"【新方式】3連複7頭12点フォーメーション（1,200円・EV≧{bt_box5_thr:.2f}）"
+                c["label"] = f"【主力②】3連複7頭12点フォーメーション（1,200円・EV≧{bt_form12_thr:.2f}）"
                 c["description"] = (
-                    f"ジェミ2方式：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位"
-                    f"（100円×12点＝1,200円・EV≧{bt_box5_thr:.2f}）"
+                    f"実戦主力②：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位"
+                    f"（100円×12点＝1,200円・EV≧{bt_form12_thr:.2f}）"
                 )
 
     payload = {

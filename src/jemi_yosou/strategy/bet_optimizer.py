@@ -499,14 +499,123 @@ def _allocate_non_torigami_stakes(
     return stakes
 
 
+def _allocate_ev_kelly_stakes(
+    tickets: list[BetTicket],
+    total_budget_yen: int,
+    min_unit_yen: int = 100,
+    max_ticket_yen: int = 600,
+    avoid_torigami: bool = True,
+) -> Optional[list[int]]:
+    """トリガミ回避制約＋上限付きハーフ・ケリー（EV傾斜）配分を100円単位で算出する。"""
+    if not tickets or any(t.odds <= 1.0 for t in tickets):
+        return None
+    if total_budget_yen < len(tickets) * min_unit_yen:
+        return None
+
+    n = len(tickets)
+    if avoid_torigami:
+        req = [max(min_unit_yen, int(math.ceil(total_budget_yen / t.odds / 100.0) * 100)) for t in tickets]
+        if sum(req) > total_budget_yen or any(r > max_ticket_yen for r in req):
+            return None
+    else:
+        req = [min_unit_yen] * n
+        if any(r > max_ticket_yen for r in req):
+            return None
+
+    # ハーフ・ケリー重み f_i = 0.5 * max((EV_i - 1) / (Odds_i - 1), 0.02)
+    kelly_weights = [
+        0.5 * max((float(t.ev) - 1.0) / max(float(t.odds) - 1.0, 0.2), 0.02)
+        for t in tickets
+    ]
+    w_sum = sum(kelly_weights)
+    if w_sum <= 0.0:
+        kelly_weights = [1.0] * n
+        w_sum = float(n)
+
+    stakes = list(req)
+    rem = total_budget_yen - sum(req)
+    if rem <= 0:
+        return stakes
+
+    target = [total_budget_yen * (w / w_sum) for w in kelly_weights]
+    while rem >= 100:
+        candidates = [i for i in range(n) if stakes[i] + 100 <= max_ticket_yen]
+        if not candidates:
+            break
+        best_idx = max(
+            candidates,
+            key=lambda i: (target[i] - stakes[i], kelly_weights[i], float(tickets[i].ev), -stakes[i]),
+        )
+        stakes[best_idx] += 100
+        rem -= 100
+
+    # 上限キャップにより残余がある場合（極小予算整合時）は上限を満たす範囲の最大値で確定
+    return stakes
+
+
+def _wide_nagashi3_budget_and_cap(n_tickets: int, tickets: list[BetTicket], unit_yen: int) -> tuple[int, int]:
+    """死に票カット後の残票数に応じた上限付き総予算・1票上限を返す。"""
+    if n_tickets >= 3:
+        return unit_yen * 3, max(500, unit_yen)
+    if n_tickets == 2:
+        return unit_yen * 2, max(400, unit_yen)
+    top_ev = float(tickets[0].ev) if tickets else 0.0
+    budget_1 = unit_yen + (100 if top_ev >= 1.35 else 0)
+    return min(budget_1, 500), 500
+
+
 def apply_wide_nagashi3_torigami_guard(
     tickets: list[BetTicket],
     total_budget_yen: int = 900,
     min_unit_yen: int = 100,
+    max_ticket_yen: int = 500,
+    use_kelly_tilt: bool = False,
 ) -> tuple[list[BetTicket], bool, Optional[str]]:
-    """ワイド◎軸流し3点のトリガミ防止ガード（均等維持 -> 傾斜配分 -> 低オッズ票除外＆再配分）。"""
+    """ワイド◎軸流しのトリガミ防止ガード（傾斜配分 -> 低オッズ票除外＆再配分）。"""
     if not tickets or any(t.odds <= 0.0 for t in tickets):
         return tickets, False, None
+
+    if use_kelly_tilt:
+        kelly_stakes = _allocate_ev_kelly_stakes(
+            tickets,
+            total_budget_yen,
+            min_unit_yen=min_unit_yen,
+            max_ticket_yen=max_ticket_yen,
+            avoid_torigami=True,
+        )
+        if kelly_stakes is not None:
+            adjusted = [
+                BetTicket(t.bet_type, t.combination, t.prob, t.odds, t.ev, stake)
+                for t, stake in zip(tickets, kelly_stakes)
+            ]
+            changed = any(t.stake_yen != a.stake_yen for t, a in zip(tickets, adjusted))
+            return adjusted, changed, "ハーフケリーEV傾斜配分（トリガミ回避）"
+
+        # 予算・上限内でトリガミ回避不能なら低オッズ票から除外して残票へ再配分（3→2→1票）
+        by_odds_desc = sorted(tickets, key=lambda t: t.odds, reverse=True)
+        for keep_k in range(len(by_odds_desc) - 1, 0, -1):
+            kept_set = {t.combination for t in by_odds_desc[:keep_k]}
+            ordered_kept = [t for t in tickets if t.combination in kept_set]
+            # 1票残す場合は予算を再計算（高EVなら+100円）
+            k_budget, k_cap = _wide_nagashi3_budget_and_cap(
+                len(ordered_kept),
+                ordered_kept,
+                max(min_unit_yen, total_budget_yen // max(len(tickets), 1)),
+            )
+            stakes_k = _allocate_ev_kelly_stakes(
+                ordered_kept,
+                min(k_budget, total_budget_yen),
+                min_unit_yen=min_unit_yen,
+                max_ticket_yen=max(k_cap, max_ticket_yen),
+                avoid_torigami=True,
+            )
+            if stakes_k is not None:
+                adjusted = [
+                    BetTicket(t.bet_type, t.combination, t.prob, t.odds, t.ev, stake)
+                    for t, stake in zip(ordered_kept, stakes_k)
+                ]
+                return adjusted, True, "トリガミ回避除外＆ハーフケリー配分"
+        return [], True, "トリガミ回避不能（全票低オッズ）"
 
     # 均等配分で全票が投資総額以上を回収できるなら無変更
     if all(t.odds * t.stake_yen >= total_budget_yen - 1e-9 for t in tickets):
@@ -545,8 +654,10 @@ def evaluate_wide_nagashi3_tickets(
     place_probs_override: Optional[dict[int, float]] = None,
     shrinkage: Optional[EvShrinkageConfig] = None,
     avoid_torigami: bool = True,
+    min_ticket_ev: Optional[float] = 1.10,
+    use_kelly_tilt: bool = True,
 ) -> tuple[Optional[int], list[int], list[BetTicket], float, float]:
-    """ワイド ◎軸流し3点（◎→○▲△、計unit_yen×3円）のチケット・保守的ポートフォリオEV・MC的中率を算出する。"""
+    """ワイド ◎軸流し（最大3点・個別票EV死に票カット・上限付きハーフケリー傾斜配分）を評価する。"""
     axis, partners = select_wide_nagashi3_axis_and_partners(sim, place_probs_override=place_probs_override)
     if axis is None or len(partners) != 3:
         return None, [], [], 0.0, 0.0
@@ -563,16 +674,43 @@ def evaluate_wide_nagashi3_tickets(
         raw_tickets.append(BetTicket("wide", combo, prob, odds, ev, unit_yen))
         partner_by_combo[combo] = partner
 
-    # 一部でもオッズ欠損がある場合はトリガミガードを適用せず元3票を返し、呼び出し元の欠損SKIP判定へ委ねる
+    # 一部でもオッズ欠損がある場合は死に票カット・トリガミガードを適用せず元3票を返し欠損SKIP判定へ委ねる
     has_missing_odds = any(t.odds <= 0.0 for t in raw_tickets)
-    if avoid_torigami and not has_missing_odds:
-        final_tickets, _, _ = apply_wide_nagashi3_torigami_guard(
-            raw_tickets,
-            total_budget_yen=unit_yen * 3,
-            min_unit_yen=100,
-        )
-    else:
+    if has_missing_odds:
         final_tickets = raw_tickets
+    else:
+        working_tickets = raw_tickets
+        if min_ticket_ev is not None and min_ticket_ev > 0.0:
+            working_tickets = [t for t in raw_tickets if float(t.ev) >= float(min_ticket_ev)]
+            if not working_tickets:
+                return axis, [], [], 0.0, 0.0
+
+        eff_budget, max_cap = _wide_nagashi3_budget_and_cap(len(working_tickets), working_tickets, unit_yen)
+        if avoid_torigami:
+            final_tickets, _, _ = apply_wide_nagashi3_torigami_guard(
+                working_tickets,
+                total_budget_yen=eff_budget,
+                min_unit_yen=100,
+                max_ticket_yen=max_cap,
+                use_kelly_tilt=use_kelly_tilt,
+            )
+        elif use_kelly_tilt:
+            k_stakes = _allocate_ev_kelly_stakes(
+                working_tickets,
+                eff_budget,
+                min_unit_yen=100,
+                max_ticket_yen=max_cap,
+                avoid_torigami=False,
+            )
+            if k_stakes is not None:
+                final_tickets = [
+                    BetTicket(t.bet_type, t.combination, t.prob, t.odds, t.ev, s)
+                    for t, s in zip(working_tickets, k_stakes)
+                ]
+            else:
+                final_tickets = working_tickets
+        else:
+            final_tickets = working_tickets
 
     active_partners = [partner_by_combo[t.combination] for t in final_tickets if t.combination in partner_by_combo]
     total_stake = sum(t.stake_yen for t in final_tickets)
@@ -602,8 +740,10 @@ def build_wide_nagashi3_decision(
     strategy_name: str = "wide_nagashi3_ev",
     shrinkage: Optional[EvShrinkageConfig] = None,
     avoid_torigami: bool = True,
+    min_ticket_ev: float = 1.10,
+    use_kelly_tilt: bool = True,
 ) -> RaceBetDecision:
-    """標準メイン買い目①：ワイド ◎軸流し3点（計900円・保守的ポートフォリオEV≧1.20・トリガミガード）のBUY/SKIP判定。"""
+    """標準補助枠：ワイド ◎軸流し（死に票カット1〜3点可変・上限付きハーフケリー配分）のBUY/SKIP判定。"""
     box5 = select_box5_numbers(sim, place_probs_override=place_probs_override)
     if len(sim.horse_nums) < min_runners:
         return RaceBetDecision(
@@ -618,15 +758,18 @@ def build_wide_nagashi3_decision(
             hit_prob=0.0,
         )
 
-    axis, _, tickets, portfolio_ev, hit_prob = evaluate_wide_nagashi3_tickets(
+    # Stage A: まず死に票カット前の元3点候補を取得し、オッズ欠損とレース単位EVゲートを厳格判定
+    axis_raw, _, raw_tickets, raw_portfolio_ev, raw_hit_prob = evaluate_wide_nagashi3_tickets(
         sim=sim,
         wide_odds=wide_odds,
         unit_yen=unit_yen,
         place_probs_override=place_probs_override,
         shrinkage=shrinkage,
-        avoid_torigami=avoid_torigami,
+        avoid_torigami=False,
+        min_ticket_ev=None,
+        use_kelly_tilt=False,
     )
-    if axis is None:
+    if axis_raw is None:
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -639,9 +782,18 @@ def build_wide_nagashi3_decision(
             hit_prob=0.0,
         )
 
-    total_stake = sum(t.stake_yen for t in tickets)
     if ev_threshold <= 0.0:
-        if not tickets:
+        _, _, base_tickets, base_ev, base_hit_prob = evaluate_wide_nagashi3_tickets(
+            sim=sim,
+            wide_odds=wide_odds,
+            unit_yen=unit_yen,
+            place_probs_override=place_probs_override,
+            shrinkage=shrinkage,
+            avoid_torigami=avoid_torigami,
+            min_ticket_ev=None,
+            use_kelly_tilt=False,
+        )
+        if not base_tickets:
             return RaceBetDecision(
                 race_id=sim.race_id,
                 strategy_name=strategy_name,
@@ -659,13 +811,13 @@ def build_wide_nagashi3_decision(
             action="BUY",
             skip_reason=None,
             box_numbers=box5,
-            tickets=tickets,
-            total_stake_yen=total_stake,
-            expected_ev=portfolio_ev,
-            hit_prob=hit_prob,
+            tickets=base_tickets,
+            total_stake_yen=sum(t.stake_yen for t in base_tickets),
+            expected_ev=base_ev,
+            hit_prob=base_hit_prob,
         )
 
-    if not wide_odds or (tickets and all(t.odds <= 0.0 for t in tickets)):
+    if not wide_odds or (raw_tickets and all(t.odds <= 0.0 for t in raw_tickets)):
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -675,10 +827,10 @@ def build_wide_nagashi3_decision(
             tickets=[],
             total_stake_yen=0,
             expected_ev=0.0,
-            hit_prob=hit_prob,
+            hit_prob=raw_hit_prob,
         )
 
-    if tickets and any(t.odds <= 0.0 for t in tickets):
+    if raw_tickets and any(t.odds <= 0.0 for t in raw_tickets):
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
@@ -688,35 +840,53 @@ def build_wide_nagashi3_decision(
             tickets=[],
             total_stake_yen=0,
             expected_ev=0.0,
-            hit_prob=hit_prob,
+            hit_prob=raw_hit_prob,
         )
 
-    if not tickets:
+    # レース選別ゲート：元3点平均EVが基準未満なら即SKIP（単発穴ワイドの過剰通過を防止）
+    if raw_portfolio_ev < ev_threshold:
         return RaceBetDecision(
             race_id=sim.race_id,
             strategy_name=strategy_name,
             action="SKIP",
-            skip_reason="トリガミ回避不能（全票低オッズのため見送り）",
+            skip_reason=f"ワイド◎軸流し 期待値不足(3点平均EV={raw_portfolio_ev:.2f} < {ev_threshold:.2f})",
             box_numbers=box5,
             tickets=[],
             total_stake_yen=0,
-            expected_ev=0.0,
+            expected_ev=raw_portfolio_ev,
+            hit_prob=raw_hit_prob,
+        )
+
+    # Stage B: レース選別通過後のみ、死に票カット（個別票EV < min_ticket_ev）＋上限付きハーフケリー配分を適用
+    _, _, tickets, portfolio_ev, hit_prob = evaluate_wide_nagashi3_tickets(
+        sim=sim,
+        wide_odds=wide_odds,
+        unit_yen=unit_yen,
+        place_probs_override=place_probs_override,
+        shrinkage=shrinkage,
+        avoid_torigami=avoid_torigami,
+        min_ticket_ev=min_ticket_ev,
+        use_kelly_tilt=use_kelly_tilt,
+    )
+    if not tickets:
+        skip_msg = (
+            f"ワイド◎軸流し 死に票カット後対象なし（全票 EV < {min_ticket_ev:.2f}）"
+            if (min_ticket_ev is not None and min_ticket_ev > 0.0)
+            else "トリガミ回避不能（全票低オッズのため見送り）"
+        )
+        return RaceBetDecision(
+            race_id=sim.race_id,
+            strategy_name=strategy_name,
+            action="SKIP",
+            skip_reason=skip_msg,
+            box_numbers=box5,
+            tickets=[],
+            total_stake_yen=0,
+            expected_ev=raw_portfolio_ev,
             hit_prob=0.0,
         )
 
-    if portfolio_ev < ev_threshold:
-        return RaceBetDecision(
-            race_id=sim.race_id,
-            strategy_name=strategy_name,
-            action="SKIP",
-            skip_reason=f"ワイド◎軸流し3点 期待値不足(EV={portfolio_ev:.2f} < {ev_threshold:.2f})",
-            box_numbers=box5,
-            tickets=[],
-            total_stake_yen=0,
-            expected_ev=portfolio_ev,
-            hit_prob=hit_prob,
-        )
-
+    total_stake = sum(t.stake_yen for t in tickets)
     return RaceBetDecision(
         race_id=sim.race_id,
         strategy_name=strategy_name,

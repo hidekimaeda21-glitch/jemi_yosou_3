@@ -34,6 +34,8 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
     live_rdate, live_orders, live_skipped = mod.build_race_orders(
         preds,
         target_date=live_date,
+        buy_mode="main_only",
+        sanrenpuku_type="box5",
         check_post_time=False,
         history_dir=tmp_path,
     )
@@ -100,6 +102,8 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
     rdate, orders, skipped = mod.build_race_orders(
         preds,
         target_date=live_date,
+        buy_mode="main_only",
+        sanrenpuku_type="box5",
         check_post_time=False,
         history_dir=tmp_path,
     )
@@ -125,11 +129,23 @@ def test_buy_sokupat_jemi3_defaults_to_dry_run_and_reads_live_docs(tmp_path: Pat
 
     # --bet-filter=wide / box5 の絞り込み検証
     _, wide_only, _ = mod.build_race_orders(
-        preds, target_date=live_date, bet_filter="wide", check_post_time=False, history_dir=tmp_path
+        preds,
+        target_date=live_date,
+        buy_mode="main_only",
+        sanrenpuku_type="box5",
+        bet_filter="wide",
+        check_post_time=False,
+        history_dir=tmp_path,
     )
     assert all(o.bet_type == "wide_nagashi_3" for o in wide_only)
     _, box5_only, _ = mod.build_race_orders(
-        preds, target_date=live_date, bet_filter="box5", check_post_time=False, history_dir=tmp_path
+        preds,
+        target_date=live_date,
+        buy_mode="main_only",
+        sanrenpuku_type="box5",
+        bet_filter="box5",
+        check_post_time=False,
+        history_dir=tmp_path,
     )
     assert all(o.bet_type == "sanrenpuku_box_5" for o in box5_only)
     assert len(wide_only) + len(box5_only) == len(orders)

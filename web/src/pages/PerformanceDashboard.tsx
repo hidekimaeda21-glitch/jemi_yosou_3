@@ -27,50 +27,51 @@ interface Props {
 
 const STORAGE_KEY_START_DATE = 'jemi3_performance_start_date'
 
+const PRIMARY_KEYS = new Set(['quant_wide', 'sanrenpuku_form12'])
 const MAIN_DUAL_KEYS = new Set(['wide_nagashi3', 'sanrenpuku_box5'])
 
 const FALLBACK_CATEGORIES: PerformanceCategorySpec[] = [
   {
-    key: 'wide_nagashi3',
-    label: '【メイン①】ワイド◎軸流し3点（900円・EV≧1.20）',
-    group: '標準購入対象（メイン2本立て）',
-    description: '安定収益の柱：L3基礎複勝上位4頭（◎→○▲△）× L4 MC（5,000回）同時EV≧1.20・トリガミ回避配分対応（計900円）',
-  },
-  {
-    key: 'sanrenpuku_box5',
-    label: '【メイン②】3連複5頭BOX（1,000円・EV≧1.10）',
-    group: '標準購入対象（メイン2本立て）',
-    description: '高配当狙いの柱：L3基礎複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）',
-  },
-  {
     key: 'quant_wide',
-    label: '★通常定量EV厳選（ワイド）',
-    group: 'EV厳選・新方式',
-    description: '高回収率の柱（--buy-mode ev_only / both 対象）：5,000回MC同時確率 × オッズ EV≧1.25 のワイド厳選',
+    label: '【主力①】★通常定量EV厳選（ワイド）',
+    group: '主力ポートフォリオ（実戦推奨）',
+    description: '実戦主力①（--buy-mode primary / ev_only 対象）：5,000回MC同時確率 × オッズ EV≧1.20 のワイド厳選',
   },
   {
     key: 'sanrenpuku_form12',
-    label: '【新方式】3連複7頭12点フォーメーション（1,200円・EV≧1.10）',
-    group: 'EV厳選・新方式',
-    description: 'ジェミ2方式：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位（100円×12点＝1,200円・EV≧1.10）',
+    label: '【主力②】3連複7頭12点フォーメーション（1,200円・EV≧1.15）',
+    group: '主力ポートフォリオ（実戦推奨）',
+    description: '実戦主力②：1頭目1位 / 2頭目2〜4位 / 3頭目2〜7位（100円×12点＝1,200円・EV≧1.15）',
   },
   {
-    key: 'quant_formation',
-    label: '参考：通常定量EV厳選（3連複F）',
-    group: '参考・補助区分',
-    description: '5,000回MC同時確率 × オッズ EV≧1.60 の3連複フォーメーション（参考指標）',
+    key: 'wide_nagashi3',
+    label: '【補助①】ワイド ◎軸流し（死に票カット1〜3点・EV傾斜）',
+    group: '標準補助枠（死に票カット・L4 MC統一）',
+    description: '個別票EV≧1.10のみ残し上限付きハーフ・ケリー傾斜配分（L3上位4頭 × L4 MC 同時EV≧1.20）',
   },
   {
-    key: 'upset_overlay',
-    label: '参考：展開逆転穴（ヒモ・抑え）',
-    group: '参考・補助区分',
-    description: '過去同条件・上がり実績・L2特注の穴馬ヒモ3連複/抑えワイド（EV≧1.50）',
+    key: 'sanrenpuku_box5',
+    label: '【補助②】3連複5頭BOX（L4 MC選出・1,000円・EV≧1.10）',
+    group: '標準補助枠（死に票カット・L4 MC統一）',
+    description: 'L4 MC最終複勝上位5頭 × L4 MC（5,000回）同時EV≧1.10（100円×10点＝1,000円固定）',
   },
   {
     key: 'win5_middle',
     label: 'WIN5（ミドル最大32点）',
-    group: '参考・補助区分',
-    description: 'Layer 4最終1着確率 大域最適化フォーメーション',
+    group: '研究・参考枠（自動購入対象外）',
+    description: 'Layer 4最終1着確率 大域最適化フォーメーション（参考・別枠購入）',
+  },
+  {
+    key: 'quant_formation',
+    label: '研究参考：通常定量EV厳選（3連複F）',
+    group: '研究・参考枠（自動購入対象外）',
+    description: '低的中率・回収率低迷のため研究参考枠へ降格（EV≧1.60・自動購入対象外）',
+  },
+  {
+    key: 'upset_overlay',
+    label: '研究参考：展開逆転穴（ヒモ・抑え）',
+    group: '研究・参考枠（自動購入対象外）',
+    description: '本番回収率0.0%のため研究参考枠へ降格（自動購入デフォルト除外）',
   },
 ]
 
@@ -104,22 +105,56 @@ function saveStartDate(val: string): void {
 function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): PerformanceDailyRecord[] {
   if (!backtest?.strategy_matrix?.length) return []
   const dms = backtest.walk_forward_summary?.dual_main_strategies
+  const ps = backtest.walk_forward_summary?.primary_strategies
   let box5Thr = 1.1
   if (Array.isArray(dms)) {
-    const found = dms.find((x) => x.strategy === 'sanrenpuku_box5_ev_l3_place')
+    const found = dms.find(
+      (x) => x.strategy === 'sanrenpuku_box5_ev' || x.strategy === 'sanrenpuku_box5_ev_l3_place',
+    )
     if (found && typeof found.ev_threshold === 'number') box5Thr = found.ev_threshold
   } else if (
     !backtest.strategy_matrix.some(
-      (s) => s.strategy === 'sanrenpuku_box5_ev_l3_place' && Math.abs(s.ev_threshold - 1.1) < 1e-6,
+      (s) =>
+        (s.strategy === 'sanrenpuku_box5_ev' || s.strategy === 'sanrenpuku_box5_ev_l3_place') &&
+        Math.abs(s.ev_threshold - 1.1) < 1e-6,
     )
   ) {
     box5Thr = 1.8
   }
+  let wideEvThr = 1.2
+  if (Array.isArray(ps)) {
+    const found = ps.find((x) => x.strategy === 'wide_ev')
+    if (found && typeof found.ev_threshold === 'number') wideEvThr = found.ev_threshold
+  } else if (
+    !backtest.strategy_matrix.some((s) => s.strategy === 'wide_ev' && Math.abs(s.ev_threshold - 1.2) < 1e-6) &&
+    backtest.strategy_matrix.some((s) => s.strategy === 'wide_ev' && Math.abs(s.ev_threshold - 1.25) < 1e-6)
+  ) {
+    wideEvThr = 1.25
+  }
+  let form12Thr = 1.15
+  if (Array.isArray(ps)) {
+    const found = ps.find(
+      (x) => x.strategy === 'sanrenpuku_form12_ev_l3_place' || x.strategy === 'sanrenpuku_form12_ev',
+    )
+    if (found && typeof found.ev_threshold === 'number') form12Thr = found.ev_threshold
+  } else if (
+    !backtest.strategy_matrix.some(
+      (s) => s.strategy === 'sanrenpuku_form12_ev_l3_place' && Math.abs(s.ev_threshold - 1.15) < 1e-6,
+    ) &&
+    backtest.strategy_matrix.some(
+      (s) => s.strategy === 'sanrenpuku_form12_ev_l3_place' && Math.abs(s.ev_threshold - 1.1) < 1e-6,
+    )
+  ) {
+    form12Thr = 1.1
+  }
+  const hasL4Box5 = backtest.strategy_matrix.some(
+    (s) => s.strategy === 'sanrenpuku_box5_ev' && Math.abs(s.ev_threshold - box5Thr) < 1e-6,
+  )
   const mapping: Array<[string, string, number]> = [
+    ['quant_wide', 'wide_ev', wideEvThr],
+    ['sanrenpuku_form12', 'sanrenpuku_form12_ev_l3_place', form12Thr],
     ['wide_nagashi3', 'wide_nagashi3_ev', 1.2],
-    ['sanrenpuku_box5', 'sanrenpuku_box5_ev_l3_place', box5Thr],
-    ['sanrenpuku_form12', 'sanrenpuku_form12_ev_l3_place', box5Thr],
-    ['quant_wide', 'wide_ev', 1.25],
+    ['sanrenpuku_box5', hasL4Box5 ? 'sanrenpuku_box5_ev' : 'sanrenpuku_box5_ev_l3_place', box5Thr],
     ['quant_formation', 'sanrenpuku_formation_ev', 1.6],
   ]
   const out: PerformanceDailyRecord[] = []
@@ -147,7 +182,7 @@ function buildFallbackRecordsFromBacktest(backtest: BacktestReport | null): Perf
 
 export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => {
   const [startDate, setStartDate] = useState<string>(() => readSavedStartDate())
-  const [selectedCategory, setSelectedCategory] = useState<string>('MAIN_DUAL')
+  const [selectedCategory, setSelectedCategory] = useState<string>('PRIMARY')
   const [markSourceFilter, setMarkSourceFilter] = useState<'ALL' | 'LIVE'>('ALL')
   const [statusNotice, setStatusNotice] = useState<string>('')
 
@@ -286,9 +321,12 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
     ).size
   }, [allMarkRecords, startDate])
 
-  // 選択中区分（MAIN_DUAL / ALL / 個別区分）で全体KPIと日別推移を集計
+  // 選択中区分（PRIMARY / MAIN_DUAL / ALL / 個別区分）で全体KPIと日別推移を集計
   const activeRecords = useMemo(() => {
     if (selectedCategory === 'ALL') return dateFilteredRecords
+    if (selectedCategory === 'PRIMARY') {
+      return dateFilteredRecords.filter((r) => PRIMARY_KEYS.has(r.category))
+    }
     if (selectedCategory === 'MAIN_DUAL') {
       return dateFilteredRecords.filter((r) => MAIN_DUAL_KEYS.has(r.category))
     }
@@ -414,11 +452,13 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
   }
 
   const activeCategoryLabel =
-    selectedCategory === 'MAIN_DUAL'
-      ? '★メイン2本立て合算（ワイド900円＋3連複BOX5 1,000円）'
-      : selectedCategory === 'ALL'
-        ? '全買い目区分 合計'
-        : categories.find((c) => c.key === selectedCategory)?.label || selectedCategory
+    selectedCategory === 'PRIMARY'
+      ? '★主力ポートフォリオ合算（EV厳選ワイド＋3連複7頭12点F）'
+      : selectedCategory === 'MAIN_DUAL'
+        ? '標準補助枠合算（ワイド死に票カット＋BOX5 L4 MC）'
+        : selectedCategory === 'ALL'
+          ? '全買い目区分 合計'
+          : categories.find((c) => c.key === selectedCategory)?.label || selectedCategory
 
   return (
     <div>
@@ -487,10 +527,17 @@ export const PerformanceDashboard: React.FC<Props> = ({ history, backtest }) => 
         <div className="pill-group" role="tablist" aria-label="買い目区分フィルタ">
           <button
             type="button"
+            className={`pill-btn ${selectedCategory === 'PRIMARY' ? 'active' : ''}`}
+            onClick={() => setSelectedCategory('PRIMARY')}
+          >
+            ★主力2本合算（EVワイド＋12点F）
+          </button>
+          <button
+            type="button"
             className={`pill-btn ${selectedCategory === 'MAIN_DUAL' ? 'active' : ''}`}
             onClick={() => setSelectedCategory('MAIN_DUAL')}
           >
-            ★メイン2本立て合算
+            補助枠2本合算（死に票カット＋BOX5）
           </button>
           {categories.map((cat) => (
             <button

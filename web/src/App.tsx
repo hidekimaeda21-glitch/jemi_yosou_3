@@ -80,7 +80,8 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           box_ev_threshold: Number(predictions?.ev_policy?.sanrenpuku_box5_ev_threshold ?? 1.1),
-          wide_ev_threshold: Number(predictions?.ev_policy?.wide_ev_threshold ?? 1.25),
+          form12_ev_threshold: Number(predictions?.ev_policy?.sanrenpuku_form12_ev_threshold ?? 1.15),
+          wide_ev_threshold: Number(predictions?.ev_policy?.wide_ev_threshold ?? 1.2),
           skip_network: false,
         }),
       })

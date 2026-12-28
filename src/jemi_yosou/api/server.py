@@ -41,7 +41,8 @@ class VisualNoteCreateRequest(BaseModel):
 
 class RefreshOddsRequest(BaseModel):
     box_ev_threshold: float = 1.10
-    wide_ev_threshold: float = 1.25
+    form12_ev_threshold: float = 1.15
+    wide_ev_threshold: float = 1.20
     upset_ev_threshold: float = 1.50
     skip_network: bool = False
 
@@ -138,6 +139,7 @@ def create_app() -> FastAPI:
             return refresh_live_odds_and_recompute(
                 settings=settings,
                 box_ev_threshold=req.box_ev_threshold,
+                form12_ev_threshold=req.form12_ev_threshold,
                 wide_ev_threshold=req.wide_ev_threshold,
                 upset_ev_threshold=req.upset_ev_threshold,
                 skip_network=req.skip_network,

@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -31,6 +32,63 @@ SEX_CODE_MAP: dict[str, float] = {
     "牝": 1.0,
     "セ": 2.0,
 }
+
+MARGIN_SPECIAL_SEC: dict[str, float] = {
+    "同着": 0.0,
+    "ハナ": 0.02,
+    "アタマ": 0.05,
+    "クビ": 0.08,
+    "1/2": 0.10,
+    "3/4": 0.14,
+    "大": 2.50,
+}
+
+_LEFT_VENUES: frozenset[str] = frozenset({"東京", "新潟", "中京"})
+_RIGHT_VENUES: frozenset[str] = frozenset({"札幌", "函館", "福島", "中山", "京都", "阪神", "小倉"})
+
+
+def parse_margin_to_sec(margin_str: Optional[str]) -> Optional[float]:
+    """netkeiba の着差表記（ハナ/アタマ/クビ/1/2/1.1/4/大/同着 等）を秒換算する。"""
+    if not margin_str:
+        return None
+    s = str(margin_str).strip()
+    if not s:
+        return None
+    if s in MARGIN_SPECIAL_SEC:
+        return MARGIN_SPECIAL_SEC[s]
+    m_mix = re.match(r"^(\d+)\.(\d+)/(\d+)$", s)
+    if m_mix:
+        whole, num, den = int(m_mix.group(1)), int(m_mix.group(2)), int(m_mix.group(3))
+        if den > 0:
+            return round((whole + num / den) * 0.175, 4)
+    m_frac = re.match(r"^(\d+)/(\d+)$", s)
+    if m_frac:
+        num, den = int(m_frac.group(1)), int(m_frac.group(2))
+        if den > 0:
+            return round((num / den) * 0.175, 4)
+    m_num = re.match(r"^(\d+(?:\.\d+)?)$", s)
+    if m_num:
+        return round(float(m_num.group(1)) * 0.175, 4)
+    return None
+
+
+def resolve_canonical_direction(
+    venue_name: str,
+    surface: str,
+    distance: Optional[int],
+    raw_direction: Optional[str],
+) -> str:
+    """競馬場×馬場×距離から正規化された回り（left / right / straight / unknown）を返す。"""
+    v = str(venue_name or "").strip()
+    if v == "新潟" and surface == "turf" and distance == 1000:
+        return "straight"
+    if v in _LEFT_VENUES:
+        return "left"
+    if v in _RIGHT_VENUES:
+        return "right"
+    if raw_direction in {"left", "right", "straight"}:
+        return str(raw_direction)
+    return "unknown"
 
 # 距離×馬場の標準秒速フォールバック（前日以前サンプルが少ない初期期間用）
 DEFAULT_SEC_PER_100M: dict[str, float] = {
@@ -96,6 +154,8 @@ class _PastRun:
     horse_weight: Optional[int]
     field_size: Optional[int] = None
     venue_name: str = ""
+    margin_behind_sec: Optional[float] = None
+    direction: str = "unknown"
 
 
 class _RollingBaselineTracker:
@@ -351,6 +411,7 @@ class OrthogonalFeatureBuilder:
             r.race_name,
             r.surface,
             r.distance,
+            r.direction,
             r.track_condition,
             r.grade_class,
             r.class_level,
@@ -368,6 +429,7 @@ class OrthogonalFeatureBuilder:
             e.finish_pos,
             e.finish_status,
             e.finish_time_sec,
+            e.margin,
             e.last_3f
         FROM race_entries e
         JOIN races r ON e.race_id = r.race_id
@@ -390,11 +452,14 @@ class OrthogonalFeatureBuilder:
 
         past_map: dict[str, list[_PastRun]] = defaultdict(list)
         for pr in past_rows:
+            p_surf = pr["surface"] or "unknown"
+            p_venue = str(pr["venue_name"] or "")
+            p_dist = pr["distance"]
             past_map[pr["horse_id"]].append(
                 _PastRun(
                     run_date=pr["run_date"],
-                    surface=pr["surface"] or "unknown",
-                    distance=pr["distance"],
+                    surface=p_surf,
+                    distance=p_dist,
                     track_condition=pr["track_condition"],
                     class_level=_class_level_from_str(pr["grade_class"]),
                     finish_pos=pr["finish_pos"],
@@ -403,7 +468,8 @@ class OrthogonalFeatureBuilder:
                     weight_carried=pr["weight_carried"],
                     horse_weight=pr["horse_weight"],
                     field_size=pr["field_size"],
-                    venue_name=str(pr["venue_name"] or ""),
+                    venue_name=p_venue,
+                    direction=resolve_canonical_direction(p_venue, p_surf, p_dist, None),
                 )
             )
         return df, past_map
@@ -494,56 +560,93 @@ class OrthogonalFeatureBuilder:
                     records.append(feat_row)
 
             # 3) 当該開催日の全特徴量算出が終わってから、確定結果を履歴＆ローリング統計へコミット
-            for row in day_df.itertuples(index=False):
-                if row.is_finished != 1 or pd.isna(row.finish_pos):
-                    continue
-                fpos = int(row.finish_pos)
-                ftime = None if pd.isna(row.finish_time_sec) else float(row.finish_time_sec)
-                l3f = None if pd.isna(row.last_3f) else float(row.last_3f)
-                dist = None if pd.isna(row.distance) else int(row.distance)
-                wc = None if pd.isna(row.weight_carried) else float(row.weight_carried)
-                hw = None if pd.isna(row.horse_weight) else int(row.horse_weight)
-                fs = None if pd.isna(row.field_size) else int(row.field_size)
-                venue_now = str(row.venue_name or "")
-                clv = _class_level_from_str(
-                    row.grade_class, None if pd.isna(row.class_level) else float(row.class_level)
-                )
+            for _rid, rdf in day_df.groupby("race_id", sort=False):
+                rdf_sorted = rdf.sort_values(["finish_pos"], na_position="last")
+                cum_sec = 0.0
+                winner_time: Optional[float] = None
+                prev_fpos: Optional[int] = None
+                for row in rdf_sorted.itertuples(index=False):
+                    if row.is_finished != 1 or pd.isna(row.finish_pos):
+                        continue
+                    fpos = int(row.finish_pos)
+                    ftime = None if pd.isna(row.finish_time_sec) else float(row.finish_time_sec)
+                    l3f = None if pd.isna(row.last_3f) else float(row.last_3f)
+                    dist = None if pd.isna(row.distance) else int(row.distance)
+                    wc = None if pd.isna(row.weight_carried) else float(row.weight_carried)
+                    hw = None if pd.isna(row.horse_weight) else int(row.horse_weight)
+                    fs = None if pd.isna(row.field_size) else int(row.field_size)
+                    venue_now = str(row.venue_name or "")
+                    surf_c = row.surface or "unknown"
+                    raw_dir = None if pd.isna(row.direction) else str(row.direction)
+                    dir_c = resolve_canonical_direction(venue_now, surf_c, dist, raw_dir)
+                    clv = _class_level_from_str(
+                        row.grade_class, None if pd.isna(row.class_level) else float(row.class_level)
+                    )
 
-                baseline.add_observation(
-                    row.surface or "unknown",
-                    dist,
-                    row.track_condition,
-                    ftime,
-                    l3f,
-                    venue_name=venue_now,
-                )
-                jockey_stats.add_result(row.jockey_id, target_date_obj, fpos, field_size=fs)
-                trainer_stats.add_result(row.trainer_id, target_date_obj, fpos, field_size=fs)
-                db_horse_history[row.horse_id].append(
-                    _PastRun(
-                        run_date=str(rdate_str),
-                        surface=row.surface or "unknown",
-                        distance=dist,
-                        track_condition=row.track_condition,
-                        class_level=clv,
-                        finish_pos=fpos,
-                        finish_time_sec=ftime,
-                        last_3f=l3f,
-                        weight_carried=wc,
-                        horse_weight=hw,
-                        field_size=fs,
+                    if fpos == 1:
+                        cum_sec = 0.0
+                        if winner_time is None and ftime is not None:
+                            winner_time = ftime
+                        m_behind: Optional[float] = 0.0
+                    else:
+                        m_str = None if pd.isna(row.margin) else str(row.margin)
+                        step = parse_margin_to_sec(m_str)
+                        if prev_fpos is not None and fpos == prev_fpos:
+                            m_behind = cum_sec
+                        elif step is not None:
+                            cum_sec = min(4.0, cum_sec + step)
+                            m_behind = cum_sec
+                        elif ftime is not None and winner_time is not None:
+                            cum_sec = float(np.clip(ftime - winner_time, 0.0, 4.0))
+                            m_behind = cum_sec
+                        else:
+                            m_behind = None
+                    prev_fpos = fpos
+
+                    baseline.add_observation(
+                        surf_c,
+                        dist,
+                        row.track_condition,
+                        ftime,
+                        l3f,
                         venue_name=venue_now,
                     )
-                )
+                    jockey_stats.add_result(row.jockey_id, target_date_obj, fpos, field_size=fs)
+                    trainer_stats.add_result(row.trainer_id, target_date_obj, fpos, field_size=fs)
+                    db_horse_history[row.horse_id].append(
+                        _PastRun(
+                            run_date=str(rdate_str),
+                            surface=surf_c,
+                            distance=dist,
+                            track_condition=row.track_condition,
+                            class_level=clv,
+                            finish_pos=fpos,
+                            finish_time_sec=ftime,
+                            last_3f=l3f,
+                            weight_carried=wc,
+                            horse_weight=hw,
+                            field_size=fs,
+                            venue_name=venue_now,
+                            margin_behind_sec=m_behind,
+                            direction=dir_c,
+                        )
+                    )
 
         if not records:
             return pd.DataFrame(), []
 
         out_df = pd.DataFrame(records)
-        # レース内相対スピード差（発走前のメンバー間比較のみ・未来リーク0・VIF重複0）
-        race_mean_si = out_df.groupby("race_id")["_raw_speed_index_mean3"].transform("mean")
-        out_df["l1_speed_index_race_rel"] = (out_df["_raw_speed_index_mean3"] - race_mean_si).fillna(0.0)
-        out_df = out_df.drop(columns=["_raw_speed_index_mean3"])
+        # レース内相対偏差への置換（発走前のメンバー間比較のみ・未来リーク0・VIF重複0）
+        rel_mappings = (
+            ("_raw_speed_index_mean3", "l1_speed_index_race_rel"),
+            ("_raw_past_finish_pct_mean3", "l1_past_finish_pct_race_rel"),
+            ("_raw_jockey_place_rate_1y", "l1_jockey_place_rate_race_rel"),
+            ("_raw_surface_aptitude", "l1_surface_aptitude_race_rel"),
+        )
+        for raw_col, rel_col in rel_mappings:
+            race_mean = out_df.groupby("race_id")[raw_col].transform("mean")
+            out_df[rel_col] = (out_df[raw_col] - race_mean).fillna(0.0)
+        out_df = out_df.drop(columns=[raw_col for raw_col, _ in rel_mappings])
 
         feature_cols = self.guard.features_by_layer("L1") + self.guard.features_by_layer("L2")
 
@@ -561,10 +664,11 @@ class OrthogonalFeatureBuilder:
         jockey_stats: _RollingEntityStats,
         trainer_stats: _RollingEntityStats,
     ) -> dict[str, Any]:
-        # --- 基礎能力：スピード指数・上がり3F偏差値・過去相対着順 ---
+        # --- 基礎能力：スピード指数・上がり3F偏差値・過去相対着順・累積負け着差 ---
         speed_vals: list[float] = []
         l3f_vals: list[float] = []
         finish_pct_vals: list[float] = []
+        margin_vals: list[float] = []
         for pr in past_runs[:5]:
             si = baseline.speed_index(
                 pr.surface,
@@ -587,12 +691,15 @@ class OrthogonalFeatureBuilder:
                 fs = pr.field_size if (pr.field_size and pr.field_size >= 2) else max(14, pr.finish_pos + 2)
                 pct = 1.0 - (pr.finish_pos - 1.0) / max(fs - 1.0, 1.0)
                 finish_pct_vals.append(float(np.clip(pct, 0.0, 1.0)))
+            if pr.margin_behind_sec is not None:
+                margin_vals.append(float(pr.margin_behind_sec))
 
         si_mean3 = float(np.mean(speed_vals[:3])) if speed_vals else np.nan
         si_max5 = float(np.max(speed_vals[:5])) if speed_vals else np.nan
         si_peak_gap = float(si_max5 - si_mean3) if (not np.isnan(si_max5) and not np.isnan(si_mean3)) else 0.0
         si_trend = float(speed_vals[0] - np.mean(speed_vals[1:5])) if len(speed_vals) >= 2 else 0.0
         past_finish_pct_mean3 = float(np.mean(finish_pct_vals[:3])) if finish_pct_vals else 0.50
+        past_margin_sec_mean3 = float(np.mean(margin_vals[:3])) if margin_vals else np.nan
 
         l3f_mean3 = float(np.mean(l3f_vals[:3])) if l3f_vals else np.nan
         l3f_delta = float(l3f_vals[0] - l3f_mean3) if (l3f_vals and not np.isnan(l3f_mean3)) else 0.0
@@ -618,14 +725,17 @@ class OrthogonalFeatureBuilder:
         ]
         best_class_placed = max(placed_classes) if placed_classes else 0.0
 
-        # --- 適性（同馬場基礎複勝率 ＋ 距離/馬場状態の相対適性差分へ直交分解） ---
+        # --- 適性（同馬場基礎複勝率 ＋ 距離/馬場状態/回りの相対適性差分へ直交分解） ---
         dist_now = None if pd.isna(row.distance) else int(row.distance)
         surf_now = row.surface or "unknown"
         going_now = _going_bucket(row.track_condition)
+        raw_dir_now = None if pd.isna(row.direction) else str(row.direction)
+        dir_now = resolve_canonical_direction(str(row.venue_name or ""), surf_now, dist_now, raw_dir_now)
 
         dist_trials = dist_hits = 0
         surf_trials = surf_hits = 0
         going_trials = going_hits = 0
+        dir_trials = dir_hits = 0
 
         for pr in past_runs:
             if pr.finish_pos is None:
@@ -640,12 +750,20 @@ class OrthogonalFeatureBuilder:
             if _going_bucket(pr.track_condition) == going_now and going_now != "unknown":
                 going_trials += 1
                 going_hits += is_place
+            pr_dir = pr.direction
+            if pr_dir == "unknown":
+                pr_dir = resolve_canonical_direction(pr.venue_name, pr.surface, pr.distance, None)
+            if dir_now != "unknown" and pr_dir == dir_now:
+                dir_trials += 1
+                dir_hits += is_place
 
         surf_apt = _bayesian_rate(surf_hits, surf_trials, prior_mean=0.25, prior_strength=3.0)
         dist_apt_raw = _bayesian_rate(dist_hits, dist_trials, prior_mean=surf_apt, prior_strength=3.0)
         going_apt_raw = _bayesian_rate(going_hits, going_trials, prior_mean=surf_apt, prior_strength=3.0)
+        dir_apt_raw = _bayesian_rate(dir_hits, dir_trials, prior_mean=surf_apt, prior_strength=3.0)
         dist_apt_delta = dist_apt_raw - surf_apt
         going_apt_delta = going_apt_raw - surf_apt
+        dir_apt_delta = dir_apt_raw - surf_apt
 
         # --- 陣営実績（前日以前1年間ローリング：複勝率＋勝ち切り転換率へ直交分解） ---
         jk_win_1y, jk_place_1y = jockey_stats.get_rates(row.jockey_id, target_date_obj)
@@ -658,7 +776,6 @@ class OrthogonalFeatureBuilder:
             rest_days = float(np.clip((target_date_obj - d_prev).days, 1, 365))
         else:
             rest_days = 42.0
-        is_fresh = 1.0 if rest_days >= 90.0 else 0.0
 
         is_second_up = 0.0
         if len(past_runs) >= 2 and rest_days < 90.0:
@@ -687,12 +804,15 @@ class OrthogonalFeatureBuilder:
             "race_date": race_date_str,
             "target_win": 1 if fpos == 1 else 0,
             "target_place": 1 if (fpos is not None and 1 <= fpos <= place_cut_now) else 0,
-            # 一時計算用（build_datasetで l1_speed_index_race_rel へ変換後に削除）
+            # 一時計算用（build_datasetでレース内相対偏差へ変換後に削除）
             "_raw_speed_index_mean3": si_mean3,
-            # Layer 1（25個・完全直交化済み）
+            "_raw_past_finish_pct_mean3": past_finish_pct_mean3,
+            "_raw_jockey_place_rate_1y": jk_place_1y,
+            "_raw_surface_aptitude": surf_apt,
+            # Layer 1（26個・完全直交化＋S-1アブレーション厳選済み）
             "l1_speed_index_peak_gap": si_peak_gap,
             "l1_speed_index_trend": si_trend,
-            "l1_past_finish_pct_mean3": past_finish_pct_mean3,
+            "l1_past_margin_sec_mean3": past_margin_sec_mean3,
             "l1_last3f_zscore_mean3": l3f_mean3,
             "l1_last3f_zscore_delta": l3f_delta,
             "l1_weight_carried": wc_now,
@@ -701,14 +821,12 @@ class OrthogonalFeatureBuilder:
             "l1_class_level": class_now,
             "l1_class_diff_from_prev": class_diff,
             "l1_best_class_placed": best_class_placed,
-            "l1_surface_aptitude": surf_apt,
             "l1_distance_aptitude_delta": dist_apt_delta,
             "l1_going_aptitude_delta": going_apt_delta,
-            "l1_jockey_place_rate_1y": jk_place_1y,
+            "l1_direction_aptitude_delta": dir_apt_delta,
             "l1_jockey_win_conversion_1y": jk_win_conv_1y,
             "l1_trainer_place_rate_1y": tr_place_1y,
             "l1_rest_days": rest_days,
-            "l1_is_fresh_return": is_fresh,
             "l1_is_second_up": is_second_up,
             "l1_horse_age": horse_age,
             "l1_horse_sex_code": sex_code,

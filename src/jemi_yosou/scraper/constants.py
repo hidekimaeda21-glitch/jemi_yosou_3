@@ -105,7 +105,7 @@ def parse_surface_distance_direction(text: str) -> tuple[str, Optional[int], Opt
     distance = int(dist_m.group(1)) if dist_m else None
 
     direction: Optional[str] = None
-    if "直線" in s or "直" in s:
+    if "直線" in s:
         direction = "straight"
     elif "左" in s:
         direction = "left"

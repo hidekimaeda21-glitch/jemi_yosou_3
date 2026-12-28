@@ -347,6 +347,7 @@ export interface BacktestReport {
     min_runners?: number
     odds_coverage: Record<string, number>
     l4_extension_policy?: Record<string, unknown>
+    primary_strategies?: DualMainStrategyMeta[]
     dual_main_strategies?:
       | DualMainStrategyMeta[]
       | Record<

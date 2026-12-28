@@ -75,6 +75,8 @@ class ProjectConfig(BaseModel):
 
 class StrategyConfig(BaseModel):
     ev_buy_threshold: float = 1.15
+    wide_ev_threshold: float = 1.20
+    sanrenpuku_form12_ev_threshold: float = 1.15
     wide_nagashi3_ev_threshold: float = 1.20
     wide_nagashi3_unit_yen: int = 300
     sanrenpuku_box5_ev_threshold: float = 1.10

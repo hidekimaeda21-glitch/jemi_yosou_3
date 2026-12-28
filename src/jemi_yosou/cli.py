@@ -707,7 +707,10 @@ def predict(
     wide_nagashi_unit_yen: int = typer.Option(
         300, "--wide-nagashi-unit-yen", help="メイン① ワイド◎軸流し3点の1点金額（デフォルト300円×3点＝900円）"
     ),
-    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="補助ワイドEV厳選のEV閾値"),
+    wide_ev_threshold: float = typer.Option(1.20, "--wide-ev-threshold", help="主力① ワイドEV厳選のEV閾値"),
+    form12_ev_threshold: float = typer.Option(
+        1.15, "--form12-ev-threshold", help="主力② 3連複7頭12点フォーメーションのBUY判定EV閾値"
+    ),
     upset_ev_threshold: float = typer.Option(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
@@ -736,6 +739,7 @@ def predict(
         fetch_missing=fetch_missing,
         refresh_odds=refresh_odds,
         box_ev_threshold=ev_threshold,
+        form12_ev_threshold=form12_ev_threshold,
         wide_nagashi3_ev_threshold=wide_nagashi_ev_threshold,
         wide_nagashi3_unit_yen=wide_nagashi_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
@@ -783,7 +787,10 @@ def refresh_odds_cmd(
     wide_nagashi_unit_yen: int = typer.Option(
         300, "--wide-nagashi-unit-yen", help="メイン① ワイド◎軸流し3点の1点金額（デフォルト300円×3点＝900円）"
     ),
-    wide_ev_threshold: float = typer.Option(1.25, "--wide-ev-threshold", help="補助ワイドEV厳選のEV閾値"),
+    wide_ev_threshold: float = typer.Option(1.20, "--wide-ev-threshold", help="主力① ワイドEV厳選のEV閾値"),
+    form12_ev_threshold: float = typer.Option(
+        1.15, "--form12-ev-threshold", help="主力② 3連複7頭12点フォーメーションのBUY判定EV閾値"
+    ),
     upset_ev_threshold: float = typer.Option(
         1.50, "--upset-ev-threshold", help="展開逆転穴馬（ヒモ・抑え専用）のEV閾値"
     ),
@@ -808,6 +815,7 @@ def refresh_odds_cmd(
     res = refresh_live_odds_and_recompute(
         settings=settings,
         box_ev_threshold=ev_threshold,
+        form12_ev_threshold=form12_ev_threshold,
         wide_nagashi3_ev_threshold=wide_nagashi_ev_threshold,
         wide_nagashi3_unit_yen=wide_nagashi_unit_yen,
         wide_ev_threshold=wide_ev_threshold,

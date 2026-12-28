@@ -766,43 +766,191 @@ export const RaceDashboard: React.FC<Props> = ({
                 </div>
               )}
 
-              {/* 標準メイン買い目（2本立て：即PAT自動購入対象） */}
-              <div className="dual-main-section" aria-label="標準メイン買い目2本立て">
+              {/* 実戦主力ポートフォリオ＆標準補助枠（S-2再編） */}
+              <div className="dual-main-section" aria-label="実戦主力ポートフォリオと標準補助枠">
+                {/* 上段：実戦主力ポートフォリオ（buy_sokupat_jemi3.py デフォルト購入対象） */}
                 <div className="dual-main-heading">
-                  <span>★ 標準メイン買い目（2本立て・buy_sokupat_jemi3.py 自動購入対象）</span>
-                  <span className="section-sub">安定収益の柱（ワイド900円）＋ 高配当の柱（3連複BOX5 1,000円）</span>
+                  <span>★ 実戦主力ポートフォリオ（buy_sokupat_jemi3.py 推奨デフォルト：--buy-mode primary）</span>
+                  <span className="section-sub">①EV厳選ワイド（回収率重視）＋ ②3連複7頭12点F（ヒモ荒れ捕捉）</span>
+                </div>
+
+                <div className="dual-main-grid" style={{ marginBottom: 12 }}>
+                  {/* 主力①：★通常定量EV厳選（ワイド） */}
+                  {(() => {
+                    const evWideTix = getQuantWideTickets(selectedRace)
+                    const hasEvWide = evWideTix.length > 0
+                    const totalEvYen = evWideTix.reduce((s, t) => s + (t.stake_yen || 0), 0)
+                    const evPending = !hasEvWide && isWidePendingOdds(selectedRace)
+                    const evThr = Number(data.ev_policy?.wide_ev_threshold ?? 1.2)
+                    const horseNameByNum = new Map(selectedRace.horses.map((h) => [h.horse_num, h.horse_name]))
+                    const formatPairNames = (combo: string) =>
+                      combo
+                        .split('-')
+                        .map((p) => {
+                          const n = Number(p)
+                          const nm = horseNameByNum.get(n)
+                          return nm ? `${n}${nm}` : p
+                        })
+                        .join(' - ')
+                    return (
+                      <div
+                        className={`main-pillar-card ${hasEvWide ? 'is-buy' : evPending ? 'is-pending' : ''}`}
+                        title="上位7頭プール21通りから死に票を除き、Conservative EV>=1.20のワイドのみ厳選"
+                      >
+                        <div className="main-pillar-top">
+                          <div className="main-pillar-title">
+                            <span>① ★ 通常定量EV厳選（ワイド）</span>
+                            {hasEvWide && (
+                              <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                                {evWideTix.length}点・計{totalEvYen.toLocaleString()}円
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`badge ${hasEvWide ? 'badge-quant-wide' : evPending ? 'badge-pending-odds' : 'badge-skip'}`}
+                          >
+                            {hasEvWide ? '主力BUY' : evPending ? 'オッズ待ち' : 'SKIP'}
+                          </span>
+                        </div>
+                        <div className="section-sub" style={{ marginBottom: 4 }}>
+                          5,000回MC同時確率 × オッズ（EV≧{evThr.toFixed(2)}厳選・死に票ゼロ）
+                        </div>
+                        {hasEvWide ? (
+                          <div className="wide-ticket-chips mono">
+                            {evWideTix.map((t) => (
+                              <span key={`qw-${t.combination}`} className="wide-ticket-chip ev-wide-chip">
+                                <strong>{t.combination}</strong>
+                                <span style={{ fontFamily: 'inherit', color: 'var(--text-secondary)' }}>
+                                  ({formatPairNames(t.combination)})
+                                </span>
+                                <span>{t.odds.toFixed(1)}倍</span>
+                                <span>{(t.stake_yen || 0).toLocaleString()}円</span>
+                                <span>的中{(t.prob * 100).toFixed(1)}%</span>
+                                <span className="ev-high">EV {t.ev.toFixed(2)}</span>
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="section-sub">
+                            {evPending
+                              ? 'ワイドオッズ未発売／当日オッズ更新待ち'
+                              : `基準EV≧${evThr.toFixed(2)}を満たす厳選ワイドペアなし`}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
+
+                  {/* 主力②：3連複 7頭12点フォーメーション */}
+                  {(() => {
+                    const f12 = resolveForm12Display(selectedRace)
+                    const fBuy = Boolean(f12 && !f12.isFallback && f12.action === 'BUY')
+                    const fPending = !fBuy && isBox5PendingOdds(selectedRace)
+                    return (
+                      <div
+                        className={`main-pillar-card is-box5 ${fBuy ? 'is-buy' : fPending ? 'is-pending' : ''}`}
+                        title="1頭目＝1位(◎) / 2頭目＝2〜4位 / 3頭目＝2〜7位の計12点フォーメーション（EV>=1.15）"
+                      >
+                        <div className="main-pillar-top">
+                          <div className="main-pillar-title">
+                            <span>② 3連複 7頭12点F</span>
+                            <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                              100円×12点＝{(f12?.costYen ?? 1200).toLocaleString()}円
+                            </span>
+                          </div>
+                          <span className={`badge ${fBuy ? 'badge-buy' : fPending ? 'badge-pending-odds' : 'badge-skip'}`}>
+                            {f12?.isFallback ? '参考表示' : fBuy ? '主力BUY' : fPending ? 'オッズ待ち' : 'SKIP'}
+                          </span>
+                        </div>
+                        <div className="section-sub" style={{ marginBottom: 4 }}>
+                          L3基礎複勝上位7頭（1頭目◎ / 2頭目2〜4位 / 3頭目2〜7位）× L4 MC EV判定
+                        </div>
+                        {f12 ? (
+                          <>
+                            <div className="form12-cols mono" style={{ marginBottom: 4 }}>
+                              <span>
+                                1頭目(◎): <strong>{f12.col1.join(',')}</strong>
+                              </span>
+                              <span>
+                                2頭目(2〜4位): <strong>{f12.col2.join(',')}</strong>
+                              </span>
+                              <span>
+                                3頭目(2〜7位): <strong>{f12.col3.join(',')}</strong>
+                              </span>
+                            </div>
+                            {!f12.isFallback ? (
+                              <div className="main-pillar-metrics mono">
+                                {fPending ? (
+                                  <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
+                                    12点EV: 未計算（3連複オッズ待ち）
+                                  </span>
+                                ) : (
+                                  <span>
+                                    12点EV:{' '}
+                                    <strong className={f12.expectedValue >= f12.evThreshold ? 'ev-high' : ''}>
+                                      {f12.expectedValue.toFixed(2)}
+                                    </strong>{' '}
+                                    (基準≧{f12.evThreshold.toFixed(2)})
+                                  </span>
+                                )}
+                                <span>MC的中率 {(f12.hitProb * 100).toFixed(1)}%</span>
+                              </div>
+                            ) : (
+                              <div className="section-sub">{f12.skipReason}</div>
+                            )}
+                            {!fBuy && !f12.isFallback && f12.skipReason && (
+                              <div className="section-sub">
+                                {fPending ? '状態：' : '見送り理由：'}
+                                {f12.skipReason}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="section-sub">出走頭数不足または障害戦のため対象外</div>
+                        )}
+                      </div>
+                    )
+                  })()}
+                </div>
+
+                {/* 下段：標準補助枠（死に票カット・L4 MC統一） */}
+                <div className="dual-main-heading" style={{ marginTop: 4 }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    標準補助枠（--buy-mode main_only / both で選択可）
+                  </span>
+                  <span className="section-sub">補助① ワイド◎軸流し（死に票カット・EV傾斜）＋ 補助② 3連複BOX5（L4 MC選出）</span>
                 </div>
 
                 <div className="dual-main-grid">
-                  {/* メイン①：ワイド ◎軸流し3点（900円） */}
+                  {/* 補助①：ワイド ◎軸流し（死に票カット1〜3点可変・ハーフケリー配分） */}
                   {(() => {
                     const wn3 = selectedRace.wide_nagashi3_bet
                     const wBuy = isWideMainBuy(selectedRace)
                     const wPending = !wBuy && isWidePendingOdds(selectedRace)
-                    const wPoints = wn3?.tickets?.length || wn3?.points || 3
-                    const wCost = wn3?.cost_yen ?? wideUnitYen * 3
+                    const wPoints = wn3?.tickets?.length || wn3?.points || 0
+                    const wCost = wn3?.cost_yen ?? 0
                     const wGuarded = Boolean(wn3?.torigami_guarded)
                     return (
                       <div
                         className={`main-pillar-card ${wBuy ? 'is-buy' : wPending ? 'is-pending' : ''}`}
-                        title="L3基礎複勝上位4頭（◎→○▲△）× L4 MC同時EV判定（低オッズ票が含まれる場合はトリガミ回避配分を自動適用）"
+                        title="L3基礎複勝上位4頭（◎→○▲△）から死に票（個別EV<1.10）を除外し、上限付きハーフケリー傾斜配分"
                       >
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
-                            <span>① ワイド ◎軸流し{wGuarded ? `${wPoints}点` : '3点'}</span>
-                            <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                              {wGuarded
-                                ? `トリガミ回避配分・計${wCost.toLocaleString()}円`
-                                : `${wn3?.unit_yen ?? wideUnitYen}円×3点＝${wCost.toLocaleString()}円`}
-                            </span>
-                            {wGuarded && <span className="badge badge-fast3f">トリガミ回避</span>}
+                            <span>補助① ワイド ◎軸流し{wPoints > 0 ? `（${wPoints}点）` : ''}</span>
+                            {wCost > 0 && (
+                              <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                                計{wCost.toLocaleString()}円
+                              </span>
+                            )}
+                            {wGuarded && <span className="badge badge-fast3f">死に票カット/EV傾斜</span>}
                           </div>
                           <span className={`badge ${wBuy ? 'badge-buy' : wPending ? 'badge-pending-odds' : 'badge-skip'}`}>
                             {wBuy ? 'BUY' : wPending ? 'オッズ待ち' : 'SKIP'}
                           </span>
                         </div>
                         <div className="section-sub" style={{ marginBottom: 4 }}>
-                          L3基礎複勝上位4頭（◎→○▲△）× L4 MC（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回）EV判定
+                          個別票EV≧1.10のみ採用（1〜3点可変）・上限付きハーフケリー傾斜配分
                         </div>
 
                         {wn3 && wn3.axis_horse_num != null ? (
@@ -822,7 +970,7 @@ export const RaceDashboard: React.FC<Props> = ({
                             <div className="main-pillar-metrics mono">
                               {wPending ? (
                                 <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
-                                  EV: 未計算（ワイドオッズ未発売／更新待ち）
+                                  EV: 未計算（ワイドオッズ待ち）
                                 </span>
                               ) : (
                                 <span>
@@ -859,13 +1007,13 @@ export const RaceDashboard: React.FC<Props> = ({
                             )}
                           </>
                         ) : (
-                          <div className="section-sub">ワイド◎軸流し3点データなし</div>
+                          <div className="section-sub">ワイド◎軸流しデータなし</div>
                         )}
                       </div>
                     )
                   })()}
 
-                  {/* メイン②：3連複 5頭BOX（1,000円） */}
+                  {/* 補助②：3連複 5頭BOX（L4 MC選出へ統一・1,000円） */}
                   {(() => {
                     const bBuy = isBox5MainBuy(selectedRace)
                     const bPending = !bBuy && isBox5PendingOdds(selectedRace)
@@ -873,11 +1021,11 @@ export const RaceDashboard: React.FC<Props> = ({
                     return (
                       <div
                         className={`main-pillar-card is-box5 ${bBuy ? 'is-buy' : bPending ? 'is-pending' : ''}`}
-                        title="L3基礎複勝上位5頭を選定し、L4 MC同時的中確率×実オッズ（対数プール収縮・Wilson下側信頼限界）でEV判定"
+                        title="L4 MC最終複勝上位5頭を選定し、L4 MC同時的中確率×実オッズでEV判定（L3選出から統一）"
                       >
                         <div className="main-pillar-top">
                           <div className="main-pillar-title">
-                            <span>② 3連複 5頭BOX</span>
+                            <span>補助② 3連複 5頭BOX（L4 MC）</span>
                             <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
                               100円×10点＝{selectedRace.baseline_bet.cost_yen.toLocaleString()}円
                             </span>
@@ -887,7 +1035,7 @@ export const RaceDashboard: React.FC<Props> = ({
                           </span>
                         </div>
                         <div className="section-sub" style={{ marginBottom: 4 }}>
-                          L3基礎複勝上位5頭 × L4 MC（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回）EV判定
+                          L4 MC最終複勝上位5頭 × L4 MC（{(selectedRace.simulation_summary?.n_trials ?? 5000).toLocaleString()}回）EV判定
                         </div>
 
                         <div className="box-strip">
@@ -902,7 +1050,7 @@ export const RaceDashboard: React.FC<Props> = ({
                         <div className="main-pillar-metrics mono">
                           {bPending ? (
                             <span style={{ color: 'hsl(206, 72%, 32%)', fontWeight: 700 }}>
-                              10点EV: 未計算（3連複オッズ未発売／更新待ち）
+                              10点EV: 未計算（3連複オッズ待ち）
                             </span>
                           ) : (
                             <span>
@@ -922,105 +1070,10 @@ export const RaceDashboard: React.FC<Props> = ({
                             {selectedRace.baseline_bet.skip_reason || selectedRace.skip_reason}
                           </div>
                         )}
-
-                        {(() => {
-                          const f12 = resolveForm12Display(selectedRace)
-                          if (!f12) return null
-                          const fBuy = f12.action === 'BUY'
-                          return (
-                            <div className="form12-subpanel" aria-label="新方式 3連複7頭12点フォーメーション">
-                              <div className="form12-subpanel-top">
-                                <span>
-                                  <strong>新方式：7頭12点F</strong>{' '}
-                                  <span className="mono section-sub">100円×12点＝{f12.costYen.toLocaleString()}円</span>
-                                </span>
-                                <span className={`badge ${fBuy ? 'badge-buy' : 'badge-skip'}`} style={{ fontSize: 10 }}>
-                                  {f12.isFallback ? '参考表示' : fBuy ? 'BUY' : 'SKIP'}
-                                </span>
-                              </div>
-                              <div className="form12-cols mono">
-                                <span>
-                                  1頭目(◎): <strong>{f12.col1.join(',')}</strong>
-                                </span>
-                                <span>
-                                  2頭目(2〜4位): <strong>{f12.col2.join(',')}</strong>
-                                </span>
-                                <span>
-                                  3頭目(2〜7位): <strong>{f12.col3.join(',')}</strong>
-                                </span>
-                              </div>
-                              {!f12.isFallback ? (
-                                <div className="main-pillar-metrics mono" style={{ marginTop: 4, marginBottom: 0 }}>
-                                  <span>
-                                    12点EV:{' '}
-                                    <strong className={f12.expectedValue >= f12.evThreshold ? 'ev-high' : ''}>
-                                      {f12.expectedValue.toFixed(2)}
-                                    </strong>{' '}
-                                    (基準≧{f12.evThreshold.toFixed(2)})
-                                  </span>
-                                  <span>MC的中率 {(f12.hitProb * 100).toFixed(1)}%</span>
-                                </div>
-                              ) : (
-                                <div className="section-sub" style={{ marginTop: 2 }}>
-                                  {f12.skipReason}
-                                </div>
-                              )}
-                            </div>
-                          )
-                        })()}
                       </div>
                     )
                   })()}
                 </div>
-
-                {/* 通常定量EV厳選（ワイド）：メイン①・②がSKIPでも買い目があればここで一目表示 */}
-                {(() => {
-                  const evWideTix = getQuantWideTickets(selectedRace)
-                  if (evWideTix.length === 0) return null
-                  const totalEvYen = evWideTix.reduce((s, t) => s + (t.stake_yen || 0), 0)
-                  const horseNameByNum = new Map(selectedRace.horses.map((h) => [h.horse_num, h.horse_name]))
-                  const formatPairNames = (combo: string) =>
-                    combo
-                      .split('-')
-                      .map((p) => {
-                        const n = Number(p)
-                        const nm = horseNameByNum.get(n)
-                        return nm ? `${n}${nm}` : p
-                      })
-                      .join(' - ')
-                  return (
-                    <div className="ev-wide-main-card" aria-label="通常定量EV厳選 ワイド推奨買い目">
-                      <div className="main-pillar-top">
-                        <div className="main-pillar-title">
-                          <span className="badge badge-quant-wide">EV厳選あり</span>
-                          <span>★ 通常定量EV厳選（ワイド）</span>
-                          <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                            {evWideTix.length}点・合計 {totalEvYen.toLocaleString()}円（EV≧{Number(data.ev_policy?.wide_ev_threshold ?? 1.25).toFixed(2)}）
-                          </span>
-                        </div>
-                        <span className="badge badge-quant-wide">別枠BUY</span>
-                      </div>
-                      <div className="section-sub" style={{ marginBottom: 6 }}>
-                        自動購入オプション：<span className="mono">--buy-mode ev_only</span>（EV厳選のみ） /{' '}
-                        <span className="mono">--buy-mode both</span>（メインと統合・重複組番は自動除外）
-                      </div>
-                      <div className="wide-ticket-chips mono">
-                        {evWideTix.map((t) => (
-                          <span key={`qw-${t.combination}`} className="wide-ticket-chip ev-wide-chip">
-                            <strong>ワイド {t.combination}</strong>
-                            <span style={{ fontFamily: 'inherit', color: 'var(--text-secondary)' }}>
-                              ({formatPairNames(t.combination)})
-                            </span>
-                            <span>{t.odds.toFixed(1)}倍</span>
-                            <span>{(t.stake_yen || 0).toLocaleString()}円</span>
-                            <span>的中{(t.prob * 100).toFixed(1)}%</span>
-                            <span className="ev-high">EV {t.ev.toFixed(2)}</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })()}
               </div>
 
               {/* レース結果・的中判定パネル（確定済みレース：予想データとは分離された race_results.json から紐付け） */}
@@ -1346,9 +1399,10 @@ export const RaceDashboard: React.FC<Props> = ({
                   <div className="upset-box-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
                       <Sparkles size={15} color="hsl(12, 78%, 40%)" />
-                      展開逆転・穴馬ピックアップ（{selectedRace.upset_candidates.length}頭）
+                      研究・参考枠：展開逆転・穴馬ピックアップ（{selectedRace.upset_candidates.length}頭）
+                      <span className="badge badge-skip" style={{ fontSize: 10 }}>自動購入対象外</span>
                     </div>
-                    <span className="section-sub">※軸馬にはせず3連複3列目ヒモ・抑えワイド専用（EV≧1.50厳選）</span>
+                    <span className="section-sub">※研究参考指標（自動購入はデフォルト除外 / --include-upset-bets 指定時のみ）</span>
                   </div>
                   {selectedRace.upset_candidates.map((u) => (
                     <div key={u.horse_num} className="upset-cand-row">

@@ -489,9 +489,10 @@ def _compose_outputs_from_snapshot(
     snapshot: SimulationSnapshot,
     odds_map: dict[str, dict[str, dict[str, float]]],
     box_ev_threshold: float = 1.10,
+    form12_ev_threshold: float = 1.15,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
-    wide_ev_threshold: float = 1.25,
+    wide_ev_threshold: float = 1.20,
     formation_ev_threshold: float = 1.60,
     tansho_ev_threshold: float = 1.30,
     upset_ev_threshold: float = 1.50,
@@ -563,9 +564,11 @@ def _compose_outputs_from_snapshot(
         sanrenpuku_odds = r_odds.get("sanrenpuku", {})
 
         # ==================================================================
-        # 標準メイン買い目（2本立て）：
-        #   ① ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV≧1.20 / 計900円・トリガミガード）
-        #   ② 3連複 5頭BOX（L3基礎複勝上位5頭 × L4 MC 同時EV≧1.80 / 100円×10点＝1,000円）
+        # 実戦ポートフォリオ構成（S-2再編）：
+        #   【主力①】通常定量EV厳選（ワイド：EV≧1.20）
+        #   【主力②】3連複 7頭12点フォーメーション（L3基礎上位7頭 × L4 MC EV≧1.15 / 1,200円）
+        #   【補助①】ワイド ◎軸流し（死に票カット EV≧1.10・1〜3点可変・ハーフケリー傾斜配分）
+        #   【補助②】3連複 5頭BOX（L4 MC選出 × L4 MC 同時EV≧1.10 / 100円×10点＝1,000円）
         # ==================================================================
         l3_place_override = {hn: vals[1] for hn, vals in l3_map.items()}
         dec_wn3 = build_wide_nagashi3_decision(
@@ -576,30 +579,35 @@ def _compose_outputs_from_snapshot(
             min_runners=min_runners,
             place_probs_override=l3_place_override if l3_place_override else None,
             strategy_name="wide_nagashi3_ev",
+            min_ticket_ev=1.10,
+            use_kelly_tilt=True,
         )
         axis_hn, partner_hns, preview_wn3_tickets, wn3_pev, wn3_hprob = evaluate_wide_nagashi3_tickets(
             sim=sim,
             wide_odds=wide_odds,
             unit_yen=wide_nagashi3_unit_yen,
             place_probs_override=l3_place_override if l3_place_override else None,
+            avoid_torigami=False,
+            min_ticket_ev=None,
+            use_kelly_tilt=False,
         )
         axis_name = str((hinfo_map.get(axis_hn) or {}).get("horse_name") or "") if axis_hn is not None else ""
         partner_names = [str((hinfo_map.get(pn) or {}).get("horse_name") or "") for pn in partner_hns]
 
-        # ② 3連複5頭BOX（L3基礎3着内確率上位5頭 × L4 MC同時EV判定）
+        # ② 3連複5頭BOX（L4 MC最終複勝上位5頭選出へ統一 × L4 MC同時EV判定）
         dec_box = build_sanrenpuku_box5_decision(
             sim=sim,
             sanrenpuku_odds=sanrenpuku_odds,
             ev_threshold=box_ev_threshold,
             min_runners=min_runners,
-            place_probs_override=l3_place_override if l3_place_override else None,
+            place_probs_override=None,
             strategy_name="sanrenpuku_box5_ev",
         )
-        # ②b 【新方式】3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
+        # ②b 【主力②】3連複7頭12点フォーメーション（L3基礎複勝上位7頭・1位 / 2〜4位 / 2〜7位・1,200円）
         dec_form12 = build_sanrenpuku_form12_decision(
             sim=sim,
             sanrenpuku_odds=sanrenpuku_odds,
-            ev_threshold=box_ev_threshold,
+            ev_threshold=form12_ev_threshold,
             min_runners=min_runners,
             place_probs_override=l3_place_override if l3_place_override else None,
             strategy_name="sanrenpuku_form12_ev",
@@ -784,15 +792,16 @@ def _compose_outputs_from_snapshot(
 
         active_wn3_tickets = dec_wn3.tickets or preview_wn3_tickets
         active_wn3_cost = (
-            sum(t.stake_yen for t in active_wn3_tickets) if active_wn3_tickets else wide_nagashi3_unit_yen * 3
+            sum(t.stake_yen for t in active_wn3_tickets) if active_wn3_tickets else 0
         )
+        dead_ticket_cut = bool(active_wn3_tickets) and len(active_wn3_tickets) < 3
         torigami_guarded = bool(active_wn3_tickets) and (
             len({t.stake_yen for t in active_wn3_tickets}) > 1 or len(active_wn3_tickets) != 3
         )
         wn3_label = (
-            f"ワイド ◎軸流し（トリガミ回避配分・{len(active_wn3_tickets)}点計{active_wn3_cost:,}円）"
+            f"ワイド ◎軸流し（死に票カット/EV傾斜・{len(active_wn3_tickets)}点計{active_wn3_cost:,}円）"
             if torigami_guarded
-            else f"ワイド ◎軸流し3点（{wide_nagashi3_unit_yen}円×3点＝{wide_nagashi3_unit_yen * 3:,}円）"
+            else f"ワイド ◎軸流し3点（EV傾斜配分・計{active_wn3_cost:,}円）"
         )
         wide_nagashi3_obj = {
             "type": "wide_nagashi_3",
@@ -806,6 +815,9 @@ def _compose_outputs_from_snapshot(
             "unit_yen": wide_nagashi3_unit_yen,
             "cost_yen": active_wn3_cost,
             "torigami_guarded": torigami_guarded,
+            "dead_ticket_cut": dead_ticket_cut,
+            "min_ticket_ev": 1.10,
+            "allocation_mode": "half_kelly_ev_tilt",
             "expected_value": round(dec_wn3.expected_ev or wn3_pev, 4),
             "hit_prob": round(dec_wn3.hit_prob or wn3_hprob, 5),
             "ev_threshold": wide_nagashi3_ev_threshold,
@@ -888,7 +900,7 @@ def _compose_outputs_from_snapshot(
                 "cost_yen": len(dec_form12.tickets or preview_f12_tickets) * 100,
                 "expected_value": round(dec_form12.expected_ev or f12_pev, 4),
                 "hit_prob": round(dec_form12.hit_prob or f12_hprob, 5),
-                "ev_threshold": box_ev_threshold,
+                "ev_threshold": form12_ev_threshold,
                 "skip_reason": dec_form12.skip_reason,
                 "tickets": [t.to_dict() for t in (dec_form12.tickets or preview_f12_tickets)],
             },
@@ -1049,7 +1061,7 @@ def _compose_outputs_from_snapshot(
             "wide_nagashi3_unit_yen": wide_nagashi3_unit_yen,
             "wide_nagashi3_cost_yen": wide_nagashi3_unit_yen * 3,
             "sanrenpuku_box5_ev_threshold": box_ev_threshold,
-            "sanrenpuku_form12_ev_threshold": box_ev_threshold,
+            "sanrenpuku_form12_ev_threshold": form12_ev_threshold,
             "wide_ev_threshold": wide_ev_threshold,
             "sanrenpuku_formation_ev_threshold": formation_ev_threshold,
             "tansho_ev_threshold": tansho_ev_threshold,
@@ -1079,9 +1091,10 @@ def run_weekend_prediction(
     fetch_missing: bool = True,
     refresh_odds: bool = False,
     box_ev_threshold: float = 1.10,
+    form12_ev_threshold: float = 1.15,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
-    wide_ev_threshold: float = 1.25,
+    wide_ev_threshold: float = 1.20,
     upset_ev_threshold: float = 1.50,
     wait_until_ready: bool = False,
     retry_max_minutes: float = 75.0,
@@ -1420,6 +1433,7 @@ def run_weekend_prediction(
         snapshot=snapshot,
         odds_map=odds_map,
         box_ev_threshold=box_ev_threshold,
+        form12_ev_threshold=form12_ev_threshold,
         wide_nagashi3_ev_threshold=wide_nagashi3_ev_threshold,
         wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
         wide_ev_threshold=wide_ev_threshold,
@@ -1466,9 +1480,10 @@ def run_weekend_prediction(
 def refresh_live_odds_and_recompute(
     settings: Settings,
     box_ev_threshold: float = 1.10,
+    form12_ev_threshold: float = 1.15,
     wide_nagashi3_ev_threshold: float = 1.20,
     wide_nagashi3_unit_yen: int = 300,
-    wide_ev_threshold: float = 1.25,
+    wide_ev_threshold: float = 1.20,
     upset_ev_threshold: float = 1.50,
     retry_max_minutes: float = 0.0,
     retry_interval_seconds: float = 300.0,
@@ -1574,6 +1589,7 @@ def refresh_live_odds_and_recompute(
         snapshot=snapshot,
         odds_map=odds_map,
         box_ev_threshold=box_ev_threshold,
+        form12_ev_threshold=form12_ev_threshold,
         wide_nagashi3_ev_threshold=wide_nagashi3_ev_threshold,
         wide_nagashi3_unit_yen=wide_nagashi3_unit_yen,
         wide_ev_threshold=wide_ev_threshold,

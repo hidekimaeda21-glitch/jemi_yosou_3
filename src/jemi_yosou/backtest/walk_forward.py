@@ -726,6 +726,8 @@ def run_walk_forward_backtest(
     wn3_thr = float(settings.strategy.wide_nagashi3_ev_threshold)
     wn3_unit = int(settings.strategy.wide_nagashi3_unit_yen)
     box5_thr = float(settings.strategy.sanrenpuku_box5_ev_threshold)
+    wide_ev_thr = float(settings.strategy.wide_ev_threshold)
+    form12_thr = float(settings.strategy.sanrenpuku_form12_ev_threshold)
 
     strategy_matrix: list[dict[str, Any]] = []
     cached_wn3_main: dict[str, RaceBetDecision] = {}
@@ -735,11 +737,13 @@ def run_walk_forward_backtest(
     cached_box5_l4_110: dict[str, RaceBetDecision] = {}
     cached_box5_l4_140: dict[str, RaceBetDecision] = {}
     cached_box5_l4_180: dict[str, RaceBetDecision] = {}
+    cached_wide_ev_primary: dict[str, RaceBetDecision] = {}
+    cached_form12_l3_primary: dict[str, RaceBetDecision] = {}
 
     for ev_th in ev_thresholds:
         sparams = StrategyConfigParams(ev_threshold=ev_th)
 
-        # 0. 【メイン①（本番仕様）】ワイド ◎軸流し3点（L3基礎複勝上位4頭 ◎→○▲△ × L4 MC 同時EV判定 / 900円）
+        # 0. 【補助①（S-2再編）】ワイド ◎軸流し（死に票カットEV≧1.10・1〜3点可変・ハーフケリー配分）
         dec_wn3_ev = {
             rid: build_wide_nagashi3_decision(
                 all_sim_results[rid],
@@ -748,11 +752,13 @@ def run_walk_forward_backtest(
                 unit_yen=wn3_unit,
                 place_probs_override=l3_place_by_race.get(rid),
                 strategy_name="wide_nagashi3_ev",
+                min_ticket_ev=1.10,
+                use_kelly_tilt=True,
             )
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 1. 【メイン②】3連複5頭BOX（EV厳選・L4 MC）
+        # 1. 【補助②（S-2統一）】3連複5頭BOX（L4 MC選出 × L4 MC 同時EV判定）
         dec_box5_ev = {
             rid: build_sanrenpuku_box5_decision(
                 all_sim_results[rid],
@@ -763,7 +769,7 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 2. 【メイン②（本番仕様）】3連複5頭BOX（L3上位5頭×L4 MC EV厳選）
+        # 2. 参考比較：3連複5頭BOX（L3上位5頭×L4 MC EV厳選）
         dec_box5_ev_l3 = {
             rid: build_sanrenpuku_box5_decision(
                 all_sim_results[rid],
@@ -775,7 +781,7 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 2b. 【新方式】3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
+        # 2b. 【主力②】3連複7頭12点フォーメーション（1位 / 2〜4位 / 2〜7位・1,200円）
         dec_form12_ev = {
             rid: build_sanrenpuku_form12_decision(
                 all_sim_results[rid],
@@ -802,6 +808,8 @@ def run_walk_forward_backtest(
         if abs(ev_th - 1.10) < 1e-6:
             cached_box5_l3_110 = dec_box5_ev_l3
             cached_box5_l4_110 = dec_box5_ev
+        if abs(ev_th - form12_thr) < 1e-6:
+            cached_form12_l3_primary = dec_form12_ev_l3
         if abs(ev_th - 1.40) < 1e-6:
             cached_box5_l3_140 = dec_box5_ev_l3
             cached_box5_l4_140 = dec_box5_ev
@@ -830,7 +838,7 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 5. ワイド EV厳選
+        # 5. 【主力①】ワイド EV厳選
         dec_wide = {
             rid: build_pair_ev_decision(
                 all_sim_results[rid],
@@ -841,7 +849,9 @@ def run_walk_forward_backtest(
             for rid in ordered_race_ids
             if rid in all_sim_results
         }
-        # 6. 3連複フォーメーション EV厳選
+        if abs(ev_th - wide_ev_thr) < 1e-6:
+            cached_wide_ev_primary = dec_wide
+        # 6. 3連複フォーメーション EV厳選（研究・参考）
         dec_form = {
             rid: build_sanrenpuku_formation_ev_decision(
                 all_sim_results[rid],
@@ -869,7 +879,7 @@ def run_walk_forward_backtest(
                 ).to_dict()
             )
 
-    # (C) メイン2本立て合算シミュレーション（ワイド◎軸流し3点 EV>=1.20 [900円] + 3連複5頭BOX [1,000円]）
+    # (C) ポートフォリオ合算シミュレーション
     def _combine_dual(
         name: str,
         dec_a: dict[str, RaceBetDecision],
@@ -892,7 +902,31 @@ def run_walk_forward_backtest(
                 combined[rid] = RaceBetDecision(rid, name, "BUY", None, [], tix, stk, ev_w, 0.0)
         return combined
 
+    # 新主力ポートフォリオ合算（★EV厳選ワイド ＋ 3連複7頭12点F）
+    if cached_wide_ev_primary and cached_form12_l3_primary:
+        strategy_matrix.append(
+            compute_strategy_ledger_metrics(
+                "primary_portfolio_evwide_form12",
+                form12_thr,
+                ordered_race_ids,
+                race_date_map,
+                _combine_dual("primary_portfolio_evwide_form12", cached_wide_ev_primary, cached_form12_l3_primary),
+                payouts_map,
+            ).to_dict()
+        )
+
     if cached_wn3_main:
+        if cached_box5_l4_110:
+            strategy_matrix.append(
+                compute_strategy_ledger_metrics(
+                    "aux_dual_widecut_box5l4",
+                    1.10,
+                    ordered_race_ids,
+                    race_date_map,
+                    _combine_dual("aux_dual_widecut_box5l4", cached_wn3_main, cached_box5_l4_110),
+                    payouts_map,
+                ).to_dict()
+            )
         for d_name, d_thr, d_box in (
             ("dual_main_wide120_box110", 1.10, cached_box5_l3_110),
             ("dual_main_wide120_box110_l4", 1.10, cached_box5_l4_110),
@@ -950,12 +984,30 @@ def run_walk_forward_backtest(
                 "beta_reversal_default": 0.0,
                 "note": "OOS検証でbeta_reversal加算は精度悪化のため不採用（穴馬ヒモ抽出・UIバッジは維持）",
             },
+            "primary_strategies": [
+                {
+                    "strategy": "wide_ev",
+                    "ev_threshold": wide_ev_thr,
+                    "label": f"★通常定量EV厳選（ワイド・EV≧{wide_ev_thr:.2f}）",
+                    "unit_yen": 500,
+                    "points": 2,
+                    "stake_per_race_yen": 1000,
+                },
+                {
+                    "strategy": "sanrenpuku_form12_ev_l3_place",
+                    "ev_threshold": form12_thr,
+                    "label": f"3連複 7頭12点フォーメーション（100円×12点＝1,200円・EV≧{form12_thr:.2f}）",
+                    "unit_yen": 100,
+                    "points": 12,
+                    "stake_per_race_yen": 1200,
+                },
+            ],
             "dual_main_strategies": [
                 {
                     "strategy": "wide_nagashi3_ev",
                     "ev_threshold": wn3_thr,
                     "label": (
-                        f"ワイド ◎軸流し3点（{wn3_unit}円×3点＝{wn3_unit * 3:,}円・"
+                        f"ワイド ◎軸流し（死に票カットEV≧1.10・EV傾斜配分・"
                         f"EV≧{wn3_thr:.2f}）"
                     ),
                     "unit_yen": wn3_unit,
@@ -963,9 +1015,9 @@ def run_walk_forward_backtest(
                     "stake_per_race_yen": wn3_unit * 3,
                 },
                 {
-                    "strategy": "sanrenpuku_box5_ev_l3_place",
+                    "strategy": "sanrenpuku_box5_ev",
                     "ev_threshold": box5_thr,
-                    "label": f"3連複 5頭BOX（100円×10点＝1,000円・EV≧{box5_thr:.2f}）",
+                    "label": f"3連複 5頭BOX（L4 MC選出・100円×10点＝1,000円・EV≧{box5_thr:.2f}）",
                     "unit_yen": 100,
                     "points": 10,
                     "stake_per_race_yen": 1000,

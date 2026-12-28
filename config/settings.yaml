@@ -46,6 +46,8 @@ simulation:
 
 strategy:
   ev_buy_threshold: 1.15
+  wide_ev_threshold: 1.20
+  sanrenpuku_form12_ev_threshold: 1.15
   wide_nagashi3_ev_threshold: 1.20
   wide_nagashi3_unit_yen: 300
   sanrenpuku_box5_ev_threshold: 1.10
